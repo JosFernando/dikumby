@@ -27,7 +27,7 @@ export default class Caminho {
   // O capítulo que está à espera, para quem o quiser contar (js/familia/pais.js)
   missao() { if (this.g.missions.run) return null; const p = this.passo(this.ver('missoes')); return p && p.onde ? { t: p.nome, quem: (/^(Tio|Kota|Mestre)/.test(p.quem) ? 'o ' : 'a ') + p.quem } : null; }
   // Seguir um caminho: a linha do ecrã passa a ser a dele e as setas levam ao passo seguinte. Com o guia desligado, fica marcado no mapa
-  segue(id, calado) { const g = this.g, v = this.ver(id); if (!v) return; this.id = id; this.t = 0; const p = this.passo(v), q = p?.onde; if (this.so) { if (q) g.userGoal(q.x, q.z); } else if (g.goalUser) g.userGoal(); if (!calado) g.hud.toast(p ? q ? `Segue as setas ${this.so ? 'azuis' : 'cor de laranja'}: são ${longe(hypot(q.x - g.focus.x, q.z - g.focus.z))}` : `${v.c.nome}: ${p.t.toLowerCase()}` : `${v.c.nome}: está tudo feito`, 'bom'); g.save(); }
+  segue(id, calado) { const g = this.g, v = this.ver(id); if (!v) return; this.id = id; this.t = 0; const p = this.passo(v), q = p?.onde; if (this.so) { if (q) g.userGoal(q.x, q.z); } else if (g.goalUser) g.userGoal(); if (!calado) g.hud.toast(p ? q ? `${g.rumo?.on === false ? 'O caminho está no mapa' : `Segue as setas ${this.so ? 'azuis' : 'cor de laranja'}`}: são ${longe(hypot(q.x - g.focus.x, q.z - g.focus.z))}` : `${v.c.nome}: ${p.t.toLowerCase()}` : `${v.c.nome}: está tudo feito`, 'bom'); g.save(); }
   // «Ir já para lá»: aparece-se ao pé, sem fazer a viagem
   vai(p) { const g = this.g; return g.rumo?.vai(p.onde, p.quem ? `Chegaste: ${/^(Tio|Kota|Mestre)/.test(p.quem) ? 'o' : 'a'} ${p.quem} está aqui` : 'Chegaste'); }
   larga() { this.id = ''; this.t = 0; this.linha = null; this.g.avisos.objectivo(this.g.avisos.obQ || ''); this.g.save(); }
@@ -62,6 +62,7 @@ export default class Caminho {
     if (v.app) c.append(F.linha({ t: 'Abrir a aplicação Família', d: 'Quem conheces, a lista do pedido, a casa e os filhos', classe: 'curto' }, () => F.abreApp(v.app)));
     c.append(el('h3', '', 'Passo a passo')); v.passos.forEach((q, i) => { const ja = q === p, r = el('div', `degrau ${q.ok ? 'ok' : ja ? 'ja' : 'fut'}`), s = el('span', '', q.t); if (!q.ok && !ja && !v.tapa) s.append(el('em', '', ` · ${q.d.split('. ')[0].replace(/\.$/, '')}`)); r.append(el('i', '', q.ok ? '✓' : i + 1), s); c.append(r); });
     for (const o of v.mais) c.append(o.titulo ? el('h3', '', o.titulo) : F.linha({ t: o.t, d: o.d, v: o.v || (o.onde ? d(o.onde) : ''), classe: o.feito ? 'feito' : '' }, o.onde ? () => F.leva(o.onde, o.t) : null));
+    if (g.rumo) c.append(F.linha({ t: 'Setas até lá', d: g.rumo.on ? 'No chão e no ecrã. Toca para as esconder' : 'Escondidas. O caminho continua no mapa', v: g.rumo.on ? 'Ligadas' : 'Desligadas', classe: 'curto' }, () => { g.rumo.liga(); h.refaz(); }));
     if (this.id === id && !this.so) c.append(F.linha({ t: 'Tirar isto do ecrã', d: 'O passo seguinte deixa de aparecer no cimo', classe: 'curto' }, () => { this.larga(); h.refaz(); }));
   }
 

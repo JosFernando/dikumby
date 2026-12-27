@@ -70,6 +70,6 @@ export function makeTextures(Q = {}) {
   // Frases dos vidros (esquerda) e linhas (direita) dos candongueiros
   T.taxi = soNaPlaca(canvas(1024, 512, (g, w, h) => { const A = ['FÉ E PACIÊNCIA', 'FILHO DE ZUNGUEIRA', 'MÃE NÃO TEM PREÇO', 'INVEJA CANSA', 'DEVAGAR E BEM', 'TÁ-SE BEM, MÔ KOTA', 'KUIA BUÉ', 'QUEM CORRE CANSA'], B = ['MUTAMBA', 'SÃO PAULO', '1.º DE MAIO', 'CAZENGA', 'KILAMBA', 'BENFICA', 'VIANA', 'ILHA'], C = ['#c8281c', '#1b1b1d', '#0b4f8a', '#d9a21b', '#1f6b3a', '#c8281c', '#5b2f7a', '#1b1b1d']; for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const x = j * 512, y = i * 64; g.fillStyle = j ? '#141414' : C[i]; g.fillRect(x, y, 512, 64); g.fillStyle = j ? '#ffd23a' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 52; do { g.font = `800 ${f}px "Arial Narrow", Arial, sans-serif`; f -= 2; } while (g.measureText((j ? B : A)[i]).width > 470); g.fillText((j ? B : A)[i], x + 256, y + 34); } }));
   // Anúncios de rua: MOCO, marcas inventadas, partidos inventados e festas (ver anuncios.js)
-  { const L = Q.anuncios || 2048; T.boards = soNaPlaca(canvas(L, L, g => desenhaAnuncios(g, L))); }
+  { const L = Q.anuncios || 2048; T.boards = soNaPlaca(canvas(L, L, g => desenhaAnuncios(g, L))); T.boardsL = soNaPlaca(canvas(L / 2, L / 2, g => desenhaAnuncios(g, L / 2, true))); }
   return T;
 }

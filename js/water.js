@@ -19,12 +19,12 @@ export function makeWater(scene, heightTex) {
   for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S, c = a + S, d = b + S; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx);
   const wv = WAVES.map(w => `{ float f=${(6.28318 / w[2]).toFixed(5)}; vec2 d=vec2(${w[0].toFixed(3)},${w[1].toFixed(3)}); float ph=dot(p,d)*f+uTime*${(w[4] * 6.28318 / w[2]).toFixed(5)}; float e=exp(sin(ph)-1.); h+=${w[3].toFixed(3)}*(e*2.2-1.); dd+=d*(${(w[3] * 2.2).toFixed(4)}*e*cos(ph)*f); }`).join('\n');
-  const uni = { uHeight: { value: heightTex }, uAmp: { value: 1 }, uOff: { value: new THREE.Vector2() } };
+  const uni = { uHeight: { value: heightTex }, uAmp: { value: 1 }, uOff: { value: new THREE.Vector2() }, /* até quatro clarões no céu (fogo de artifício): sítio e cor, js/acontece/ano.js */ uFg: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uFgC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uFgN: { value: 0 } };
   const F = `uniform sampler2D uHeight; uniform float uAmp; vec2 leito(vec2 p){ vec2 u=${uvMundo('p')}; return u.x<0.||u.y<0.||u.x>1.||u.y>1.?vec2(-14.,1.):texture2D(uHeight,u).rg; } float bed(vec2 p){ return leito(p).x; }
     float wave(vec2 p,out vec2 dd){ float h=0.; dd=vec2(0.); ${wv} vec2 q=leito(p); float k=clamp((${SEA.toFixed(2)}-q.r)/7.,.12,1.)*uAmp*q.g; dd*=k; return h*k; }`;
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, transparent: true }), {
     key: 'water', dentro: false, uniforms: uni, vPars: F + ' uniform vec2 uOff;', vBegin: 'vec2 dd; vec2 wpp=position.xz+uOff; float dist=length(position.xz); transformed.y+=wave(wpp,dd)*smoothstep(700.,200.,dist);',
-    fPars: 'uniform sampler2D uRipple;' + F,
+    fPars: 'uniform sampler2D uRipple; uniform vec3 uFg[4], uFgC[4]; uniform int uFgN;' + F,
     fColor: /* glsl */`vec2 P=vWP.xz, dd; wave(P,dd); float dist=length(cameraPosition-vWP), ft=length(fwidth(P)); dd/=1.+ft*ft*.14; float dep=max(vWP.y-bed(P),0.);
       vec2 r1=texture2D(uRipple,P*.071+uTime*vec2(.018,.011)).gb*2.-1., r2=texture2D(uRipple,P*.19-uTime*vec2(.021,-.027)).gb*2.-1., r3=texture2D(uRipple,P*.011+uTime*.0021).gb*2.-1.;
       float ff=1./(1.+dist*.006); vec2 rp=(r1*.5+r2*.42*ff+r3*.5)*(.34+.3*uRain)*mix(.55,1.,ff)/(1.+ft*.55);
@@ -38,9 +38,11 @@ export function makeWater(scene, heightTex) {
         reflectedLight.indirectSpecular=mix(skyLUT(R_)*F_*(1.-foam*.8),reflectedLight.indirectSpecular,smoothstep(.2,.55,R_.y)*.85);
         if(uNight>.05&&foam<.9){ vec2 h_=normalize(V_.xz+rp*.5); float el=max(R_.y-.05,0.), j_=n1(P*vec2(.31,.27)+uTime*.05)-.5; vec3 s_=vec3(0.);
           for(int i=0;i<4;i++){ float t_=(14.+float(i*i)*17.)*(1.+j_*.7), w_=8./t_-el; vec2 q_=cuv(P+h_*t_); if(outC(q_)) continue; vec3 l_=textureLod(uLamp,q_,0.).rgb; s_+=l_*l_*exp(-w_*w_*26.)*exp(-t_*.004); }
-          reflectedLight.indirectSpecular+=s_*uNight*F_*(1.6+2.4*smoothstep(.1,.6,abs(rp.x+rp.y)))*(1.-foam); } }`,
+          reflectedLight.indirectSpecular+=s_*uNight*F_*(1.6+2.4*smoothstep(.1,.6,abs(rp.x+rp.y)))*(1.-foam); }
+        /* o fogo de artifício na água: uma estrada de luz por baixo de cada flor, partida em riscos pelas ondas */
+        if(uFgN>0){ vec3 f_=vec3(0.); vec2 h2_=normalize(R_.xz+rp*.3); float r_=sqrt(max(-V_.y,0.)); for(int i=0;i<4;i++){ if(i>=uFgN) break; vec3 l_=normalize(uFg[i]-vWP); vec2 g_=normalize(l_.xz); float c_=h2_.x*g_.y-h2_.y*g_.x, e_=R_.y-l_.y, v_=V_.x*g_.y-V_.z*g_.x; f_+=uFgC[i]*step(0.,dot(h2_,g_))*exp(-c_*c_*140.)*exp(-e_*e_*2.6)*smoothstep(.42,.66,texture2D(uNoise,vec2(v_*.9+float(i)*.37,r_*3.4+uTime*.05)).a); } reflectedLight.indirectSpecular+=f_*F_*.7*(1.-foam); } }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.position.y = SEA; mesh.receiveShadow = true; mesh.renderOrder = 5; scene.add(mesh);
-  mesh.follow = cam => { const s = 4; mesh.position.x = Math.round(cam.x / s) * s; mesh.position.z = Math.round(cam.z / s) * s; uni.uOff.value.set(mesh.position.x, mesh.position.z); uni.uAmp.value = seaState.amp; };
+  mesh.fogo = uni; mesh.follow = cam => { const s = 4; mesh.position.x = Math.round(cam.x / s) * s; mesh.position.z = Math.round(cam.z / s) * s; uni.uOff.value.set(mesh.position.x, mesh.position.z); uni.uAmp.value = seaState.amp; };
   return mesh;
 }

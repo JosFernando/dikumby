@@ -14,6 +14,9 @@ export function anuncio(nome) {
   k = Math.max(0, EMPE.indexOf(nome)); const u = (k % 6) / 6, v = 0.5 - Math.floor(k / 6) / 4; return [u + e, v - 0.25 + e, u + 1 / 6 - e, v - e];
 }
 
+// Ao contrário: de quem é o rectângulo do atlas que começa aqui?
+export const doAtlas = (u, v) => [...DEITADOS, ...EMPE].find(n => { const r = anuncio(n); return Math.abs(r[0] - u) < 1e-6 && Math.abs(r[1] - v) < 1e-6; });
+
 // ---------- Letras e formas ----------
 const FT = '"Arial Narrow", "Roboto Condensed", Arial, sans-serif', FG = '"Segoe UI", "Helvetica Neue", Roboto, Arial, sans-serif';
 function txt(g, s, x, y, max, px, { cor = '#fff', peso = 800, fonte = FT, al = 'left', base = 'alphabetic', sombra } = {}) { g.textAlign = al; g.textBaseline = base; let f = px; do { g.font = `${peso} ${f}px ${fonte}`; f -= 1; } while (g.measureText(s).width > max && f > 9); if (sombra) { g.fillStyle = sombra; g.fillText(s, x + 2, y + 3); } g.fillStyle = cor; g.fillText(s, x, y); return f + 1; }
@@ -70,13 +73,48 @@ const V = {
   conducao(g, W, H) { fundo(g, W, H, '#123f73', '#0a2748'); const x = W / 2; g.save(); g.translate(x, 268); g.rotate(Math.PI / 4); g.fillStyle = '#111'; rr(g, -84, -84, 168, 168, 14); g.fill(); g.fillStyle = '#ffd23a'; rr(g, -76, -76, 152, 152, 10); g.fill(); g.restore(); txt(g, 'L', x, 310, 100, 124, { al: 'center', cor: '#111' }); txt(g, 'ESCOLA DE CONDUÇÃO', x, 70, W - 36, 40, { al: 'center' }); txt(g, 'DEVAGAR E BEM', x, 114, W - 36, 44, { al: 'center', cor: '#ffd36a' }); txt(g, 'Carta sem gasosa: só estudando.', x, H - 44, W - 36, 24, { al: 'center', peso: 700 }); },
 };
 
-// Desenha o atlas (lado: 2048, ou 1024 nos telemóveis)
-export function desenhaAnuncios(g, lado) {
+// ---------- Vistos de longe ----------
+// Um cartaz pequeno no ecrã com as letras todas não se lê: é só ruído. De longe mostra-se outro desenho, com o nome do tamanho do cartaz e pouco mais
+// (quem escolhe um ou outro é M.board, em materials.js, pelo tamanho com que o cartaz está a aparecer). Cada um: as cores do fundo, as linhas
+// [texto, cor], quanto da largura é para elas e o que se desenha ao lado
+const lado = (g, W, H, cores, L, larga = 1, faz, topo = 0) => { fundo(g, W, H, ...cores); faz?.(g, W, H); const m = W * 0.045, w = W * larga - m * 2, h = (H - topo - m * 2) / L.length, x = m + w / 2; L.forEach(([s, cor], i) => { g.font = `800 100px ${FT}`; const px = Math.floor(Math.min(h / 0.84, 100 * w / g.measureText(s).width)); txt(g, s, x, topo + m + h * (i + 0.5) + px * 0.36, W, px, { al: 'center', cor }); }); };
+const doisAneis = (g, x, y, r) => { g.strokeStyle = '#fff'; g.lineWidth = r * 0.27; for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * r * 0.54, y, r, 0, 7); g.stroke(); } };
+const garrafa = (g, x, y, h) => { const w = h * 0.12; g.fillStyle = '#7a3b12'; rr(g, x - w, y - h * 0.62, w * 2, h * 0.62, w * 0.4); g.fill(); g.beginPath(); g.moveTo(x - w, y - h * 0.55); g.quadraticCurveTo(x - w * 0.9, y - h * 0.72, x - w * 0.42, y - h * 0.78); g.lineTo(x - w * 0.42, y - h * 0.94); g.lineTo(x + w * 0.42, y - h * 0.94); g.lineTo(x + w * 0.42, y - h * 0.78); g.quadraticCurveTo(x + w * 0.9, y - h * 0.72, x + w, y - h * 0.55); g.fill(); g.fillStyle = '#c8391f'; g.fillRect(x - w * 0.5, y - h, w, h * 0.07); g.fillStyle = '#fff6dc'; g.fillRect(x - w, y - h * 0.46, w * 2, h * 0.28); };
+const certo = (g, x, y, r, cor) => { g.strokeStyle = cor; g.lineWidth = r * 0.42; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r * 0.8, y); g.lineTo(x - r * 0.2, y + r * 0.66); g.lineTo(x + r, y - r * 0.86); g.stroke(); };
+const LONGE = {
+  moco(g, W, H) { fundo(g, W, H, '#2f8de0', '#0b5fe0', '#003fb7'); const w = W * 0.86, alto = H > W; logoMoco(g, (W - w) / 2, H * (alto ? 0.3 : 0.5) - w * 0.118, w); if (alto) ['Gere menos.', 'Cresce mais.'].forEach((s, i) => txt(g, s, W / 2, H * (0.62 + i * 0.14), W * 0.9, 90, { ...F, peso: 800, al: 'center' })); },
+  dikumby: (g, W, H) => lado(g, W, H, ['#8c2a34', '#e0672a', '#ffc75e'], [['DIKUMBY', '#fff6dc']], 1, () => { sol(g, W / 2, H * 0.98, H * 0.3, '#fff1c2'); cidade(g, W, H, '#3a1430', 0.62); }, -H * 0.2),
+  cerveja: (g, W, H) => lado(g, W, H, ['#f6c84a', '#e39a1c'], [['MARÉ', '#7a1f10'], ['LOIRA', '#7a1f10']], 0.74, () => garrafa(g, W * 0.86, H * 0.97, H * 0.94)),
+  clube: (g, W, H) => lado(g, W, H, ['#170a24', '#4a1466'], [['CLUBE', '#fff'], ['MARESIA', '#ff7ad9']]),
+  palanca: (g, W, H) => lado(g, W, H, ['#1c1c1c', '#33291a'], [['PALANCA', '#ffc93c'], ['SHOPPING', '#fff']]),
+  seguradora: (g, W, H) => lado(g, W, H, ['#0b6f86', '#0a4a63'], [['SEGURADORA', '#fff'], ['MARESIA', '#ffd36a']]),
+  imbondeiro: (g, W, H) => lado(g, W, H, ['#6d3b90', PARTIDOS.imbondeiro.cor], [['IMBONDEIRO', PARTIDOS.imbondeiro.cor2]], 1, () => imbondeiro(g, W / 2, H * 0.56, H * 0.54, PARTIDOS.imbondeiro.cor2), H * 0.52),
+  luz: (g, W, H) => lado(g, W, H, ['#ffc454', PARTIDOS.luz.cor], [['LUZ NO', PARTIDOS.luz.cor2], ['BAIRRO', PARTIDOS.luz.cor2]], 0.72, () => lampada(g, W * 0.85, H * 0.4, H * 0.25, PARTIDOS.luz.cor2, '#fff8e0')),
+  alianca: (g, W, H) => lado(g, W, H, ['#12a0a6', PARTIDOS.alianca.cor], [['ALIANÇA', '#fff'], ['DA BAÍA', '#fff']], 0.7, () => doisAneis(g, W * 0.825, H / 2, H * 0.17)),
+  manha: (g, W, H) => lado(g, W, H, ['#ff9a4d', '#ffcf78', '#ffe9b8'], [['BOM DIA,', '#7a2a12'], ['LUANDA', '#c8391f']]),
+  praia: (g, W, H) => lado(g, W, H, ['#79d3ea', '#cdf1f1', '#f0d9a0'], [['DOMINGO', '#0e4256'], ['É NA ILHA', '#c8391f']]),
+  corrida: (g, W, H) => lado(g, W, H, ['#c8391f', '#7a1410'], [['GRANDE', '#fff'], ['PRÉMIO', '#ffd36a']], 1, () => { for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? '#fff' : '#111'; g.fillRect(x * W / 16, y * H * 0.08, W / 16 + 1, H * 0.08 + 1); } }, H * 0.13),
+  voto: (g, W, H) => lado(g, W, H, ['#f4efe2', '#e6dcc4'], [['VOTA!', '#c8391f']], 0.76, () => certo(g, W * 0.86, H / 2, H * 0.17, '#123f73')),
+  kissangua: (g, W, H) => lado(g, W, H, ['#f4efe2', '#f0c27a'], [['KISSANGUA', '#7a3b12'], ['BUÉ', '#c8391f'], ['FRESCA', '#c8391f']]),
+  gasosa: (g, W, H) => lado(g, W, H, ['#ff5a3c', '#c8181f'], [['GASOSA', '#fff6dc'], ['BUÉ', '#ffd36a'], ['FRESCA', '#fff6dc']]),
+  semba: (g, W, H) => lado(g, W, H, ['#2a1230', '#8c1d18', '#e08a1e'], [['NOITE', '#ffe7ae'], ['DE', '#ffe7ae'], ['SEMBA', '#ffd36a']]),
+  taca: (g, W, H) => lado(g, W, H, ['#125a3c', '#0c3b2a'], [['TAÇA', '#fff'], ['DA', '#fff'], ['BANDA', '#ffd36a']]),
+  votaimbondeiro: (g, W, H) => lado(g, W, H, ['#6d3b90', PARTIDOS.imbondeiro.cor], [['VOTA', PARTIDOS.imbondeiro.cor2], ['1', PARTIDOS.imbondeiro.cor2]]),
+  votaluz: (g, W, H) => lado(g, W, H, ['#ffc454', PARTIDOS.luz.cor], [['VOTA', PARTIDOS.luz.cor2], ['2', PARTIDOS.luz.cor2]]),
+  votaalianca: (g, W, H) => lado(g, W, H, ['#12a0a6', PARTIDOS.alianca.cor], [['VOTA', '#fff'], ['3', '#fff']]),
+  kuia: (g, W, H) => lado(g, W, H, ['#ff8a1f', '#e4371f'], [['KUIA', '#fff'], ['MÓVEL', '#ffe7ae']]),
+  hotel: (g, W, H) => lado(g, W, H, ['#7fc4d8', '#cfe9ee', '#f0dcae'], [['HOTEL', '#0a4a63'], ['WELWITSCHIA', '#c8391f']]),
+  conducao: (g, W, H) => lado(g, W, H, ['#123f73', '#0a2748'], [['ESCOLA', '#fff'], ['DE', '#fff'], ['CONDUÇÃO', '#ffd36a']])
+};
+const longe = n => LONGE[n] || LONGE.moco;
+
+// Desenha o atlas (lado: 2048, ou 1024 nos telemóveis). O dos cartazes vistos de longe tem os rectângulos nos mesmos sítios
+export function desenhaAnuncios(g, lado, deLonge) {
   const k = lado / 2048, um = (f, x, y, w, h, W, H) => { g.save(); g.beginPath(); g.rect(x * k, y * k, w * k, h * k); g.clip(); g.translate(x * k, y * k); g.scale(w * k / W, h * k / H); g.lineCap = 'butt'; f(g, W, H); g.restore(); };
-  g.fillStyle = '#222'; g.fillRect(0, 0, lado, lado); DEITADOS.forEach((n, i) => um(D[n], (i % 4) * 512, (i >> 2) * 256, 512, 256, 512, 256)); EMPE.forEach((n, i) => um(V[n], (i % 6) * 2048 / 6, 1024 + Math.floor(i / 6) * 512, 2048 / 6, 512, 342, 512));
+  g.fillStyle = '#222'; g.fillRect(0, 0, lado, lado); DEITADOS.forEach((n, i) => um(deLonge ? longe(n) : D[n], (i % 4) * 512, (i >> 2) * 256, 512, 256, 512, 256)); EMPE.forEach((n, i) => um(deLonge ? longe(n) : V[n], (i % 6) * 2048 / 6, 1024 + Math.floor(i / 6) * 512, 2048 / 6, 512, 342, 512));
 }
-// Um anúncio deitado (512 × 256) numa tela à parte: serve à televisão das casas
-export function pintaAnuncio(nome) { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.lineCap = 'butt'; (D[nome] || D.moco1)(g, 512, 256); return c; }
+// Um anúncio numa tela à parte, deitado (512 × 256) ou em pé (342 × 512), k vezes maior: para a televisão das casas e para os cartazes vistos de perto
+export function pintaAnuncio(nome, k = 1) { const c = document.createElement('canvas'), W = V[nome] ? 342 : 512, H = V[nome] ? 512 : 256; c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.lineCap = 'butt'; g.scale(k, k); (D[nome] || V[nome] || D.moco1)(g, W, H); return c; }
 export { logoMoco };
 // O símbolo de uma lista num quadrado de lado L: boletim, cartazes de mão, bancadas, ecrã da contagem e telemóvel
 export function simbolo(g, id, x, y, L) {

@@ -38,6 +38,7 @@ export const NOMES = [
   'amores', // Quem se vai conhecendo: gostos, números trocados, encontros e namoro
   'familia', // Pedir a mão, viver juntos, ter filhos: a vida em casa
   'caminho', 'sentar', // O guia: missões, casa, trabalho, amor e pais, com o passo seguinte de cada um
+  'lembretes', // As dicas de comandos, de tempos a tempos, e a tecla das setas
   'conta', // A conta de quem joga: criar, entrar, recuperar a senha e escolher entre dois jogos
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista

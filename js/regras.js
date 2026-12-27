@@ -27,12 +27,14 @@ export const NORMAL = { precos: 1, forca: 1, nitro: 0, dura: 0, bater: 1, corre:
 
 // ---------- Acontecimentos ----------
 // dobro ganhos a dobrar · cabaz a caça ao kumbu · chuva de kumbu · festa de rua · corrida de rua · modo várias regras de uma vez, com o seu
-// tempo · apagao falta de luz · carrinha a dos valores, que perde maços pelo caminho · mala malas perdidas · bola penáltis na rua
-export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola'];
+// tempo · apagao falta de luz · carrinha a dos valores, que perde maços pelo caminho · mala malas perdidas · bola penáltis na rua · ano a
+// passagem de ano, sempre na Marginal
+export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola', 'ano'];
 // Os que se passam num sítio. Sem sítio marcado, calha-lhes um, o mesmo para toda a gente (a falta de luz precisa sempre de sítio)
 export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola'];
-// O que pagam se quem marca não disser outra coisa, e quantos: maços de cada vez, voltas à pista, malas
-export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5] };
+// O que pagam se quem marca não disser outra coisa (na passagem de ano, a prenda de quem lá está à meia-noite), e quantos: maços de cada vez,
+// voltas à pista, malas, minutos de festa depois da meia-noite
+export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5] };
 // Regras que não entram num modo: mexem com a ligação ou com a imagem, não com o jogo
 const FORA = new Set(['cabe', 'leve', 'auto']);
 // As regras de um modo, já verificadas; nada se não sobrar nenhuma

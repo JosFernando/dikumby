@@ -57,6 +57,15 @@ guardados no telemóvel, em Mensagens.
 Sem conta, a gravação fica no navegador de cada pessoa, e a do sítio é separada da deste
 computador. Com conta, é a mesma em todo o lado.
 
+A PASSAGEM DE ANO
+No dia 31 de Dezembro, das 23h30 à 0h30 de Luanda, a festa é na Marginal: palco à beira da
+baía, kuduro, contagem decrescente e fogo de artifício. Toca na etiqueta do acontecimento, ou
+em K, para lá ires. Em frente do palco, G dança; na caixa ao lado, G lança foguetes. Quem lá
+estiver à meia-noite recebe 2 027 Kz, e quem se atrasar ainda os recebe até a festa acabar. Na
+praça ninguém magoa ninguém.
+Para a veres antes do dia, abre https://dikumby.vercel.app/?ensaio=ano e entra no jogo: a
+meia-noite chega ao fim de dois minutos. É só para ti e não dá prémio.
+
 OS OUTROS JOGADORES
 O nome aparece por cima da cabeça, para os distinguires das pessoas da cidade. Toca num
 nome da lista de Amigos, ou carrega em E ao pé de alguém, para:
@@ -147,6 +156,8 @@ Segue as setas cor de laranja no chão: levam-te ao que falta fazer, a pé ou de
 redondo no ecrã diz a que distância fica e para que lado, e no sítio há uma luz que se vê de
 longe. O que há para fazer está sempre escrito no cimo do ecrã. Se não te apetecer a viagem,
 carrega em «Ir já para lá», no mapa grande ou em B > O que fazer.
+A tecla Ponto (.) esconde as setas e volta a mostrá-las. No telemóvel, toca no que está escrito
+no cimo do ecrã e depois em Setas. Com elas escondidas, o caminho continua no mapa.
 
 O MAPA
 M abre o mapa (no telemóvel, toca no mapa pequeno). Abre já com o teu destino à vista. A roda
@@ -159,6 +170,8 @@ AS FALAS
 Cada fala fica no ecrã o tempo de se ler, e a seguinte espera por ela. J, ou um toque no
 texto, passa à frente. Em Pausa > Definições > Falas e legendas escolhes entre devagar,
 normal e rápido.
+De vez em quando aparece uma dica de uma linha, ao lado do mapa pequeno, sobre um comando que
+ainda não usaste. Para as calar: Pausa > Definições > Dicas curtas, de vez em quando.
 
 AS TUAS MÚSICAS
 Põe ficheiros mp3, m4a, ogg ou wav na pasta "musicas", ao lado deste ficheiro, e
@@ -217,6 +230,7 @@ Sempre
   G T N          outras acções do sítio onde estás; o aviso no ecrã diz qual
   V              gestos, danças e sentar; com amigos na cidade, também frases
   J              passar à fala seguinte, ou fechar a dica
+  Ponto (.)      esconder ou mostrar as setas até à missão
   P ou Esc       pausa, perfil, definições e comandos
 
 No telemóvel

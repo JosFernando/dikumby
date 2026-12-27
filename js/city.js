@@ -44,7 +44,8 @@ export class City {
   constructor(T, M, Q, scene) {
     Object.assign(this, { T, M, Q, scene, r: rng(1975), fac: new Map(), det: new Map(), gnd: new Map(), letras: new Map(), quadra: null, pg: [], bg: [], terras: [], longe: [], limites: Object.assign([OX, OZ, FX, FZ], { x0: OX, z0: OZ, x1: FX, z1: FZ }) }); // limites do mundo, por índice ou por nome
     for (const k of ['props', 'boxes', 'obbs', 'cyls', 'trimesh', 'lamps', 'parking', 'loops', 'signals', 'palms', 'trees', 'baobabs', 'tufts', 'nodes', 'edges', 'vendors', 'stops', 'comidas', 'blocks', 'tops', 'fachadas', 'sinais', 'bandeiras', 'paths']) this[k] = [];
-    this.signGB = new GB(); this.boardGB = new GB(); this.letGB = new GB(); this.neonGB = new GB(); this.panoGB = new GB('aK', 4); this.portas = new Catalogo(this); this.placas = [];
+    this.signGB = new GB(); this.boardGB = new GB('aC', 4); this.letGB = new GB(); this.neonGB = new GB(); this.panoGB = new GB('aK', 4); this.portas = new Catalogo(this); this.placas = [];
+    /* onde está cada cartaz de rua (ver cartazes.js) */ this.quadros = []; const B = this.boardGB, quad = B.quad; B.quad = (a, b, c, d, n, uv, cl) => { const s = p => [p[0], p[1] + nivel.y, p[2]], q = { a: s(a), b: s(b), d: s(d), n, uv }; this.quadros.push(q); return quad.call(B, a, b, c, d, n, uv, cl, [...q.b.map((v, i) => (v + q.d[i]) / 2), Math.hypot(b[0] - a[0], b[2] - a[2])]); };
   }
   // Pedaços de cidade: fgb = paredes e telhados (vêem-se de longe), dgb = pormenores (só perto), ggb = chão
   fgb(x, z) { const g = this.chunk(this.fac, x, z, 'aF', 160); g.cat = this.portas; return g; }

@@ -11,7 +11,7 @@ import { Avisos, agora, classe } from './avisos.js';
 const $ = s => document.querySelector(s);
 const TECLA = { 'Espaço': 'Space', Shift: 'ShiftLeft', Ctrl: 'ControlLeft', Tab: 'Tab', Enter: 'Enter', Clique: 'M0', 'Botão direito': 'M2' };
 // Os botões não têm nome escrito. Quando uma dica fala de um deles, o desenho vai ao lado do nome
-const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar: 'esquiva', Guarda: 'guarda', Apontar: 'mira', Disparar: 'dispara', Atirar: 'atira', Recarregar: 'recarrega', Cabo: 'cabo', Entrar: 'carro', Sair: 'sai', Mergulhar: 'mergulha', Mais: 'mais', 'Telemóvel': 'fone', 'Cão': 'cao', 'Rádio': 'radio', 'Música': 'musica', Lanterna: 'lanterna', Luzes: 'farol', Falar: 'fala', Buzina: 'buzina', Nitro: 'nitro', Gestos: 'gesto', Mapa: 'mapa', 'O que levo': 'mochila', Endireitar: 'vira' };
+const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar: 'esquiva', Guarda: 'guarda', Apontar: 'mira', Disparar: 'dispara', Atirar: 'atira', Recarregar: 'recarrega', Cabo: 'cabo', Entrar: 'carro', Sair: 'sai', Mergulhar: 'mergulha', Mais: 'mais', 'Telemóvel': 'fone', 'Cão': 'cao', 'Rádio': 'radio', 'Música': 'musica', Lanterna: 'lanterna', Luzes: 'farol', Falar: 'fala', Buzina: 'buzina', Nitro: 'nitro', Gestos: 'gesto', Mapa: 'mapa', Vista: 'vista', Capota: 'capota', 'O que levo': 'mochila', Endireitar: 'vira' };
 // O que está na gaveta «Mais»: [tecla, desenho, nome, está ligado?, só aparece se…]
 const GAVETA = {
   pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['Tab', 'mochila', 'O que levo'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa']],
@@ -52,6 +52,8 @@ export class Tel extends Avisos {
     H.vehicle = t => { if (t && !this.modelos.has(t)) { this.modelos.add(t); const c = g.player.car; this.poe({ txt: t, i: c && (c.boat || c.voa) ? 'entra' : 'carro', p: 0, seg: 2.2, gr: 'carro' }); } };
     H.drift = (p, pay) => { if (pay >= 100) this.poe({ txt: `Derrapagem +${pay} Kz`, k: 'bom', p: 0, seg: 1.8, gr: 'salto' }); };
     H.zona = (b, s) => this.placa(b, s); H.rua = dt => this.rua(dt); H.objective = t => this.objectivo(t); H.prompt = (h, low) => this.aviso(h, low);
+    // Ao lado do objectivo, enquanto está aberto e há um sítio para onde ir: ligar e desligar as setas
+    const X = this.st = el('button', 'st'); X.type = 'button'; X.innerHTML = icone('setas'); X.append(el('span', '', 'Setas')); X.onclick = e => { e.stopPropagation(); g.rumo.liga(); this.obT = agora() + 4000; };
     this.ob.onclick = () => { const c = this.ob.classList.toggle('curto'); this.obT = c ? 0 : agora() + 6000; };
     /* o que aparece logo a seguir a um toque num destes é resposta, e a resposta vê-se sempre */ const RESPOSTA = '#hud [data-k],#hud button,#gaveta,#nmenu,.sheet,.entra,#touch [data-k=KeyF],#touch [data-k=KeyQ],#touch [data-k=KeyI]'; I.aoMais = () => this.gaveta(!this.gav); I.aoTocar = (x, y) => this.toque(x, y); addEventListener('pointerdown', e => { const X = e.target; if (X?.closest?.(RESPOSTA)) this.tocou = agora(); if (this.gav && !X?.closest?.('#gaveta,[data-k=Mais]')) this.gaveta(false); const F = this.fr ??= $('#frases'); if (F && !F.hidden && !X?.closest?.('#frases,#falar')) g.rede.frases(false); }, true); addEventListener('resize', () => { this.rt = -1; });
     this.ajuda(); this.definicoes(); this.medidas(); this.saidas();
@@ -103,6 +105,7 @@ export class Tel extends Avisos {
     const g = this.g, n = g.n, F = play && n.falando; classe(this.B, 'todas', !this.calado); if (this.calado) this.bolhas.length = 0; classe(this.B, 'conversa', F?.vira); classe(this.B, 'cena', play && g.cut && n.vista && !F); classe(this.B, 'espera', F && !F.op && T - (this.esp || 0) < 400);
     for (const [b, t] of this.dz) if (T > t) { b.classList.remove('diz'); this.dz.delete(b); } if (!play) return;
     /* o objectivo só começa a contar quando já não há fala para ler */ if (this.obT && g.hud.leg.aLer) this.obT += dt; if (this.obT && T > this.obT) { this.obT = 0; this.ob.classList.add('curto'); } if (this.ruaT && T > this.ruaT) { this.ruaT = 0; classe(this.H.re, 'some', true); } if (this.saltaT && (T > this.saltaT || !g.cut)) { this.saltaT = 0; this.salta.hidden = true; } if (this.gav && (me || g.cut || F)) this.gaveta(false);
+    { const X = this.st, ob = this.ob, q = !ob.hidden && !ob.classList.contains('curto') && !!g.rumo && !!(g.goal || g.missions.mark.visible); if (q && X.parentNode !== ob) ob.append(X); if (X.hidden === q) X.hidden = !q; if (q) { const on = g.rumo.on; classe(X, 'off', !on); if (X.on !== on) { X.on = on; X.setAttribute('aria-pressed', on); X.setAttribute('aria-label', on ? 'Esconder as setas' : 'Mostrar as setas'); } } }
     if (this.bolhas.length && T > this.bolhaT && !me && !g.cut && !F) { this.diz(this.bolhas.shift(), 2.1); this.bolhaT = T + 2250; }
   }
 

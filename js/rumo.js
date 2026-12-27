@@ -33,6 +33,14 @@ export class Rumo {
     })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 53; m.visible = false; return m;
   }
 
+  // ---------- Ligar e desligar ----------
+  // Desligado, saem do ecrã as setas do chão, o sinal e a coluna de luz; o caminho continua desenhado nos mapas
+  get on() { return this.g.opt?.setas !== false; }
+  liga(on = !this.on) { const g = this.g, c = $('#o-setas'); g.opt.setas = on; if (c) c.checked = on; this.mudou(); g.guardaOpt(); g.n.m.lembretes?.viu('setas'); g.audio.ui?.(0); g.hud.hint(on ? 'Setas do caminho ligadas' : 'Setas escondidas: o caminho continua no mapa. <b>Ponto</b> volta a mostrá-las', 5, on ? 'Setas ligadas' : 'Setas escondidas. O caminho continua no mapa'); }
+  mudou() { this.pinta(this.alvo()); }
+  // Para as mensagens que mandam seguir o caminho
+  frase(cor = 'azuis') { return this.on ? `segue as setas ${cor}` : 'o caminho está no mapa'; }
+
   // ---------- O que se procura agora ----------
   // { x, y, z, r, tipo }. Dentro de casa só contam as marcas que lá estão também
   alvo() {
@@ -100,12 +108,12 @@ export class Rumo {
       const c = k * M.passo; this.em(c + h, a); this.em(c - h, b); let dx = b[0] - a[0], dz = b[1] - a[1]; const l = hypot(dx, dz); if (l < 0.3) continue; dx /= l; dz /= l; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, H = M.alto, W = M.larg; let y = Y.get(k); if (!y || hypot(y[0] - x, y[1] - z) > 0.3 || abs(y[2] * dz - y[3] * dx) > 0.12) { y = [x, z, dx, dz, this.chao(x - dx * H, z - dz * H), this.chao(x + dx * H, z + dz * H), this.chao(x, z)]; /* num degrau a seta fica por cima dele, nunca meio enterrada */ if (abs(y[4] - y[5]) < 0.4) { const s = max(0, y[6] - (y[4] + y[5]) / 2); y[4] += s; y[5] += s; } else y[4] = y[5] = y[6]; Y.set(k, y); }
       const i = n * 12, X = y[0], Z = y[1], ux = y[2], uz = y[3], sx = -uz * W, sz = ux * W, ya = y[4] + 0.05, yb = y[5] + 0.05; A[i] = X - ux * H - sx; A[i + 1] = ya; A[i + 2] = Z - uz * H - sz; A[i + 3] = X - ux * H + sx; A[i + 4] = ya; A[i + 5] = Z - uz * H + sz; A[i + 6] = X + ux * H + sx; A[i + 7] = yb; A[i + 8] = Z + uz * H + sz; A[i + 9] = X + ux * H - sx; A[i + 10] = yb; A[i + 11] = Z + uz * H - sz; B.fill(k * (M === PE ? 1 : 1.6), n * 4, n * 4 + 4); n++;
     }
-    this.setas.geometry.setDrawRange(0, n * 6); this.n = n; if (n) { this.pos.needsUpdate = this.fase.needsUpdate = true; this.un.f.value.set(M.de * 0.7, M.de * 1.35, M.ate * 0.7, M.ate); }
+    if (!this.on) n = 0; this.setas.geometry.setDrawRange(0, n * 6); this.n = n; if (n) { this.pos.needsUpdate = this.fase.needsUpdate = true; this.un.f.value.set(M.de * 0.7, M.de * 1.35, M.ate * 0.7, M.ate); }
   }
 
   // ---------- A cada imagem, depois de a câmara estar no sítio ----------
   passa(dt) {
-    const g = this.g, p = g.player, n = g.n, vale = g.state === 'play' && !g.cut && !g.menuOpen && !n.vista && !n.falando && !g.dying, q = vale || g.menuOpen ? this.alvo() : null; if (this.velho !== g.route) { this.velho = g.route; this.refaz(); this.velho = g.route; this.pinta(q); }
+    const g = this.g, p = g.player, n = g.n, vale = this.on && g.state === 'play' && !g.cut && !g.menuOpen && !n.vista && !n.falando && !g.dying, q = vale || g.menuOpen ? this.alvo() : null; if (this.velho !== g.route) { this.velho = g.route; this.refaz(); this.velho = g.route; this.pinta(q); }
     const on = !!q && vale; this.k = damp(this.k, on ? 1 : 0, on ? 5 : 14, dt); const cor = q && corDe(q.tipo); if (cor && cor !== this.cor) { this.cor = cor; this.un.c.value.set(cor); this.luz.material.uniforms.c.value.set(cor); this.e.style.setProperty('--c', cor); }
     const F = g.focus, d = q ? hypot(q.x - F.x, q.z - F.z) : 0; this.d = d; this.setas.visible = this.k > 0.02 && this.n > 0 && !!q && this.anda && d > 3; if (this.setas.visible) { this.un.j.value.copy(F); this.un.a.value = this.k; }
     // A coluna: mais larga ao longe, para não passar de um risco; ao pé do sítio já lá está o anel da marca

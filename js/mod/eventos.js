@@ -1,12 +1,12 @@
 // O que está a acontecer na cidade: caça ao kumbu, chuva de kumbu, carrinha furada, malas perdidas, festa, corrida e penáltis na rua, ganhos
-// a dobrar, modos especiais e faltas de luz.
+// a dobrar, modos especiais, faltas de luz e, na noite de 31 de Dezembro, a passagem de ano na Marginal.
 // Começa e acaba no mesmo segundo para toda a gente: js/comum.js diz o quê, quando e onde, e cada jogo faz as mesmas contas (onde caem os
 // maços, por onde passa a corrida, quem dança na festa). Cada um tem o seu ficheiro em js/acontece; a caça e a festa estão aqui.
 // À vista há uma coisa só, uma etiqueta ao pé do dinheiro com o que está a dar e o tempo que falta. O resto está na lista de quem está na
 // cidade, que se abre com K ou a tocar na etiqueta. A jogar só não há nada disto.
 import { el } from '../nucleo.js';
 import { icone } from '../icones.js';
-import { acaso, cifra, titulo } from '../comum.js';
+import { acaso, badalada, cifra, titulo } from '../comum.js';
 import { com } from '../gente/vias.js';
 import { TIPOS } from '../gente/oficios.js';
 import { POSE } from '../gente/poses.js';
@@ -21,9 +21,10 @@ import { Corrida } from '../acontece/corrida.js';
 import { Carrinha } from '../acontece/carrinha.js';
 import { Mala } from '../acontece/mala.js';
 import { Penaltis } from '../acontece/penaltis.js';
+import { Ano, Espectaculo } from '../acontece/ano.js';
 
-const $ = s => document.querySelector(s), { hypot, round, floor, min, max, abs, sin, cos, sqrt, atan2, PI } = Math, VAGA = 120000, AVISO = 60000, FICA = 16000;
-const CARA = { cabaz: ['saco', '#ffc93c'], dobro: ['medalha', '#7fe3a0'], festa: ['musica', '#ff8460'], apagao: ['lanterna', '#bdeef4'], chuva: ['paraquedas', '#ffc93c'], corrida: ['carro', '#ffb070'], modo: ['nitro', '#d9b8ff'], carrinha: ['van', '#ffd75e'], mala: ['mochila', '#7fdcea'], bola: ['pontape', '#a5e07a'] }, SIMB = { corrida: 'bandeira', carrinha: 'van', mala: 'alvo', bola: 'bola' }, PESO = { cabaz: 0, festa: 0, corrida: 0, chuva: 0, carrinha: 0, mala: 0, bola: 0, modo: 1, dobro: 1, apagao: 2 };
+const $ = s => document.querySelector(s), { hypot, round, floor, min, max, abs, sin, cos, sqrt, atan2, PI } = Math, VAGA = 120000, AVISO = 60000, FICA = 16000, antes = e => e.k === 'ano' ? 600000 : AVISO;
+const CARA = { cabaz: ['saco', '#ffc93c'], dobro: ['medalha', '#7fe3a0'], festa: ['musica', '#ff8460'], apagao: ['lanterna', '#bdeef4'], chuva: ['paraquedas', '#ffc93c'], corrida: ['carro', '#ffb070'], modo: ['nitro', '#d9b8ff'], carrinha: ['van', '#ffd75e'], mala: ['mochila', '#7fdcea'], bola: ['pontape', '#a5e07a'], ano: ['fogos', '#ffd75e'] }, SIMB = { corrida: 'bandeira', carrinha: 'van', mala: 'alvo', bola: 'bola', ano: 'estrela' }, PESO = { ano: -1, cabaz: 0, festa: 0, corrida: 0, chuva: 0, carrinha: 0, mala: 0, bola: 0, modo: 1, dobro: 1, apagao: 2 };
 // Regras de que vale a pena avisar quem está a jogar: as que mudam o que se pode fazer. O resto vê-se
 const AVISA = new Set([...Object.keys(NORMAL), 'policia', 'kz', 'fogo', 'texto']), CALA = new Set(['auto', 'leve', 'cabe']);
 const grande = t => t[0].toUpperCase() + t.slice(1);
@@ -106,7 +107,7 @@ class Festa {
   nota(s) { return `${s} %`; } get premio() { return 1000; }
   tira() { const C = this.g.n.m.gente?.cenas, c = this.c; this.g.n.tira('festa:danca'); if (c.viva && !c.saindo) C?.parte(c); }
 }
-const JOGO = { cabaz: Caca, festa: Festa, chuva: Chuva, corrida: Corrida, carrinha: Carrinha, mala: Mala, bola: Penaltis };
+const JOGO = { cabaz: Caca, festa: Festa, chuva: Chuva, corrida: Corrida, carrinha: Carrinha, mala: Mala, bola: Penaltis, ano: Ano };
 
 export default class {
   constructor(g) {
@@ -119,8 +120,8 @@ export default class {
   carrega(o) { this.meu = o && typeof o.i === 'string' ? o : null; }
 
   // ---------- Qual é o acontecimento que conta ----------
-  // Um de cada vez: o que se escolheu na lista (K), ou primeiro aqueles em que se participa. Um minuto antes já se anuncia
-  escolhe() { const C = this.g.comum, T = C.agora, L = C.programa.filter(e => e.t1 > T), V = L.filter(e => e.t0 <= T).sort((a, b) => PESO[a.k] - PESO[b.k] || a.t0 - b.t0); return V.find(e => e.i === this.quero) || (this.J?.s || this.g.n.act ? V.find(e => e.i === this.A?.i) : null) || V[0] || L.find(e => e.t0 > T && e.t0 - T < AVISO) || null; }
+  // Um de cada vez: o que se escolheu na lista (K), ou primeiro aqueles em que se participa. Um minuto antes já se anuncia (a passagem de ano, dez)
+  escolhe() { const C = this.g.comum, T = C.agora, L = C.programa.filter(e => e.t1 > T), V = L.filter(e => e.t0 <= T).sort((a, b) => PESO[a.k] - PESO[b.k] || a.t0 - b.t0); return V.find(e => e.i === this.quero) || (this.J?.s || this.g.n.act ? V.find(e => e.i === this.A?.i) : null) || V[0] || L.find(e => e.t0 > T && e.t0 - T < antes(e)) || null; }
   onde(e) { return this.J?.q || (e.x === null ? null : e); }
   dist(e = this.A) { const o = e && this.onde(e), F = this.g.focus; return o ? hypot(o.x - F.x, o.z - F.z) : 0; }
   // O nome do sítio; o que anda (a carrinha) diz por onde vai agora
@@ -143,9 +144,10 @@ export default class {
   arruma() { const g = this.g, F = g.focus; if (this.velhos?.length) this.velhos = this.velhos.filter(v => { if (v.removed) return false; const P = v.pos, d = hypot(P.x - F.x, P.z - F.z); if (v.driver === 'player' || g.player.car === v || d < 35 || (d < 130 && g.traffic.visible(P.x, P.y + 0.8, P.z))) return true; v.remove(); return false; }); }
   // Em letra grande, no cimo do ecrã (js/anuncio.js). Sem ele, uma linha como as outras
   anuncia(o) { const N = this.g.avisos?.anuncio; if (N) N.poe({ i: 'aviso', som: () => this.g.audio.ui?.(1), ...o }); else this.g.hud.toast(`${o.t}: ${o.txt}`); }
+  get ir() { return TEL ? 'Toca na etiqueta para lá chegares.' : `Carrega em ${this.g.input.cm?.diz?.('KeyK') || 'K'} para lá chegares.`; }
   // Começou agora: o que é, onde e como lá chegar. A meio de uma missão não se diz nada: fica a etiqueta
   abre(e) {
-    const g = this.g; if (g.missions.run) return; const [ic, cor] = CARA[e.k], d = this.dist(e), sitio = e.x === null || e.k === 'apagao' ? '' : `${this.lugar(e)}${d > 60 ? `, a ${longe(d)}` : ', aqui ao pé'}.`, ir = !sitio || d < 160 ? '' : TEL ? 'Toca na etiqueta para lá chegares.' : `Carrega em ${g.input.cm?.diz?.('KeyK') || 'K'} para lá chegares.`;
+    const g = this.g; if (g.missions.run) return; const [ic, cor] = CARA[e.k], d = this.dist(e), sitio = e.x === null || e.k === 'apagao' ? '' : `${this.lugar(e)}${d > 60 ? `, a ${longe(d)}` : ', aqui ao pé'}.`, ir = !sitio || d < 160 ? '' : this.ir;
     this.anuncia({ t: titulo(e), txt: [sitio, this.texto(e).match(/^.+?[.!?](?=\s|$)/)?.[0] || '', ir].filter(Boolean).join(' '), i: ic, cor, gr: 'evento' });
   }
   // No telemóvel a etiqueta mostra o nome uns segundos e depois encolhe
@@ -161,8 +163,10 @@ export default class {
   // Os outros que estão nisto, com o que já fizeram
   quadro(cod = this.cod) { const L = []; for (const a of this.g.rede.amigos.values()) if (a.ev?.[0] === cod && a.ev[3] > 0) L.push({ nome: a.nome, s: a.ev[3] }); return L.sort((a, b) => b.s - a.s); }
 
+  // O palco, os drones e o fogo da passagem de ano são para a cidade toda, esteja cada um a fazer o que estiver. Preparam-se um minuto antes
+  noite(dt) { const C = this.g.comum, T = C.agora, a = C.on ? C.programa.find(e => e.k === 'ano' && e.t1 > T && e.t0 - T < AVISO) : null; let S = this.show; if (S && (!C.on || (a && a.i !== S.e.i))) { S.tira(); S = this.show = null; } if (!S && a) S = this.show = new Espectaculo(this.g, a); if (!S) return; if (a) S.e = a; if (!S.update(dt, !!a)) { S.tira(); this.show = null; } }
   update(dt) {
-    const g = this.g, C = g.comum; if (!C.on) { this.rk = this.ra = undefined; if (this.A || !this.p.hidden) this.larga(); return; } const J = this.J; if (J && (C.agora >= this.A.t0 || J.cedo)) J.update(dt);
+    this.noite(dt); const g = this.g, C = g.comum; if (!C.on) { this.rk = this.ra = undefined; if (this.A || !this.p.hidden) this.larga(); return; } const J = this.J; if (J && (C.agora >= this.A.t0 || J.cedo)) J.update(dt);
     if ((this.t -= dt) > 0) return; this.t = 0.25; const e = this.escolhe(); if (e?.i !== this.A?.i) this.troca(e); this.pinta(); this.arruma(); this.avisaRegras();
   }
   // Uma linha quando as regras mudam (ou à chegada, se já houver alguma), e nunca a meio de uma cena ou de uma missão
@@ -178,21 +182,21 @@ export default class {
   }
 
   // ---------- No cimo da lista de quem está na cidade ----------
-  texto(e) { return (this.J && e.i === this.A?.i ? this.J.txt : e.k === 'dobro' ? `Até acabar, missões, biscates, corridas e danças rendem ${e.kz === 2 ? 'o dobro' : `${String(e.kz).replace('.', ',')} vezes mais`}.` : e.k === 'apagao' ? 'A rua fica às escuras até a luz voltar.' : e.k === 'modo' ? `Até acabar, para todos: ${junta(dizRegras(e.R))}.` : e.k === 'chuva' ? 'Cai dinheiro do céu, de paraquedas. É só andar na rua e apanhar.' : e.k === 'corrida' ? 'Uma volta às ruas, contra o relógio e contra quem lá estiver.' : e.k === 'festa' ? 'Um DJ na rua e uma roda para dançar.' : e.k === 'carrinha' ? 'Uma carrinha de valores com a porta aberta, a perder maços pelo caminho.' : e.k === 'mala' ? 'Malas de kumbu escondidas à volta. O telefone apita ao pé delas.' : e.k === 'bola' ? 'Uma baliza na rua e cinco chutos para cada um.' : 'Maços de kumbu na rua, para quem chegar primeiro.').replace(/ Kz/g, '\u00a0Kz'); }
+  texto(e) { return (this.J && e.i === this.A?.i ? this.J.txt : e.k === 'dobro' ? `Até acabar, missões, biscates, corridas e danças rendem ${e.kz === 2 ? 'o dobro' : `${String(e.kz).replace('.', ',')} vezes mais`}.` : e.k === 'apagao' ? 'A rua fica às escuras até a luz voltar.' : e.k === 'modo' ? `Até acabar, para todos: ${junta(dizRegras(e.R))}.` : e.k === 'chuva' ? 'Cai dinheiro do céu, de paraquedas. É só andar na rua e apanhar.' : e.k === 'corrida' ? 'Uma volta às ruas, contra o relógio e contra quem lá estiver.' : e.k === 'festa' ? 'Um DJ na rua e uma roda para dançar.' : e.k === 'carrinha' ? 'Uma carrinha de valores com a porta aberta, a perder maços pelo caminho.' : e.k === 'mala' ? 'Malas de kumbu escondidas à volta. O telefone apita ao pé delas.' : e.k === 'bola' ? 'Uma baliza na rua e cinco chutos para cada um.' : e.k === 'ano' ? 'Palco, kuduro, contagem decrescente e fogo de artifício sobre a baía.' : 'Maços de kumbu na rua, para quem chegar primeiro.').replace(/ Kz/g, '\u00a0Kz'); }
   quais() { const C = this.g.comum, T = C.agora; return C.programa.filter(e => e.t1 > T).slice(0, 3).map(e => e.i + (e.t0 <= T ? 1 : 0)).join(); }
   cartao(h) { this.h = h; if (!this.g.comum.on) { this.C = null; return null; } const c = this.C = el('div', 'acontece'); this.monta(); return c; }
   monta() {
     const g = this.g, C = g.comum, T = C.agora, c = this.C, L = C.programa.filter(e => e.t1 > T), V = L.filter(e => e.t0 <= T).sort((a, b) => PESO[a.k] - PESO[b.k]).slice(0, 2), S = L.filter(e => e.t0 > T).slice(0, 2); this.k = this.quais(); c.textContent = ''; this.vivosEl = [];
     for (const e of V) {
-      const b = el('div', 'agora'), i = el('i'), t = el('div'), [ic, cor] = CARA[e.k], tempo = el('em'), s = el('span'), onde = el('small', 'onde'), txt = el('p', 'txt'), nav = el('nav'), o = e.i === this.A?.i ? this.onde(e) : e.x === null ? null : e; b.style.setProperty('--c', cor); i.innerHTML = icone(ic); t.append(el('strong', '', titulo(e)), onde); tempo.append(s, el('small', '', 'para acabar')); b.append(i, t, tempo, txt, nav);
-      if (o && e.k !== 'apagao') { const bt = (t, f, k = '') => { const b = el('button', k, t); b.type = 'button'; b.onclick = f; nav.append(b); }; bt('Ir já para lá', () => { this.vai(e); const J = this.J, p = J?.chega || J?.q || o; g.n.fechaTudo(); g.resume(); g.rede.salta(p.x, p.z, g.rede.lugar(p.x, p.z), J?.fora && ((x, z) => J.fora(x, z))); }, 'go'); bt('Marcar no mapa', () => { this.vai(e); const p = this.onde(e) || o; g.n.fechaTudo(); g.resume(); g.userGoal(p.x, p.z); }); } c.append(b); this.vivosEl.push({ e, s, onde, txt });
+      const b = el('div', 'agora'), i = el('i'), t = el('div'), [ic, cor] = CARA[e.k], tempo = el('em'), s = el('span'), onde = el('small', 'onde'), txt = el('p', 'txt'), nav = el('nav'), o = e.i === this.A?.i ? this.onde(e) : e.x === null ? null : e; b.style.setProperty('--c', cor); i.innerHTML = icone(ic); t.append(el('strong', '', titulo(e)), onde); const q = el('small', '', 'para acabar'); tempo.append(s, q); b.append(i, t, tempo, txt, nav);
+      if (o && e.k !== 'apagao') { const bt = (t, f, k = '') => { const b = el('button', k, t); b.type = 'button'; b.onclick = f; nav.append(b); }; bt('Ir já para lá', () => { this.vai(e); const J = this.J, p = J?.chega || J?.q || o; g.n.fechaTudo(); g.resume(); g.rede.salta(p.x, p.z, g.rede.lugar(p.x, p.z), J?.fora && ((x, z) => J.fora(x, z)), J?.olha || J?.q || o); }, 'go'); bt('Marcar no mapa', () => { this.vai(e); const p = this.onde(e) || o; g.n.fechaTudo(); g.resume(); g.userGoal(p.x, p.z); }); } c.append(b); this.vivosEl.push({ e, s, q, onde, txt });
     }
-    this.vem = el('p', 'vem'); if (S.length) c.append(this.vem); this.reg = el('p', 'vem'); c.append(this.reg); { const U = g.avisos?.anuncio?.ultimo; if (U?.txt && Date.now() - U.em < 900000) c.append(el('p', 'vem', `Último aviso: ${U.t ? U.t + '. ' : ''}${U.txt}`)); } this.S = S; this.poe();
+    this.vem = el('p', 'vem'); if (S.length) c.append(this.vem); { /* nos dias antes, quando é a passagem de ano */ const v = C.vesperas; if (v && !S.some(e => e.k === 'ano')) c.append(el('p', 'vem', `${grande(v.dia)}, às 23h30 de Luanda: passagem de ano na Marginal, com kuduro e fogo de artifício.`)); } this.reg = el('p', 'vem'); c.append(this.reg); { const U = g.avisos?.anuncio?.ultimo; if (U?.txt && Date.now() - U.em < 900000) c.append(el('p', 'vem', `Último aviso: ${U.t ? U.t + '. ' : ''}${U.txt}`)); } this.S = S; this.poe();
   }
   poe() {
-    const g = this.g, T = g.comum.agora, muda = (e, t) => { if (e.textContent !== t) e.textContent = t; }; for (const { e, s, onde, txt } of this.vivosEl) { muda(s, conta(e.t1 - T)); const d = this.dist(e), eu = e.i === this.A?.i && this.J?.s, Q = e.i === this.A?.i && this.J ? [...this.quadro(), ...(eu ? [{ nome: 'tu', s: eu }] : [])].sort((a, b) => b.s - a.s).slice(0, 4) : []; muda(onde, e.x === null ? 'Em toda a cidade' : `${this.lugar(e)}${d > 40 ? ` · a ${longe(d)}` : ' · aqui ao pé'}`); const t = this.texto(e) + (Q.length ? `\n${Q.map((p, i) => `${i + 1}.º ${p.nome}, ${this.J.nota(p.s)}`).join(' · ')}` : ''); if (txt.t !== t) { txt.t = t; const [a, b] = t.split('\n'); txt.textContent = a; if (b) txt.append(el('br'), el('b', '', b)); } }
+    const g = this.g, T = g.comum.agora, muda = (e, t) => { if (e.textContent !== t) e.textContent = t; }; for (const { e, s, q, onde, txt } of this.vivosEl) { const M0 = e.k === 'ano' ? badalada(e) : 0, vem = M0 > T; muda(s, conta((vem ? M0 : e.t1) - T)); muda(q, vem ? 'para a meia-noite' : 'para acabar'); const d = this.dist(e), eu = e.i === this.A?.i && this.J?.s, Q = e.i === this.A?.i && this.J ? [...this.quadro(), ...(eu ? [{ nome: 'tu', s: eu }] : [])].sort((a, b) => b.s - a.s).slice(0, 4) : []; muda(onde, e.x === null ? 'Em toda a cidade' : `${this.lugar(e)}${d > 40 ? ` · a ${longe(d)}` : ' · aqui ao pé'}`); const t = this.texto(e) + (Q.length ? `\n${Q.map((p, i) => `${i + 1}.º ${p.nome}, ${this.J.nota(p.s)}`).join(' · ')}` : ''); if (txt.t !== t) { txt.t = t; const [a, b] = t.split('\n'); txt.textContent = a; if (b) txt.append(el('br'), el('b', '', b)); } }
     const r = this.regras(); muda(this.reg, r); if (this.reg.hidden !== !r) this.reg.hidden = !r;
-    if (this.S.length) muda(this.vem, 'A seguir: ' + this.S.map(e => { const m = max(1, round((e.t0 - T) / 60000)); return `${titulo(e)}${e.x === null ? '' : ` ${com('em', g.rede.lugar(e.x, e.z))}`}, daqui a ${m} ${m === 1 ? 'minuto' : 'minutos'}`; }).join('. Depois: ') + '.');
+    if (this.S.length) muda(this.vem, 'A seguir: ' + this.S.map(e => { const m = max(1, round((e.t0 - T) / 60000)); return `${titulo(e)}${e.x === null ? '' : ` ${com('em', g.rede.lugar(e.x, e.z))}`}, ${m > 90 ? `às ${new Date(e.t0 + 36e5).toISOString().slice(11, 16).replace(':', 'h')}` : `daqui a ${m} ${m === 1 ? 'minuto' : 'minutos'}`}`; }).join('. Depois: ') + '.');
   }
   actualiza() { if (!this.C?.isConnected) return; if (this.quais() !== this.k) this.monta(); else this.poe(); }
 }
