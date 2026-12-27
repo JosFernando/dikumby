@@ -1,0 +1,48 @@
+// Lista dos módulos do jogo: cada nome é um ficheiro js/mod/<nome>.js com uma classe por omissão e, se precisar
+// de erguer coisas na cidade, uma função constroi(cidade). A ordem é a ordem de actualização.
+export const NOMES = [
+  'guia',
+  'combate', // Lutas: socos, pontapés, guarda, esquiva, agarrar e soltar-se
+  'armas', // Armas e objectos na mão: roda, apontar, disparar, arremessar
+  'frota', // Variedade do trânsito e serviços com carros
+  'transportes', // Motas, bicicletas, barcos, helicóptero e avião espalhados pela cidade
+  'musica', // Rádio, músicas por género, ficheiros do jogador e colunas de som na rua
+  'perfil', // Quem és: nome, aspecto, roupa e estatísticas
+  'telemovel', // Telemóvel com aplicações
+  'papo', // Conversa e interacções entre jogadores
+  'casas', // Casas onde se entra, casas do jogador e visitas
+  'gente', // Conversas, ofícios e pequenos favores das pessoas da rua
+  'missoes', // Histórias da cidade: linhas de missões com gente que as dá na rua, escolhas e jornal
+  // Os módulos novos entram sempre no fim: cada um ergue as suas coisas com o seu próprio sorteio
+  'lei', // Micha, operações stop, carta, viaturas apreendidas e a cela
+  'rua', // Carros que param por ti, «gatuno!» e discussões depois das pancadas
+  'cao', // Ordens, defesa e truques do cão que anda contigo
+  'mar', // Nadar cansa, mergulhar gasta o ar, e há coisas no fundo
+  'stand', // Stand Mô Kota: comprar, trocar, encomendar de navio e receber o carro
+  'noite', // Clube Maresia, rodas e batalhas de kuduro, balcões, pratos e petiscos
+  'civica', // Registo, campanha, voto ao domingo, contagem e o que muda conforme quem ganha
+  'apagao', // Cortes de luz à noite: ruas às escuras, geradores, e a luz a voltar casa a casa; os sítios da história nova
+  'fogo', // Os jogadores podem magoar-se uns aos outros, se os dois quiserem
+  'desafio', // Corridas, luta amigável, piões, saltos e dança entre dois jogadores, com ou sem aposta
+  'lojas', // Cantinas e mini-mercados: tirar da prateleira, pagar ao balcão, sair sem pagar ou assaltar a caixa
+  'estragos', // O que se parte com pancadas, tiros e explosões: árvores e palmeiras que tombam
+  'opiniao', // Opiniões de quem joga e ideias a votos
+  'capota', // Descapotáveis: abrir e fechar a capota, e quem a fecha quando chove
+  'taxi', // Táxis de aplicativo, táxi da rua e candongueiro: chamar, ir lá dentro até ao destino e pagar
+  'boleias', // Dar boleia: quem pede na berma, quem aceita lugar, a conversa pelo caminho
+  'entrada', // O menu inicial: jogar online de um toque, o link para os amigos e as salas
+  'presentes', // Quem está na cidade: o quadro do canto e a lista inteira
+  'eventos', // O que está a acontecer, à mesma hora para toda a gente: caça ao kumbu, ganhos a dobrar, festas e faltas de luz
+  'correio', // Recados, prendas e respostas de quem gere o jogo
+  'portas', // Entrar nas casas e em todas as lojas com letreiro: portas abertas, bater à porta, quem atende e as salas
+  'amores', // Quem se vai conhecendo: gostos, números trocados, encontros e namoro
+  'familia', // Pedir a mão, viver juntos, ter filhos: a vida em casa
+  'caminho', 'sentar', // O guia: missões, casa, trabalho, amor e pais, com o passo seguinte de cada um
+];
+// O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
+export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };
+// ?mods=a,b carrega só esses; ?mods=nenhum não carrega nenhum
+export async function carregaModulos() {
+  const q = new URLSearchParams(location.search).get('mods'), L = q === null ? NOMES : q.split(',').filter(n => /^[a-z0-9]+$/.test(n) && n !== 'nenhum');
+  return Promise.all(L.map(async nome => { try { const m = await import(`./mod/${nome}.js`); return { nome, C: m.default, constroi: m.constroi, semente: SEMENTE[nome] }; } catch (e) { console.error('módulo ' + nome, e); return { nome }; } }));
+}

@@ -1,0 +1,64 @@
+// «A tua vida»: o guia do que há para fazer. No telemóvel mostra cinco caminhos com o passo seguinte de cada um; no ecrã, a linha do objectivo diz
+// o passo do caminho que se está a seguir sempre que não há missão nem serviço. Os passos estão em js/vida/caminhos.js.
+import * as C from '../vida/caminhos.js';
+import { el } from '../nucleo.js';
+import { zona } from '../mapa.js';
+import { fmtKz } from '../util.js';
+const { hypot, round, floor } = Math, longe = d => (d > 950 ? `${(d / 1000).toFixed(1).replace('.', ',')} km` : `${round(d / 10) * 10} m`);
+const S = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}${x}</svg>`;
+export const CAMINHOS = [
+  { id: 'missoes', nome: 'Missões', cor: '#d9531e', f: C.missoes, i: S('<path d="M6 21V4M6 5c4-3 7 2 12-1v9c-5 3-8-2-12 1"/>') }, { id: 'casa', nome: 'Casa', cor: '#8a5a2b', f: C.casa, i: S('<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20"/>') },
+  { id: 'trabalho', nome: 'Trabalho', cor: '#1f7a4d', f: C.trabalho, i: S('<path d="M3.5 8h17v11.5h-17zM8.5 8V5h7v3M3.5 13h17M12 12v2.5"/>') }, { id: 'amor', nome: 'Amor e família', cor: '#b3203f', f: C.amor, i: S('<path d="M12 20C2 13 4 5 8.5 5 10.500 5 11.500 6.300 12 7.500 12.500 6.300 13.500 5 15.500 5 20 5 22 13 12 20z"/>') },
+  { id: 'pais', nome: 'Os teus pais', cor: '#2f6f9f', f: C.pais, i: S('<path d="M8.500 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.500 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM2.500 20c.5-4 3-6 6-6s5.500 2 6 6M15.500 14.500c3-.5 5.500 1.500 6 5.500"/>') },
+];
+const CSS = `.fone .vida{display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:9px 11px;margin-top:7px;border-radius:16px;background:rgba(247,241,227,.1);text-align:left;font:600 15px/1.25 var(--ui)}.fone .vida:hover{background:rgba(247,241,227,.19)}.fone .vida>i{flex:none;width:44px;height:44px;padding:9px;border-radius:13px;color:#fff;background:var(--c)}.fone .vida svg{display:block;width:100%;height:100%}.fone .vida span{flex:1;min-width:0}.fone .vida strong{display:block;font-size:19px;line-height:1.15}.fone .vida small{display:block;font-size:15px;font-weight:600;color:#ffd9bd}.fone .vida small+small{font-weight:500;color:inherit;opacity:.8}.fone .vida em{flex:none;font-style:normal;font-size:13px;opacity:.85;text-align:right}.fone .vida.segue{box-shadow:inset 0 0 0 2px var(--c)}.fone .vida.curta{min-height:0;padding:6px 10px;margin:0 0 16px;background:rgba(10,24,34,.5)}.fone .vida.curta>i{width:34px;height:34px;padding:7px;border-radius:10px}.fone .vida.curta small{font-size:13px;line-height:1.1}.fone .vida.curta strong{font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fone .vida.curta span{overflow:hidden}.toque .fone .vida.curta{margin-bottom:9px}
+.fone .agora{margin:4px 0 14px;padding:14px 15px 13px;border-radius:18px;background:rgba(247,241,227,.12);box-shadow:inset 0 0 0 2px var(--c)}.fone .agora>small{display:block;font:700 13px/1 var(--ui);opacity:.75;margin-bottom:5px}.fone .agora>b{display:block;font-size:21px;line-height:1.12}.fone .agora p{margin:6px 0 0;font:500 16px/1.32 var(--ui)}.fone .agora dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font:600 15px/1.25 var(--ui)}.fone .agora dt{opacity:.65}.fone .agora dd{margin:0}.fone .agora .leva{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:13px;background:var(--lat);color:#fff;font:800 18px/1 var(--ui);text-align:center}.fone .agora .leva:hover{background:var(--lat2)}
+.fone .degrau{display:flex;gap:11px;align-items:flex-start;padding:6px 6px;font:600 16px/1.25 var(--ui)}.fone .degrau>i{flex:none;width:23px;height:23px;margin-top:-1px;border-radius:50%;border:2px solid rgba(247,241,227,.4);font:800 13px/19px var(--ui);text-align:center;font-style:normal}.fone .degrau.ok{opacity:.62}.fone .degrau.ok>i{background:#1d8a57;border-color:#1d8a57;color:#fff}.fone .degrau.ja>i{border-color:var(--c);background:var(--c);color:#fff}.fone .degrau.fut{opacity:.7}.fone .degrau em{font-style:normal;opacity:.75;font-weight:500}`;
+
+export default class Caminho {
+  constructor(g) {
+    const n = g.n; this.g = g; this.n = n; this.id = 'missoes'; this.t = 0; this.linha = null; n.estilo('caminho', CSS); g.avisos.fundo = () => this.linha; n.ouve('comeca', () => { this.t = 0.5; this.linha = null; });
+    for (const q of ['missao', 'historia', 'casa', 'encontro', 'namoro', 'sogros', 'pais', 'semCasa']) n.ouve(q, () => { this.t = Math.min(this.t, 1.5); });
+  }
+  get so() { const o = this.g.opt?.rumo; return o === false; } // desligado nas Definições
+  ver(id) { const c = CAMINHOS.find(c => c.id === id); return c && { c, ...c.f(this.g) }; }
+  passo(v) { return v.passos.find(p => !p.ok) || null; }
+  // O capítulo que está à espera, para quem o quiser contar (js/familia/pais.js)
+  missao() { if (this.g.missions.run) return null; const p = this.passo(this.ver('missoes')); return p && p.onde ? { t: p.nome, quem: (/^(Tio|Kota|Mestre)/.test(p.quem) ? 'o ' : 'a ') + p.quem } : null; }
+  // Seguir um caminho: a linha do ecrã passa a ser a dele e o mapa leva ao passo seguinte
+  segue(id, calado) { const g = this.g, v = this.ver(id); if (!v) return; this.id = id; this.t = 0; const p = this.passo(v); if (p?.onde) g.userGoal(p.onde.x, p.onde.z); if (!calado) g.hud.toast(p ? `${v.c.nome}: ${p.onde ? `caminho marcado, a ${longe(hypot(p.onde.x - g.focus.x, p.onde.z - g.focus.z))}` : p.t.toLowerCase()}` : `${v.c.nome}: está tudo feito`, 'bom'); g.save(); }
+  larga() { this.id = ''; this.t = 0; this.linha = null; this.g.avisos.objectivo(this.g.avisos.obQ || ''); this.g.save(); }
+
+  update(dt) {
+    if ((this.t -= dt) > 0) return; this.t = 1.6; const g = this.g, A = g.avisos; if (g.state !== 'play') return; let L = null;
+    if (this.id && !this.so && !g.missions.run && !this.n.act && !g.missions.taxi) { const v = this.ver(this.id), p = v && this.passo(v); if (p?.o) L = { t: p.o + (p.v && /^\d+ de/.test(p.v) ? ` (${p.v})` : ''), p: `A tua vida · ${v.c.nome}` }; }
+    if ((L?.t || '') !== (this.linha?.t || '')) { this.linha = L; if (!A.obQ) A.objectivo(''); }
+  }
+
+  // ---------- No telemóvel ----------
+  // Na página inicial, por cima das aplicações: o passo que se está a seguir
+  cartao(c) {
+    if (this.g.missions.run) return; const v = this.ver(this.id || 'missoes'), p = v && this.passo(v); if (!p) return; const b = el('button', 'vida segue curta'), I = el('i'), s = el('span'); b.type = 'button'; b.dataset.vida = v.c.id; b.style.setProperty('--c', v.c.cor); I.innerHTML = v.c.i; s.append(el('small', '', 'A seguir'), el('strong', '', p.nome || p.t)); b.append(I, s); b.onclick = () => this.abre(v.c.id); c.append(b);
+  }
+  // As cinco linhas do cimo de «O que fazer»
+  quadro(c) {
+    c.append(el('h3', '', 'A tua vida')); for (const { id, nome, cor, i } of CAMINHOS) { const v = this.ver(id); if (!v.passos.length) continue; const p = this.passo(v), b = el('button', 'vida' + (this.id === id && !this.so ? ' segue' : '')), I = el('i'), s = el('span'), f = v.passos.filter(p => p.ok).length; b.type = 'button'; b.dataset.vida = id; b.style.setProperty('--c', cor); I.innerHTML = i; s.append(el('strong', '', nome), el('small', '', p ? p.t : 'Tudo feito!'), el('small', '', v.estado)); b.append(I, s, el('em', '', `${f}/${v.passos.length}`)); b.onclick = () => this.abre(id); c.append(b); }
+  }
+  abre(id) { const c = CAMINHOS.find(c => c.id === id), F = this.n.m.telemovel; return F.folha({ titulo: c.nome, sub: this.ver(id).estado, constroi: (q, h) => this.mostra(q, h, id) }); }
+  mostra(c, h, id) {
+    const g = this.g, n = this.n, F = n.m.telemovel, v = this.ver(id), p = this.passo(v), P = g.focus, d = q => longe(hypot(q.x - P.x, q.z - P.z)), run = id === 'missoes' && g.missions.run; h.folha.style.setProperty('--c', v.c.cor);
+    if (run) { const x = el('div', 'agora'), m = n.m.missoes?.m; x.append(el('small', '', 'A meio de uma missão'), el('b', '', m?.q?.t || g.missions.list[g.missions.done]?.t || 'Missão'), el('p', '', g.avisos.obQ || 'Segue o que diz no cimo do ecrã.')); c.append(x); }
+    else if (p) {
+      const x = el('div', 'agora'), D = el('dl'), dl = (a, b) => D.append(el('dt', '', a), el('dd', '', b)); x.append(el('small', '', 'Agora'), el('b', '', p.t), el('p', '', p.d)); if (p.quem) dl('Quem', p.quem); if (p.onde) dl('Onde', `${zona(p.onde.x, p.onde.z)?.[0] || 'Luanda'}, a ${d(p.onde)}`); if (p.hora) dl('Horas', `Das ${C.horas(p.hora[0])} às ${C.horas(p.hora[1])}`); if (p.kz) dl('Prémio', fmtKz(p.kz)); if (p.v) dl('Já vai em', p.v.replace(/^Tens /, '')); if (D.childElementCount) x.append(D);
+      const b = el('button', 'leva', p.onde ? 'Levar-me lá' : p.fio ? `Escrever a ${p.fio.p.nome}` : p.vai ? `Ver ${CAMINHOS.find(q => q.id === p.vai).nome.toLowerCase()}` : 'Seguir este caminho'); b.type = 'button'; b.onclick = () => { if (p.fio && !p.onde) { this.segue(id, true); F.verFio('am:' + p.fio.id); return; } if (p.vai && !p.onde) { this.abre(p.vai); return; } F.fecha(); this.segue(id); }; x.append(b); c.append(x);
+    } else c.append(el('p', 'sub2', 'Está tudo feito neste caminho. Parabéns!'));
+    if (id === 'missoes' && g.missions.done < g.missions.list.length && !n.m.missoes.esc.acto2 && !run) c.append(F.linha({ t: 'Começar já o segundo acto', d: 'É sobre a luz do bairro. O primeiro continua aberto.', classe: 'curto' }, () => { n.m.missoes.esc.acto2 = 1; n.m.missoes.t = 0; g.save(); h.refaz(); }));
+    if (v.app) c.append(F.linha({ t: 'Abrir a aplicação Família', d: 'Quem conheces, a lista do pedido, a casa e os filhos', classe: 'curto' }, () => F.abreApp(v.app)));
+    c.append(el('h3', '', 'Passo a passo')); v.passos.forEach((q, i) => { const ja = q === p, r = el('div', `degrau ${q.ok ? 'ok' : ja ? 'ja' : 'fut'}`), s = el('span', '', q.t); if (!q.ok && !ja && !v.tapa) s.append(el('em', '', ` · ${q.d.split('. ')[0].replace(/\.$/, '')}`)); r.append(el('i', '', q.ok ? '✓' : i + 1), s); c.append(r); });
+    for (const o of v.mais) c.append(o.titulo ? el('h3', '', o.titulo) : F.linha({ t: o.t, d: o.d, v: o.v || (o.onde ? d(o.onde) : ''), classe: o.feito ? 'feito' : '' }, o.onde ? () => F.leva(o.onde, o.t) : null));
+    if (this.id === id && !this.so) c.append(F.linha({ t: 'Tirar isto do ecrã', d: 'O passo seguinte deixa de aparecer no cimo', classe: 'curto' }, () => { this.larga(); h.refaz(); }));
+  }
+
+  guarda() { return this.id === 'missoes' ? undefined : [this.id]; }
+  carrega(o) { this.id = Array.isArray(o) && (o[0] === '' || CAMINHOS.some(c => c.id === o[0])) ? o[0] : 'missoes'; this.linha = null; this.t = 1; }
+}

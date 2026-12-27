@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Dikumby: O Nascer do Sol</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e4256">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dikumby">
+<link rel="manifest" href="telemovel.webmanifest">
+<link rel="apple-touch-icon" href="assets/icone-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e4256'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23f0a52e'/%3E%3Cpath d='M0 20q4-4 8 0t8 0 8 0 8 0v12H0z' fill='%2336c5d8'/%3E%3C/svg%3E">
+<style>
+/* A moldura do telemóvel: o jogo (telemovel-jogo.html) vive aqui dentro e está sempre deitado. Com o aparelho ao alto, ou com a
+   rotação presa, roda um quarto de volta: quem joga só tem de virar o telemóvel */
+html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#0e4256;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#jogo{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block;background:#0e4256}
+.pe #jogo{width:var(--c);height:var(--l);transform-origin:0 0;transform:translateX(var(--l)) rotate(90deg)}
+#bordas{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#vira{position:fixed;left:50%;bottom:calc(9vh + env(safe-area-inset-bottom,0px));translate:-50% 0;display:flex;align-items:center;gap:14px;padding:12px 20px 12px 14px;border-radius:16px;background:rgba(14,26,34,.92);color:#f7f1e3;font:600 19px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+#vira svg{width:40px;height:40px;animation:vira 2.4s ease-in-out infinite}
+@keyframes vira{0%,18%{rotate:0deg}52%,82%{rotate:-90deg}to{rotate:0deg}}
+@media(prefers-reduced-motion:reduce){#vira svg{animation:none;rotate:-90deg}}
+#escreve{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:calc(22px + env(safe-area-inset-top,0px)) 16px;background:rgba(8,20,27,.78);touch-action:manipulation}
+#escreve form{width:min(520px,100%);display:grid;gap:12px;padding:18px;border-radius:16px;background:#12303d;color:#f7f1e3;font:600 18px/1.3 system-ui,sans-serif}
+#escreve input,#escreve textarea{box-sizing:border-box;width:100%;padding:12px 14px;border:2px solid #36c5d8;border-radius:10px;background:#f7f1e3;color:#1c1410;font:500 19px/1.35 system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#escreve textarea{min-height:120px;resize:none}
+#escreve button{min-height:50px;border:0;border-radius:10px;background:#d9531e;color:#fff;font:700 19px system-ui,sans-serif}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<iframe id="jogo" title="Dikumby: O Nascer do Sol" allow="fullscreen; autoplay; gamepad; screen-wake-lock; web-share; clipboard-write" allowfullscreen></iframe>
+<div id="bordas"></div>
+<p id="vira" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="4" width="16" height="32" rx="3.5"/><path d="M18 31.500h4" stroke-linecap="round"/></svg>Vira o telemóvel</p>
+<div id="escreve" hidden><form><label></label><button>Pronto</button></form></div>
+<script>
+(function () {
+  var d = document, h = d.documentElement, $ = function (i) { return d.getElementById(i); }, J = $('jogo'), B = $('bordas'), E = $('escreve'), F = E.firstChild, W = null, alvo = null, meu = null, pe = null, tv = 0;
+  var bordas = function () { var s = getComputedStyle(B), n = function (k) { return Math.round(parseFloat(s['padding' + k])) || 0; }, t = n('Top'), r = n('Right'), b = n('Bottom'), l = n('Left'); return pe ? { l: t, t: r, r: b, b: l } : { l: l, t: t, r: r, b: b }; };
+  /* As margens do aparelho (câmara, cantos redondos) rodam com o jogo */
+  var passa = function () { if (!W) return; try { var q = bordas(), s = W.document.documentElement.style; for (var k in q) s.setProperty('--b' + k, q[k] + 'px'); } catch (x) { /* a página de dentro está a mudar */ } };
+  var mede = function () {
+    if (meu) return; /* com o teclado aberto o ecrã encolhe, mas o aparelho não mudou de posição */
+    var l = innerWidth, c = innerHeight, p = c > l; if (l < 50 || c < 50) return; h.style.setProperty('--l', l + 'px'); h.style.setProperty('--c', c + 'px');
+    if (p !== pe) { pe = p; h.classList.toggle('pe', p); clearTimeout(tv); $('vira').hidden = !p; $('vira').style.opacity = 1; if (p) tv = setTimeout(function () { $('vira').style.opacity = 0; tv = setTimeout(function () { $('vira').hidden = true; }, 600); }, 5200); }
+    passa();
+  };
+  /* Com o jogo rodado, o teclado do aparelho continua a abrir ao alto: a caixa de escrever acompanha-o e passa o texto para o jogo */
+  var larga = function () { if (!meu) return; var a = alvo; meu.remove(); meu = alvo = null; E.hidden = true; try { a.blur(); } catch (x) { /* já não existe */ } scrollTo(0, 0); mede(); };
+  var escreve = function (a) {
+    if (!pe || meu) return; alvo = a; var nome = a.getAttribute('aria-label') || (a.closest('label') && a.closest('label').firstChild.textContent) || a.placeholder || 'Escreve aqui';
+    meu = d.createElement(a.tagName); if (a.tagName === 'INPUT') meu.type = a.type; if (a.maxLength > 0) meu.maxLength = a.maxLength; if (a.inputMode) meu.inputMode = a.inputMode; meu.autocomplete = 'off'; meu.placeholder = a.placeholder || ''; meu.value = a.value; F.firstChild.textContent = nome.trim(); F.insertBefore(meu, F.lastChild);
+    meu.oninput = function () { a.value = meu.value; a.dispatchEvent(new W.Event('input', { bubbles: true })); if (a.value !== meu.value) meu.value = a.value; };
+    E.hidden = false; meu.focus();
+  };
+  F.onsubmit = function (e) { e.preventDefault(); var a = alvo, f = a && a.form; if (a) { a.dispatchEvent(new W.Event('change', { bubbles: true })); if (f && a.value.trim()) f.requestSubmit(); } larga(); };
+  E.addEventListener('pointerdown', function (e) { if (e.target === E) { e.preventDefault(); larga(); } });
+  /* O jogo chama isto quando a sua página abre, e outra vez se recarregar */
+  window.__deitado = { entra: function (w) { W = w; larga(); passa(); w.document.addEventListener('focusin', function (e) { var a = e.target; if (a && a.matches && a.matches('textarea,input[type=text],input[type=search],input[type=number]')) escreve(a); }); }, ao: function () { return pe; }, instala: null };
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__deitado.instala = e; if (W && W.__cheio) { W.__cheio.pedido = e; if (W.__cheio.mudou) W.__cheio.mudou(); } });
+  addEventListener('resize', mede); addEventListener('orientationchange', function () { setTimeout(mede, 250); }); mede();
+  J.src = 'telemovel-jogo.html' + location.search + location.hash; J.addEventListener('load', function () { J.focus(); passa(); });
+})();
+</script>
+<noscript>O jogo precisa de JavaScript.</noscript>
+</body>
+</html>

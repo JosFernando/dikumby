@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- Feita por ferramentas/versoes.mjs a partir de index.html: muda-se lá, não aqui -->
+<html lang="pt" data-versao="telemovel">
+<head>
+<meta charset="utf-8">
+<title>Dikumby: O Nascer do Sol</title>
+<meta name="claude:search" content="Dikumby, O Nascer do Sol, é um jogo 3D de mundo aberto passado numa Luanda estilizada. Cria-se a personagem, veste-se à escolha, conduz-se, corre-se a pé, navega-se de lancha, reboca-se carros com um cabo e foge-se da polícia, com seis capítulos, corridas, serviço de candongueiro e búzios escondidos. Jogo de acção e condução em terceira pessoa, com candongueiros, pilotos de mota-táxi, zungueiras, musseques, cães vadios, ciclo de dia e noite e chuva. Joga-se sozinho ou com amigos, no computador ou no telemóvel. Em português.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="css/letras.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e4256'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23f0a52e'/%3E%3Cpath d='M0 20q4-4 8 0t8 0 8 0 8 0v12H0z' fill='%2336c5d8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/jogo.css">
+
+<link class="so-tel" rel="stylesheet" href="css/telemovel.css">
+<style>
+/* O nome é o sol a sair do mar: a pinta do i é ele */
+.logo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='90' viewBox='0 0 240 90' preserveAspectRatio='none'%3E%3Cpath d='M0 26Q60 0 120 26T240 26V90H0Z' fill='%2336c5d8'/%3E%3Cpath d='M0 54Q60 30 120 54T240 54V90H0Z' fill='%231590a8'/%3E%3C/svg%3E") 0 100%/1.1em .34em repeat-x,linear-gradient(180deg,#ffe7a3 6%,#ffc04a 36%,#f5823a 66%,#e0522a 90%);-webkit-background-clip:text;background-clip:text;animation:nasce 9s linear infinite}
+@keyframes nasce{to{background-position:1.1em 100%,0 0}}
+.logo .sol{position:relative}.logo .sol::before{content:"";position:absolute;left:50%;top:.075em;width:.215em;height:.215em;margin-left:-.1075em;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff3c4,#ffd25c 58%,#ffb13a);box-shadow:0 0 .1em rgba(255,206,92,.95),0 0 .42em rgba(255,160,60,.6)}
+.nasce{font:400 clamp(25px,3.5vw,50px)/1 var(--sign);margin-top:.18em}
+#keys .sheet,#opts .sheet{display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}#keys .sheet{width:min(940px,100%)}#keys nav,#opts nav{margin-top:16px}#keys h3{margin:0;font:400 25px/1 var(--sign);color:#ffc9a6}#keys .folha{columns:2 320px;column-gap:34px;margin-top:14px;overflow:auto;min-height:0}#keys .folha>div{break-inside:avoid;padding-bottom:20px}
+#keys .recado{min-height:1.3em;margin-top:8px;color:#bfe9f1}.versao{display:inline;min-height:0;padding:0;background:none!important;text-decoration:underline;font:inherit;font-weight:600;opacity:.95}
+#opts h3{margin:20px 0 0;font:400 23px/1 var(--sign);color:#ffc9a6}#opts .rola{overflow:auto;min-height:0;padding-right:6px}
+@media(max-height:460px){.nasce{font-size:min(5vw,9vh);margin-top:.1em}#opts h3{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.logo{animation:none}}
+</style>
+<script>
+/* No telefone e no tablet a porta é telemovel.html, que tem o jogo dentro e o mantém sempre deitado */
+(function () {
+  var e = document.documentElement, v = e.dataset.versao, u = navigator.userAgent, c = function (x) { return x === 'telemovel' || x === 'computador' ? x : null; }; if (window.top !== window || navigator.webdriver) return;
+  if (!v) { try { v = c(new URLSearchParams(location.search).get('v')) || c(localStorage.getItem('dikumby-versao')); } catch (x) { /* sem armazenamento */ } v = v || (/Android|iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) || (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) ? 'telemovel' : 'computador'); }
+  if (v === 'telemovel') location.replace('telemovel.html' + location.search + location.hash);
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Vista do jogo"></canvas>
+<img id="fundo" src="assets/fundo.webp" alt="" fetchpriority="high">
+
+<section id="load">
+  <h1 class="logo" aria-label="Dikumby">D<span class="sol">ı</span>kumby</h1>
+  <div id="bar"><b></b></div>
+  <p id="loadt">A abrir as portas da cidade…</p>
+  <p id="loadcheio" class="so-tel" hidden>Toca no ecrã para abrir em ecrã inteiro</p>
+  <noscript>O jogo precisa de JavaScript.</noscript>
+</section>
+<div class="so-tel" hidden><script>
+/* Ecrã inteiro no telemóvel, desde o primeiro toque, mesmo enquanto a cidade ainda se está a abrir. O jogo só lhe pega depois */
+(function () {
+  /* Dentro da moldura de telemovel.html, quem fica em ecrã inteiro e deitado é a página de fora */
+  var F = window; try { if (parent !== window && parent.__deitado) F = parent; } catch (x) { /* outra página qualquer */ }
+  var d = F.document, e = d.documentElement, v = document.documentElement.dataset.versao, pede = e.requestFullscreen || e.webkitRequestFullscreen, t = 0, quer = true; if (F !== window) F.__deitado.entra(window);
+  if (v === 'computador' || (!v && !matchMedia('(pointer:coarse)').matches)) return;
+  try { quer = (JSON.parse(localStorage.getItem('mare-alta-luanda')) || {}).optTel.cheioT !== false; } catch (x) { /* ainda não há nada guardado */ }
+  var C = window.__cheio = {
+    quer: quer, pode: !!pede, pedido: F !== window ? F.__deitado.instala : null,
+    sozinho: function () { return F.matchMedia('(display-mode:fullscreen)').matches || F.matchMedia('(display-mode:standalone)').matches || F.navigator.standalone === true; },
+    esta: function () { return !!(d.fullscreenElement || d.webkitFullscreenElement) || C.sozinho(); },
+    deita: function () { try { var o = F.screen.orientation, p = o && o.lock && o.lock('landscape'); if (p && p.catch) p.catch(function () {}); } catch (x) { /* fica como o aparelho quiser */ } },
+    abre: function () { if (!pede || C.esta()) { C.deita(); return; } t = Date.now(); try { var p = pede.call(e, { navigationUI: 'hide' }); if (p && p.then) p.then(C.deita, function () {}); else setTimeout(C.deita, 200); } catch (x) { /* a página não pode */ } },
+    fecha: function () { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (x) { /* já estava */ } }
+  };
+  var toque = function (ev) { if (!C.quer || !pede || Date.now() - t < 900 || C.esta() || (ev.target && ev.target.closest && ev.target.closest('input,select,textarea,a,[data-semcheio]'))) return; C.abre(); };
+  ['pointerup', 'touchend', 'click'].forEach(function (n) { addEventListener(n, toque, { capture: true, passive: true }); });
+  addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); C.pedido = ev; if (C.mudou) C.mudou(); });
+  var L = document.getElementById('loadcheio'), ve = function () { if (L) L.hidden = !quer || !pede || C.esta(); if (C.mudou) C.mudou(); }; ve();
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { d.addEventListener(n, ve); }); C.doc = d;
+})();
+</script></div>
+
+<section id="title" hidden>
+  <div class="poster">
+    <h1 class="logo" aria-label="Dikumby">D<span class="sol">ı</span>kumby</h1>
+    <p class="nasce">O Nascer do Sol</p>
+    <p class="sub">Voltaste a Luanda, e a cidade tem dono a mais.</p>
+    <button id="online" class="go" type="button"><strong>Jogar online</strong><small id="t-gente">A procurar a cidade…</small></button>
+    <div class="botoes"><nav>
+      <button id="amigos">Salas</button>
+      <button id="cont" hidden>Jogar só</button>
+      <button id="new">Jogar só</button>
+    </nav><nav class="resto">
+      <button id="tsair">Sair</button>
+      <button class="so-tel redondo" data-open="#opts" data-i="defs" aria-label="Definições"></button>
+      <button id="topin" class="so-tel redondo" data-i="opiniao" aria-label="Opiniões"></button>
+    </nav></div>
+    <p id="recado" role="status" hidden></p>
+    <p class="fine so-tel" id="noecra">História e personagens inventadas, numa Luanda imaginada.</p>
+  </div>
+  <aside id="t-link" aria-label="O teu link para os amigos" hidden>
+    <button id="t-eu" type="button"><canvas width="144" height="144" aria-hidden="true"></canvas><span><strong></strong><small></small></span></button>
+    <p>O teu link está pronto. Quem o abrir vem ter contigo.</p>
+    <strong id="t-mor"></strong>
+    <div><button id="t-parte" class="mar" type="button">Partilhar</button><button id="t-copia" type="button">Copiar o link</button></div>
+  </aside>
+</section>
+
+<section id="sala" hidden>
+  <div class="sheet"><h2>Jogar com amigos</h2>
+    <label for="s-nome">O teu nome <input id="s-nome" type="text" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+    <p id="s-aviso" hidden>Escreve um nome: é o que os outros vêem por cima de ti.</p>
+    <div id="s-quem"><button id="s-avatar" type="button"><canvas width="144" height="144" aria-hidden="true"></canvas><span><strong>O teu avatar</strong><small>É assim que os outros te vêem. Toca para mudar.</small></span></button><button id="s-banda" type="button"><canvas width="52" height="52" aria-hidden="true"></canvas><span><small></small><strong></strong></span></button></div>
+    <div class="figura" hidden><button id="s-fa">‹</button><strong id="s-fig"></strong><button id="s-fb">›</button><button id="s-cor">Cor</button></div>
+    <label for="s-num" id="s-codigo" hidden>Código da sala <input id="s-num" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <p id="s-estado" role="status">A procurar a sala…</p>
+    <div id="s-convite" hidden><canvas id="s-qr" aria-label="Código para abrir o jogo no telemóvel"></canvas><div><strong id="s-morada"></strong></div></div>
+    <nav><button id="s-entra" class="go">Entrar na cidade</button><button id="s-volta">Voltar</button></nav></div>
+</section>
+
+<section id="hud" hidden>
+  <div id="nomes" aria-hidden="true"></div>
+  <div id="baloes" aria-hidden="true"></div>
+  <div id="left">
+    <div id="mapwrap"><canvas id="mini" data-s="212" aria-hidden="true"></canvas><span id="tide" role="status"></span></div>
+    <div class="meter" id="hp"><span>Saúde</span><i><b></b></i></div>
+    <div class="meter" id="st"><span>Fôlego</span><i><b></b></i></div>
+  </div>
+  <div id="right"><strong id="money">0 Kz</strong><span><b id="clock">07:00</b> <em id="wx">Limpo</em></span><div id="estrelas" role="img" aria-label="Nível de crime: nenhuma estrela"></div><small id="malta" hidden></small><small id="fps" hidden></small></div>
+  <div id="top"><p id="obj" hidden></p><p id="timer" hidden></p><p id="race" hidden></p><div id="bust" hidden><b></b><span>A ser detido</span></div></div>
+  <div id="toasts" role="status"></div>
+  <div id="banner" hidden></div>
+  <div id="big" hidden></div>
+  <div id="cross" hidden></div>
+  <p id="drift" hidden></p>
+  <div id="low"><p id="say" hidden><b></b><span></span></p><p id="prompt" hidden></p><p id="hint" hidden></p></div>
+  <canvas id="gauge" data-s="184" aria-hidden="true" hidden></canvas>
+  <p id="vname"></p>
+  <button id="falar" hidden>Falar<kbd>V</kbd></button>
+  <div id="frases" hidden></div>
+  <div id="zona" role="status" hidden><strong></strong><span></span></div>
+</section>
+
+<section id="touch" class="so-tel" data-modo="pe" hidden>
+  <div class="polegar"></div>
+  <div class="stick"><svg viewBox="0 0 124 124" aria-hidden="true"><path d="M53 17.500l9-8 9 8M53 106.500l9 8 9-8M17.500 53l-8 9 8 9M106.500 53l8 9-8 9"/></svg><i></i></div>
+  <div class="cima"><button data-k="KeyI" data-i="cao" class="so-cao" aria-label="Cão"></button><button data-k="KeyB" data-i="fone" class="so-fone" aria-label="Telemóvel"></button><button data-k="Mais" data-i="mais" aria-label="Mais" aria-expanded="false"></button><button data-k="KeyP" data-i="pausa" aria-label="Pausa"></button></div>
+  <div class="mao pe"><button data-k="Space" data-i="salta" class="gr" aria-label="Saltar"></button><button data-k="M0" data-i="bate" aria-label="Bater"></button><button data-k="M2" data-i="mira" class="so-mira" aria-label="Apontar"></button><button data-k="KeyX" data-i="pontape" class="so-luta" aria-label="Pontapé"></button><button data-k="KeyZ" data-i="esquiva" class="so-luta" aria-label="Esquivar"></button><button data-k="KeyR" data-i="recarrega" class="so-fogo" aria-label="Recarregar"></button><button data-k="ControlLeft" class="cadeado" aria-label="Travar a câmara" aria-pressed="false"></button><button data-k="KeyQ" data-i="cabo" class="so-cabo" aria-label="Cabo"></button></div>
+  <div class="mao roda"><button data-k="KeyW" data-i="acelera" class="gr anda" aria-label="Acelerar"></button><button data-k="Trava" data-i="trava" class="gr trava" aria-label="Travar"></button><button data-k="ShiftLeft" data-i="nitro" class="so-nitro" aria-label="Nitro"></button><button data-k="KeyF" data-i="sai" aria-label="Sair"></button><button data-k="M0" data-i="dispara" class="so-arma" aria-label="Disparar"></button><button data-k="ControlLeft" class="cadeado" aria-label="Travar a câmara" aria-pressed="false"></button><button data-k="KeyQ" data-i="cabo" class="so-cabo" aria-label="Cabo"></button></div>
+  <div class="mao lado"><button data-k="KeyF" data-i="sai" class="gr" aria-label="Sair"></button></div>
+</section>
+
+<section id="map" class="full" hidden>
+  <canvas id="bigmap" aria-label="Mapa de Luanda"></canvas>
+  <header><h2>Mapa</h2><p class="so-rato">Clica para marcar o destino. Arrasta para mover, roda para aproximar.</p><p class="so-toque">Toca num sítio para marcar o destino</p><button id="closemap">Fechar</button></header>
+</section>
+
+<section id="pause" class="veil" hidden>
+  <div class="sheet"><h2>Pausa</h2><p id="pstat"></p>
+    <nav><button id="resume" class="go" data-i="joga">Voltar ao jogo</button><button id="plink" class="mar" data-i="partilha"><span>Partilhar o link</span></button><button id="pmapa" class="so-tel" data-i="mapa">Mapa</button><button id="phist" data-i="alvo" hidden>O que fazer</button><button id="pamigos" data-i="amigos"><span>Amigos</span></button><button id="pperfil" data-i="perfil">Perfil</button><button id="popin" data-i="opiniao">Opiniões</button><button data-open="#opts" data-i="defs">Definições</button><button data-open="#keys" data-i="ajuda"><span class="so-tel">Ajuda</span></button><button id="abort" data-i="fecha"><span>Desistir da missão</span></button><button id="psair" data-i="sai">Sair do jogo</button></nav></div>
+</section>
+
+<section id="sair" class="veil" hidden>
+  <div class="sheet"><h2>Sair do jogo</h2><p>O teu progresso fica guardado neste aparelho.</p>
+    <nav><button id="sairmenu" class="go">Ir para o menu inicial</button><button id="sairja">Fechar o jogo</button><button data-close="#sair">Continuar a jogar</button></nav></div>
+</section>
+
+<section id="adeus" class="full" data-semcheio hidden>
+  <h2 class="logo" aria-label="Dikumby">D<span class="sol">ı</span>kumby</h2><p>Até já. O progresso ficou guardado, já podes fechar esta janela.</p><button id="voltar" class="go">Voltar a jogar</button>
+</section>
+
+<section id="shop" class="veil" hidden>
+  <div class="sheet"><h2>Oficina Tio Beto</h2><p id="shopname"></p><div id="shopbody"></div><nav><button id="closeshop" class="go">Sair da oficina</button></nav></div>
+</section>
+
+<section id="viagem" class="veil" hidden>
+  <div class="sheet"><h2 id="viagemt">Candongueiro</h2><p id="viagems"></p><div id="viagembody"></div><nav><button id="closeviagem" class="go">Ficar aqui</button></nav></div>
+</section>
+
+<section id="opts" class="veil" hidden>
+  <div class="sheet"><h2>Definições</h2>
+    <div class="rola">
+    <h3>Amigos</h3>
+    <p id="o-rede"></p>
+    <button id="o-convida" class="go" type="button">Convidar amigos</button>
+    <label for="o-nomesj">Mostrar o nome por cima dos outros jogadores<input id="o-nomesj" type="checkbox"></label>
+    <label for="o-fogo">Fogo amigo: os outros jogadores podem magoar-te, e tu a eles<input id="o-fogo" type="checkbox"></label>
+    <h3>Comandos</h3>
+    <label for="o-sens"><span class="so-tel">Sensibilidade da câmara</span><input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label for="o-inv">Inverter cima e baixo na câmara<input id="o-inv" type="checkbox"></label>
+    <label for="o-fixo" class="so-tel">Manípulo sempre no mesmo sítio<input id="o-fixo" type="checkbox"></label>
+    <label for="o-esq" class="so-tel">Trocar os lados, para quem é canhoto<input id="o-esq" type="checkbox"></label>
+    <label for="o-nomes" class="so-tel">Mostrar o nome dos botões<input id="o-nomes" type="checkbox"></label>
+    <button id="o-botoes" class="so-tel" type="button">Mudar o sítio e o tamanho dos botões</button>
+    <div class="so-tel" id="ecrat"><h3>Ecrã inteiro</h3>
+    <label for="o-cheiot">Abrir sempre em ecrã inteiro<input id="o-cheiot" type="checkbox"></label>
+    <p id="iphone" hidden>No iPhone: Partilhar e «Adicionar ao ecrã principal». Depois abre por esse ícone.</p>
+    <button id="instala" type="button" hidden>Pôr o jogo no ecrã principal</button></div>
+    <h3>Imagem</h3>
+    <label for="o-placa">Placa gráfica <select id="o-placa"><option value="auto">Equilibrada</option><option value="poupa">Poupar ao máximo</option><option value="solta">Sem limite</option></select></label>
+    <label for="o-q">Qualidade <select id="o-q"><option value="auto">Automática</option><option value="movel">Mínima</option><option value="baixa">Baixa</option><option value="media">Média</option></select></label>
+    <button id="reload" class="go" hidden>Reiniciar com a nova qualidade</button>
+    <label for="o-fps">Mostrar imagens por segundo<input id="o-fps" type="checkbox"></label>
+    <h3>Som</h3>
+    <label for="o-vol">Volume<input id="o-vol" type="range" min="0" max="1" step="0.05"></label>
+    <label for="o-mus">Rádio<input id="o-mus" type="range" min="0" max="1" step="0.05"></label>
+    <h3>Jogo</h3>
+    <label for="o-dicas">Mostrar dicas<input id="o-dicas" type="checkbox" checked></label>
+    <label for="o-rumo">Mostrar no ecrã o passo seguinte<input id="o-rumo" type="checkbox" checked></label>
+    <label for="o-texto">Falas e legendas <select id="o-texto"><option value="devagar">Devagar</option><option value="normal">Normal</option><option value="rapido">Rápido</option></select></label>
+    <label for="o-msg" class="so-tel">Mensagens no ecrã <select id="o-msg"><option value="essencial">Só o essencial</option><option value="todas">Todas</option></select></label>
+    <label for="o-contas">Enviar contas de uso: o nome que escolheste, tempo de jogo, aparelho e erros<input id="o-contas" type="checkbox" checked></label>
+    <label for="o-hour">Hora do dia <output id="hourl"></output><input id="o-hour" type="range" min="0" max="23.9" step="0.1"></label>
+    <label for="o-wx">Tempo <select id="o-wx"><option value="limpo">Limpo</option><option value="nublado">Nublado</option><option value="chuva">Chuva</option><option value="cacimbo">Cacimbo</option></select></label>
+    <p id="o-comum" hidden>Nas cidades online, a hora e o tempo são iguais para toda a gente.</p>
+    <div id="o-zero" hidden><button type="button">Começar do princípio</button><p hidden>Isto apaga o que está guardado neste aparelho: kumbu, casas, carros e missões. Não há volta a dar.</p><nav hidden><button type="button" class="mau">Apagar e começar</button><button type="button">Deixar como está</button></nav></div>
+    <p class="fine so-tel"><span id="quality"></span>. <button id="versao" class="versao" type="button"></button></p>
+    </div>
+    <nav><button data-close="#opts" class="go">Fechar</button></nav></div>
+</section>
+
+<section id="keys" class="veil" hidden>
+  <div class="sheet largo"><h2><span class="so-tel">Ajuda</span></h2>
+    <div id="toque-ajuda" class="so-tel"></div>
+    <nav><button data-close="#keys" class="go">Fechar</button><button id="k-arruma" class="so-tel" type="button">Mudar o sítio dos botões</button></nav></div>
+</section>
+
+<section id="end" class="veil" hidden>
+  <div class="sheet"><h2>O sol nasceu</h2><p>A oficina ficou aberta, o Dom Falcato ficou sem papéis, e a rua como estava: barulhenta e cheia de sol.</p><p id="endstats"></p><p>A cidade é toda tua. Ainda há búzios por encontrar.</p><nav><button id="endok" class="go">Continuar a passear</button></nav></div>
+</section>
+
+<section id="lost" class="veil" hidden>
+  <div class="sheet"><h2>A imagem foi abaixo</h2><p id="lostp">Está tudo guardado. Recarrega a página; se voltar a acontecer, baixa a qualidade nas definições.</p><nav><button id="lostok" class="go">Recarregar</button></nav></div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

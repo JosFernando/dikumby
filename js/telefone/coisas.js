@@ -1,0 +1,95 @@
+// «O que fazer»: a lista que o telemóvel mostra. Cada linha diz o que é, onde fica e, quando se sabe, se já está feita.
+// onde(g, n) → { x, z } ou nada; ok(g, n) → verdadeiro quando já está feito; quando(g, n) esconde o que não se aplica.
+import { PLACES } from '../city.js';
+import { aberta } from '../portas/ramos.js';
+import { fmtKz } from '../util.js';
+const P = k => () => PLACES[k] && { x: PLACES[k].x, z: PLACES[k].z };
+// A marca do mapa mais próxima cuja chave começa por um destes nomes
+const marca = (...L) => g => { let b, m = 1e9; for (const [k, q] of g.marcas) { if (!L.some(l => k.startsWith(l))) continue; if (q.quando && !q.quando(g)) continue; const d = Math.hypot(q.x - g.focus.x, q.z - g.focus.z); if (d < m) { m = d; b = { x: q.x, z: q.z }; } } return b; };
+const paragem = g => { let b, m = 1e9; for (const s of g.city.stops) { const d = Math.hypot(s[0] - g.focus.x, s[1] - g.focus.z); if (d < m) { m = d; b = { x: s[0], z: s[1] }; } } return b; };
+// A festa de rua que está a tocar mais perto e a barraca de comida mais próxima
+const perto = (g, L) => { let b, m = 1e9; for (const q of L) { const d = Math.hypot(q.x - g.focus.x, q.z - g.focus.z); if (d < m) { m = d; b = { x: q.x, z: q.z }; } } return b; };
+const festa = g => { const L = [...(g.n.m.musica?.col || [])].filter(([k]) => k.startsWith('festa')).map(([, c]) => c), A = L.filter(c => !c.quando || c.quando(g)); return perto(g, A.length ? A : L); };
+const comida = g => perto(g, (g.city.comidas || []).map(([x, z]) => ({ x, z })));
+// A loja deste género que fica mais perto, de preferência uma que esteja aberta a esta hora; e a porta de casa mais próxima
+const loja = (...T) => g => { const L = (g.n.m.portas?.L || []).filter(l => T.includes(l.t)), A = L.filter(l => aberta(l, g.sky.hour)); return perto(g, A.length ? A : L); };
+const casa = g => { for (const r of [24, 80, 260]) { const q = g.city.portas?.perto(g.focus.x, g.focus.z, r, 1)[0]; if (q) return { x: q.x, z: q.z }; } };
+
+export const COISAS = [
+  { g: 'Ganhar kumbu', d: 'Táxi, mota, pesca e ofícios de rua', L: [
+    { t: 'Fazer de candongueiro', d: 'Ao volante de um táxi azul e branco, aceita o serviço e leva gente.', onde: paragem },
+    { t: 'Trabalhar de piloto', d: 'Fala com quem manda nas praças de motas, letra K.', onde: marca('tr:praca') },
+    { t: 'Pescar na baía', d: 'Pede a cana a quem está a pescar. De manhã e ao fim da tarde picam melhor.', onde: P('marginal') },
+    { t: 'Dar uma mão', d: 'Quem precisa de ajuda acena. No mapa é um ponto de interrogação.', onde: marca('favor:') },
+    { t: 'Ofícios de rua', d: 'Engraxar, lavar carros, bater o pilão: fala com quem trabalha.' },
+  ] },
+  { g: 'De porta em porta', d: 'Casas, cantinas, salão, banco, cinema, hotel', quando: g => !!g.n.m.portas, L: [
+    { t: 'Entrar numa casa', d: 'Bate a qualquer porta pintada. Quem lá mora conversa e dá de comer.', onde: casa, valor: g => (g.stats.visitas ? `Visitas: ${g.stats.visitas}` : '') },
+    { t: 'Fazer recados aos vizinhos', d: 'Pergunta à porta se precisam de ajuda. Leva-se, traz-se ou compra-se.', onde: casa, valor: g => (g.stats.recados ? `Feitos: ${g.stats.recados}` : '') },
+    { t: 'Comprar na cantina', d: 'Pão, água, fruta e pensos. Entra-se a andar.', onde: loja('cantina') },
+    { t: 'Comer à mesa', d: 'Casas de funje, frango, café e bar. Escolhes na ementa.', onde: loja('comida') },
+    { t: 'Tratar as feridas', d: 'Na farmácia. Também vendem pensos e medem a tensão.', onde: loja('farmacia') },
+    { t: 'Arranjar o cabelo', d: 'Salão, barbearia e tranças.', onde: loja('salao') },
+    { t: 'Comprar roupa', d: 'Vês cada peça em ti antes de pagar.', onde: loja('roupa') },
+    { t: 'Tratar do carro', d: 'Deixa-o à porta da oficina e entra: lavagem, pneus, pintura e nitro.', onde: loja('oficina') },
+    { t: 'Guardar kumbu no banco', d: 'Rende um pouco por dia e ninguém to rouba. Das 8h às 16h.', onde: loja('banco'), valor: (g, n) => (n.m.portas.S.kz ? fmtKz(n.m.portas.S.kz) : '') },
+    { t: 'Treinar no ginásio', d: 'Pesos e saco. Quem treina corre durante mais tempo.', onde: loja('ginasio'), valor: (g, n) => (n.m.portas.S.folego ? `Forma: ${n.m.portas.S.folego.toFixed(1).replace('.', ',').replace(',0', '')} em 10` : '') },
+    { t: 'Ver uma fita no cinema', d: 'Três filmes curtos, da uma da tarde à uma da manhã.', onde: loja('cinema') },
+    { t: 'Ler os livros da livraria', d: 'Doze livrinhos sobre Angola. Há prémio para quem os ler todos.', onde: loja('livros'), valor: (g, n) => `${n.m.portas.S.lidos.size} de 12`, ok: (g, n) => n.m.portas.S.lidos.size >= 12 },
+    { t: 'Dormir no hotel', d: 'A noite toda ou só uma sesta. Aberto a qualquer hora.', onde: loja('hotel') },
+    { t: 'Capas, discos e retratos', d: 'Telemóvel com outra cara, música à escolha e fotografias de estúdio.', onde: loja('telefones', 'discos', 'fotos') },
+  ] },
+  { g: 'Papéis, casa e compras', d: 'Carta de condução, cubico, carro e oficina', L: [
+    { t: 'Tirar a carta de condução', d: 'Sem carta, cada operação stop é uma conversa. A escola é na Mutamba.', onde: marca('escola-conducao'), ok: (g, n) => !!n.m.lei?.carta },
+    { t: 'Arranjar um cubico', d: 'Quatro casas livres, com a letra V. O preço regateia-se.', onde: marca('casa:'), ok: (g, n) => !!n.m.casas?.minhas.length },
+    { t: 'Comprar um carro', d: 'Stand Mô Kota, letra T, ao lado da Mutamba.', onde: marca('stand'), ok: (g, n) => (g.stats.stands || 0) > 0 },
+    { t: 'Oficina do Tio Beto', d: 'Arranjos, pintura, afinação, nitro e blindagem.', onde: P('oficina') },
+    { t: 'Casa Savana', d: 'Licença, armas e coletes. O exame pede sete alvos em dez.', onde: marca('savana'), ok: (g, n) => !!n.m.armas?.lic },
+    { t: 'Mercado das Ingombotas', d: 'Fruta, peixe, panos e muita conversa.', onde: P('mercado') },
+  ] },
+  { g: 'Terra, mar e ar', d: 'Bola, corridas, barcos, voo e mergulho', L: [
+    { t: 'Entrar na pelada', d: 'Jogo no campo de terra, ao pé do Sambizanga.', onde: P('sambizanga') },
+    { t: 'Voltas de mota e de bicicleta', d: 'Volta da Onça e Volta da Kinga. Pedem-se nas praças de motas.', onde: marca('tr:praca') },
+    { t: 'Regata da Baía', d: 'Duas voltas às boias contra três pescadores. Pede-se nos pontões.', onde: marca('tr:cais') },
+    { t: 'Aprender a voar', d: 'A primeira aula é oferta. Depois há argolas e saltos de pára-quedas.', onde: marca('tr:voos') },
+    { t: 'Ir ao Mussulo de catamarã', d: 'O Luar da Baía sai do pontão da Mabunda.', onde: () => ({ x: 292, z: 1042 }) },
+    { t: 'Mergulhar', d: 'Bolhas à superfície: há qualquer coisa no fundo.', valor: (g, n) => n.m.mar && `${n.m.mar.tem?.size || 0} de 10`, ok: (g, n) => (n.m.mar?.tem?.size || 0) >= 10 },
+  ] },
+  { g: 'Noite, dança e sabores', d: 'Discoteca, rodas de dança, bar e pratos', quando: g => !!g.n.m.noite?.mesa, L: [
+    { t: 'Dançar no Clube Maresia', d: 'Na Ilha, das 20h às 5h. De chinelos não se entra.', onde: g => g.city.discotecas?.[0]?.frente, valor: (g, n) => `Nível ${n.m.noite.nivel} de dança` },
+    { t: 'Entrar numa roda de rua', d: 'Junto às colunas das festas. Quem está de braços cruzados aceita apostas.', onde: festa },
+    { t: 'Ganhar a Coroa da Pista', d: 'Cinco rivais. O último só aparece no Clube Maresia.', onde: (g, n) => (n.m.noite.batalha.vez >= 4 ? g.city.discotecas?.[0]?.frente : festa(g)), valor: (g, n) => `${n.m.noite.batalha.vez} de 5`, ok: (g, n) => n.m.noite.batalha.vez >= 5 },
+    { t: 'Bar Mô Kamba', d: 'Na areia da Ilha, das 11h às 3h: petiscos, sumos e semba.', onde: g => g.city.bares?.[0] },
+    { t: 'Provar os 24 pratos', d: 'Roulottes, magoga, mufete e churrasco. A ementa muda com a hora.', onde: comida, valor: (g, n) => `${Object.keys(n.m.noite.mesa.prov).length} de 24`, ok: (g, n) => Object.keys(n.m.noite.mesa.prov).length >= 24 },
+  ] },
+  { g: 'A cidade decide', d: 'Registo, voto, campanha e debates', quando: g => !!g.n.m.civica?.ass, L: [
+    { t: 'Registar-te para votar', d: 'Das 7h às 18h, numa das cinco assembleias (✓ azul no mapa).', onde: (g, n) => { const q = g.city.voto?.[n.m.civica.perto()]; return q && { x: q.x, z: q.z }; }, ok: (g, n) => !!n.m.civica.reg },
+    { t: 'Votar ao domingo', d: 'Das 7h às 18h, na assembleia onde te registaste.', onde: (g, n) => { const C = n.m.civica, q = g.city.voto?.[C.reg ? C.reg.m : C.perto()]; return q && { x: q.x, z: q.z }; }, valor: (g, n) => (n.m.civica.votos ? `Votos: ${n.m.civica.votos}` : ''), ok: (g, n) => n.m.civica.votou },
+    { t: 'Ajudar numa campanha', d: 'Cartazes, panfletos ou carro de som, de segunda a sexta.', onde: marca('banca:') },
+    { t: 'Ouvir e perguntar', d: 'Comícios às 16h, de segunda a quinta. Debate à sexta, às 17h.', onde: (g, n) => marca('comicio:')(g) || P('independencia')() },
+  ] },
+  { g: 'Quem te acompanha', d: 'O teu cão e a vizinhança', L: [
+    { t: 'Ter um cão', d: 'Faz festas a um vira-lata e ele passa a ser teu.', ok: g => !!g.vida?.caes?.meu },
+    { t: 'Conhecer a vizinhança', d: 'As pessoas lembram-se de como as tratas.' },
+  ] },
+  { g: 'Passear', d: 'Os sítios de Luanda que vale a pena ver', L: [
+    { t: 'Ir de táxi a ver a cidade', d: 'Pede um carro no telemóvel ou chama um táxi na rua.', onde: paragem, ok: g => !!g.stats.tut?.taxi },
+    { t: 'Fortaleza de São Miguel', d: 'No morro entre a Baixa e a Ilha. É a melhor vista da cidade.', onde: P('fortaleza') },
+    { t: 'Ilha do Cabo', d: 'Uns sete quilómetros de areia, com a baía de um lado e o mar do outro.', onde: P('ilha') },
+    { t: 'Marginal', d: 'Passeio largo e palmeiras à beira da baía.', onde: P('marginal') },
+    { t: 'Estação do Bungo', d: 'Daqui sai o comboio para Viana.', onde: P('bungo') },
+    { t: 'Sambizanga', d: 'Terra de bola, música e Carnaval, por cima do porto.', onde: P('sambizanga') },
+    { t: 'Hoji-ya-Henda', d: 'Armazéns, lojas e a rua com mais buzina do mapa.', onde: P('hoji') },
+    { t: 'Kilamba', d: 'Cidade nova em grelha. Cada quarteirão tem as suas cores.', onde: P('kilamba') },
+    { t: 'Zango', d: 'Casas por acabar: cada família pinta à sua maneira.', onde: P('zango') },
+    { t: 'Miradouro da Lua', d: 'Agulhas de terra vermelha e o mar ao fundo.', onde: P('miradouro') },
+    { t: 'Artesanato do Benfica', d: 'Esculturas, panos, máscaras e sandálias.', onde: P('benfica') },
+  ] },
+];
+
+// O próximo passo, conforme o que já foi feito
+export function proximo(g) {
+  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.list?.[M.done]; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.done + 1} da história. Está no mapa com a letra M.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
+  for (const { q } of h?.disp || []) { const s = h.onde(q); L.push({ t: q.t, d: `Falar com ${q.quem} · ${h.zonaDe(q)}`, onde: () => ({ x: s.x, z: s.z }) }); }
+  return L.slice(0, 5);
+}

@@ -1,0 +1,429 @@
+﻿DIKUMBY: O NASCER DO SOL
+Jogo original de mundo aberto, passado em Luanda.
+
+COMEÇAR
+1. Faz duplo clique em Jogar.bat.
+2. O jogo abre no navegador. Usa o Chrome ou o Edge, com a aceleração gráfica ligada.
+3. Deixa a janela preta aberta enquanto jogas. Fecha-a para terminar.
+
+Precisas do Node.js ou do Python instalado. O botão laranja, Jogar online, leva-te à cidade
+da internet, onde andam as outras pessoas. Para jogares sem ninguém, ou sem internet, está
+lá Jogar só.
+A primeira vez que abres uma versão nova demora mais: a placa gráfica está a
+preparar os desenhos. Das outras vezes é rápido.
+
+JOGAR PELA INTERNET
+Também podes jogar sem instalar nada: abre https://dikumby.vercel.app no computador ou no
+telemóvel. A primeira visita descarrega cerca de 4 MB (6 no computador); as
+seguintes são rápidas.
+Da primeira vez, Jogar online pede-te o nome, a figura e a banda. Das outras, um toque e
+estás na cidade onde houver mais gente. Se não houver ninguém, é tua até chegar alguém.
+
+O teu link fica feito assim que entras. Quem o abrir vai ter contigo e já é teu amigo.
+  No computador    Y copia o link sem parar o jogo
+  No telemóvel     Pausa > Partilhar o link
+  No menu          está no cartão da direita
+
+Em Salas escolhes com quem jogas:
+  Luanda 1, 2…     as cidades de toda a gente. Cabem 24; quando uma enche, abre-se outra
+  Sala partilhada  abres uma tua, que fica na lista com o teu nome. Também cabem 24
+  Sala privada     só entra quem tiver o teu link ou o código. Cabem 8
+A jogar, trocas de sala em Pausa > Amigos, sem sair do sítio onde estás.
+
+QUEM ESTÁ NA CIDADE E O QUE ACONTECE
+K mostra quem está contigo na cidade: a figura, o nome, a banda e o que cada pessoa anda a
+fazer. No telemóvel, toca no número de pessoas, em cima.
+A hora, o dia da semana, a chuva e as faltas de luz são iguais para todos e ao mesmo tempo.
+De hora a hora há três acontecimentos, anunciados em cima, no canto direito:
+  Caça ao kumbu    caem maços de dinheiro à volta de um largo; quem apanhar mais ganha
+  Festa de rua     dança na roda: quantos mais dançarem, mais se ganha
+  Ganhos a dobrar  missões, biscates e danças pagam o dobro enquanto durar
+  Chuva de kumbu   o dinheiro cai de pára-quedas à tua volta, estejas onde estiveres. Cada
+                   pessoa apanha o seu
+  Corrida de rua   G no arco para entrar. O carro é emprestado, partem todos ao mesmo tempo e
+                   as setas mostram o caminho. T para desistir
+  Carrinha furada  uma carrinha de valores anda às voltas de portas abertas e perde maços. No
+                   mapa é um ponto que se mexe
+  Malas perdidas   cinco malas escondidas numa zona. O telefone apita mais depressa quando
+                   estás perto; G abre a mala
+  Penáltis na rua  cinco remates contra o guarda-redes: primeiro o lado, depois a altura
+  Modo especial    durante uns minutos a cidade muda de regras: carros malucos, cabeças
+                   grandes, super-salto, saldos na banda e outros
+Na mesma lista, «Ir já para lá» leva-te ao sítio do acontecimento, e «Regras de agora» diz o
+que mudou na cidade.
+
+A gravação fica no navegador de cada pessoa, e a do sítio é separada da deste computador.
+
+OS OUTROS JOGADORES
+O nome aparece por cima da cabeça, para os distinguires das pessoas da cidade. Toca num
+nome da lista de Amigos, ou carrega em E ao pé de alguém, para:
+  Fazer amizade    nas cidades e nas salas partilhadas, só amigos escrevem um ao outro
+                   e podem ir ter. Com os outros falas por frases e gestos
+  Desafiar         corrida a pé ou de carro, luta amigável, piões, saltos ou dança,
+                   com ou sem kumbu em jogo
+  Silenciar ou Bloquear    deixas de ver o que escreve, ou deixas de ver a pessoa
+  Denunciar        quem gere o jogo fica a saber o nome e o motivo, nunca a conversa
+Ninguém vigia as cidades em directo: se alguém incomodar, bloqueia e denuncia. Três
+queixas de pessoas diferentes tiram a palavra a quem incomoda durante um quarto de hora.
+
+O fogo amigo está ligado: murros, tiros e carros magoam os outros jogadores, e os deles
+magoam-te a ti. A vida de cada um vê-se por baixo do nome. Quem te puser no chão leva 5%
+do teu dinheiro, até 500 Kz. Quando entras ou renasces, ninguém te toca durante uns
+segundos. Para não magoares nem seres magoado, desliga-o em Definições > Amigos.
+
+Lutar com outro jogador é em tempo real, e quem está à volta vê o mesmo que vocês. Assim que
+trocam um golpe, o corpo vira-se para o adversário: rato esquerdo bate, X é pontapé, rato
+direito protege e Z esquiva (no telemóvel aparecem os botões). Quem levanta a guarda mesmo a
+tempo abre a guarda do outro, e aí E agarra e deita abaixo. Quem perde fica uns segundos no
+chão e levanta-se ali mesmo; à segunda seguida contra a mesma pessoa acorda na clínica.
+
+Tirar alguém do carro: ao pé de um carro parado com outro jogador ao volante, G abre a porta e
+puxa. Quem está a ser puxado tem pouco mais de um segundo para acelerar e fugir. Numa mota ou
+bicicleta, G empurra. Não dá durante missões, desafios e corridas.
+
+DAR A TUA OPINIÃO
+Em Opiniões dás estrelas ao jogo e dizes o que melhorar, o que acrescentar ou o que falhou.
+Está no menu inicial, na Pausa e no telemóvel da personagem. Em Ideias da malta votas no
+que queres ver a seguir. Vai sem nome, a não ser que marques «Assinar».
+Na Internet, a opinião chega a quem faz o jogo. Na cópia deste computador, fica no ficheiro
+opinioes.txt, nesta pasta.
+A versão da Internet também conta visitas, minutos jogados, fluidez e erros, sem saber quem
+és fora do jogo. Podes desligar isso em Definições > Enviar contas de uso.
+
+SAIR
+Pausa > Sair do jogo grava e volta ao menu inicial, ou fecha o jogo. No menu, Jogar online
+e Jogar só levam-te outra vez ao sítio onde estavas.
+Para apagar tudo e começar do princípio: Pausa > Definições > Começar do princípio.
+
+DUAS VERSÕES
+O jogo tem uma versão para computador e outra para telemóvel. A morada do jogo dá
+a certa a cada aparelho; no ecrã do título há um botão para trocar. O progresso é o
+mesmo nas duas, as definições e os comandos são de cada uma.
+  computador.html   teclado e rato (ou comando de consola)
+  telemovel.html    botões no ecrã, com o ecrã inteiro ao primeiro toque
+No telemóvel joga-se sempre deitado. Se o tiveres em pé, a imagem roda sozinha.
+No iPhone, o navegador não deixa um jogo ocupar o ecrã inteiro. Escolhe Partilhar >
+Adicionar ao ecrã principal e abre o jogo por esse ícone: aí já ocupa tudo.
+
+JOGAR COM AMIGOS OU NO TELEMÓVEL
+Precisas do Node.js neste computador, e de todos na mesma rede Wi-Fi.
+1. Faz duplo clique em "Jogar com amigos.bat".
+2. A janela preta mostra um endereço, um código de 4 algarismos e um código QR.
+3. No telemóvel, aponta a câmara ao código QR. Noutro computador, escreve o endereço.
+4. Cada pessoa escolhe o nome e a figura e entra. Cabem 8.
+
+Se o Windows perguntar, deixa o Node.js comunicar na rede em que estás.
+Se o telemóvel não abrir a página, confirma que está no mesmo Wi-Fi e não nos
+dados móveis. Algumas redes de hotéis e escolas não deixam os aparelhos falar
+entre si. O jogo só fica aberto à tua rede enquanto essa janela estiver aberta.
+
+O que se partilha: pessoas, veículos, boleias, empurrões, danças, gestos, frases,
+mensagens escritas, kumbu, corridas, rádio do carro, hora e tempo. O trânsito, os peões,
+a polícia e as missões são de cada um.
+
+A TUA BANDA
+Ao criar a personagem escolhes no mapa a banda onde vives, entre 34. É lá que o jogo começa,
+com o primeiro trabalho a dois passos e um carro à porta. No Mussulo começa-se com um barco.
+Para mudares de banda: Pausa > Perfil > espelho > Quem és > A tua banda. A jogar com outras
+pessoas, o botão da banda está na entrada da cidade; também podes começar na Marginal, onde
+se junta toda a gente.
+
+O MAPA
+M abre o mapa (no telemóvel, toca no mapa pequeno). A roda do rato, ou dois dedos, aproximam
+e afastam; arrasta para andar. Toca num desenho, ou em qualquer sítio, para marcar o destino:
+o caminho aparece a azul, também no mapa pequeno. Os botões de cima escolhem o que se vê:
+missões, lojas e comida, casas, carros, transportes, noite e cidade.
+
+AS FALAS
+Cada fala fica no ecrã o tempo de se ler, e a seguinte espera por ela. J, ou um toque no
+texto, passa à frente. Em Pausa > Definições > Falas e legendas escolhes entre devagar,
+normal e rápido.
+
+AS TUAS MÚSICAS
+Põe ficheiros mp3, m4a, ogg ou wav na pasta "musicas", ao lado deste ficheiro, e
+recarrega o jogo.
+  Misturas com mais de 10 minutos passam a ser estações na rádio do carro.
+  As outras aparecem no jogo em U > Minhas.
+Dá aos ficheiros o nome "Artista - Título". As músicas ficam neste computador: não
+vão para os amigos nem para a Internet. Precisa do Jogar.bat com o Node.js.
+
+COMANDOS
+Todas as teclas podem ser mudadas em Pausa > Definições > Mudar as teclas.
+A pé
+  W A S D        andar
+  Rato           olhar em volta
+  Ctrl           trancar e soltar a câmara: trancada, a personagem fica virada para
+                 onde olhas e anda de lado
+  Shift          correr
+  Espaço         saltar (na água, vir ao de cima)
+  Botão esq.     murro; seguro, murro carregado
+  Botão dir.     guarda; com uma arma na mão, apontar
+  Tab            roda das armas
+  R              recarregar
+  X              pontapé
+  Z              esquivar; na água, segurar para mergulhar
+  E              usar o que está perto: conversar, comprar, sentar, começar missões,
+                 entrar em casa, fazer festas aos cães. Na luta, agarrar e soltar-te
+  G              parado em frente de alguém, assaltar; por trás, meter a mão no bolso.
+                 Ao pé de um carro com outro jogador ao volante, puxá-lo para fora
+  F              entrar no carro, mota, bicicleta, barco, avião ou helicóptero
+  L              acender e apagar a lanterna do telemóvel
+  Q              prender ou largar o cabo
+
+Ao volante
+  W S            acelerar, travar e marcha atrás
+  A D            direcção
+  Espaço         travão de mão
+  Shift          nitro
+  Q              cabo de reboque (encosta a traseira)
+  X              endireitar o veículo capotado
+  R              mudar de rádio; com Tab escolhes no mostrador
+  H L            buzina e luzes
+  F              sair, mesmo em andamento
+No ar            Espaço sobe, Shift desce, Q e E rodam
+A dançar         setas ou W A S D quando a seta chega ao aro; E para parar
+
+Sempre
+  C              câmara
+  M              mapa (clica para marcar o destino; a roda do rato aproxima)
+  B              telemóvel: o que fazer, mensagens, contactos, banco e família
+  Enter          escrever aos amigos que estão na cidade
+  Y              copiar o link para mandares aos amigos
+  K              quem está na cidade e o que está a acontecer
+  I              o teu cão: um toque chama-o, segurar abre as ordens
+  U              música: estações, géneros, favoritas e as tuas
+  G T N          outras acções do sítio onde estás; o aviso no ecrã diz qual
+  V              gestos, danças e sentar; com amigos na cidade, também frases
+  J              passar à fala seguinte, ou fechar a dica
+  P ou Esc       pausa, perfil, definições e comandos
+
+No telemóvel
+  Polegar esq.   andar ou virar; a fundo, correr
+  Olhar          arrastar um dedo em qualquer sítio livre do ecrã
+  Cadeado azul   tranca e solta a câmara
+  Botões         só aparecem os que servem na altura: entrar quando há um carro perto,
+                 cabo quando há a que o prender, nitro quando está cheio
+  Avisos         tocar neles para começar missões, conversar, comprar ou viajar. Os de
+                 todos os dias ficam só com o desenho depois de os leres umas vezes
+  Ao volante     o manípulo leva o carro para onde apontas: para a frente acelera, para
+                 trás trava e depois recua, para os lados curva. Acelerar e Travar também
+                 são botões, e o dedo pode escorregar de um para o outro. Com Acelerar
+                 carregado e o manípulo para trás, recua a fundo
+  Sair do carro  um toque quando está parado; em andamento, segura o botão para saltar
+  Três pontos    o resto: rádio, luzes, buzina, vista, música, mapa, gestos, o que levas
+  Mensagens      só aparece o essencial, curto, ao lado do mapa. O alvo pequeno abre o que
+                 falta fazer. Para ver tudo: Pausa > Definições > Mensagens no ecrã
+  Mapa pequeno   tocar nele abre o mapa grande; toca num sítio para marcar o destino
+  Telefone       fecha com o X do canto, com um toque fora dele ou com o «voltar» do
+                 aparelho; a seta recua uma página
+  Em Pausa > Ajuda podes arrastar os botões para onde quiseres e mudar-lhes o tamanho.
+  Em Pausa > Definições tens o nome dos botões, a versão para esquerdinos e o ecrã inteiro.
+
+O jogo abre em ecrã inteiro, e Esc faz pausa sem sair dele. Para jogares numa janela,
+desliga «Ecrã inteiro» em Pausa > Definições. Numa janela, Ctrl+W fecha o separador: é o
+navegador que manda nessa tecla. O jogo pergunta antes de sair, e podes trocar o Ctrl por
+outra tecla.
+
+A TUA VIDA
+Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa. São cinco caminhos:
+missões, casa, trabalho, amor e família, e os teus pais. Cada um diz o que já fizeste, o que
+falta e quanto se ganha. Escolhe um: o passo seguinte fica escrito no cimo do ecrã e marcado
+no mapa. Para o esconder, desliga «Mostrar no ecrã o passo seguinte» em Pausa > Definições.
+
+O TELEMÓVEL (B)
+«O que fazer» também mostra os sítios da cidade, com a distância: toca numa linha e o
+caminho fica no mapa. Nos contactos, o Tio Beto diz-te qual é o próximo passo e manda
+levar um dos teus carros aonde estiveres, e o Kilson manda um piloto ter contigo.
+Com amigos na cidade, também dá para escrever só a um deles, mandar kumbu ou ir ter
+com ele. Ao pé de alguém, E abre as mesmas coisas e deixa silenciar essa pessoa. As
+mensagens passam pela sala toda e não ficam gravadas: não escrevas lá nada privado.
+
+A HISTÓRIA
+O primeiro acto tem seis capítulos (letra M no mapa). O segundo chama-se «Luz no bairro»
+(letra L amarela) e já tem quatro: a saída do Dom Falcato do tribunal, a primeira noite numa
+casa tua, o parto às escuras no posto de saúde do Rangel e uma noite de dança no Clube
+Maresia, atrás de quem sabe das contas. Continua. Se quiseres ir já para o segundo acto,
+abre Pausa > Histórias e escolhe «Começar já o segundo acto».
+Quando uma missão corre mal, podes recomeçar na parte em que estavas.
+
+SE A LUZ FOR ABAIXO
+À noite, nos bairros de rede fraca, a luz às vezes vai-se embora durante cerca de um
+minuto. L acende a lanterna do telemóvel (no telemóvel, o botão Lanterna, em cima).
+
+A LEI
+As estrelas vão de uma a cinco e só vêm de coisas sérias: ferir gente, roubar à
+frente de quem denuncia, bater em polícias. Até duas estrelas passam com o tempo.
+A polícia e os agentes de trânsito mandam parar e pedem carta e documentos. A carta
+tira-se na escola de condução (letra E no mapa). Sem papéis há sempre conversa: uma
+micha ou a multa; sem kumbu, o carro vai para o parque (P) até o ires buscar.
+Só és detido quando te apanham mesmo, e também aí se conversa.
+
+DAR BOLEIA
+Quem precisa levanta a mão na berma. Pára ao lado e carrega em E: a pessoa entra, diz para
+onde vai e o caminho fica no mapa. Também podes ser tu a oferecer: buzina ao pé de alguém,
+ou fala com a pessoa e escolhe «Queres boleia?». Vão conversando pelo caminho e reparam em
+como conduzes. À chegada há quem pague, quem dê fruta e quem só agradeça.
+
+ASSALTAR E ROUBAR
+  De frente      pára em frente da pessoa e carrega em G. Uma arma à vista convence mais
+                 depressa; de mãos vazias, há quem se defenda e quem fuja
+  Por trás       G mete a mão no bolso. Carrega outra vez quando a barra estiver no verde
+  Um carro       F tira quem vai ao volante. Uns entregam, outros lutam, outros arrancam
+                 contigo agarrado à porta
+  Uma loja       G ao balcão, para abrirem a caixa
+Quem vê grita «gatuno» e corre atrás de ti; devolver o kumbu acalma-os. Estudantes,
+pessoal de saúde, igrejas, escolas e hospitais ficam de fora.
+
+ARMAS
+A Casa Savana (letra S no mapa, ao pé da Mutamba) vende armas a quem tem licença. O
+exame é lá dentro: 7 alvos em 10. Também vende coletes; a blindagem do carro faz-se
+no Tio Beto. Quem dispara na rua assusta toda a gente e traz a polícia. Se tens uma arma
+na mão, os agentes sacam da deles e mandam largá-la antes de disparar; das quatro
+estrelas para cima já vêm de arma em punho. Animais, crianças, estudantes e quem está no
+chão não são alvo.
+
+O CÃO
+Faz festas a um cão da rua (E ao pé dele) e ele passa a ser teu. Anda contigo a pé, no
+carro, na mota e no barco, nada atrás de ti e entra em casa. Salta a quem te atacar.
+  Um toque em I  chama-o; se alguém te quer mal, manda-o atacar
+  Segurar I      ataca, vem cá, fica aqui, procura, truques, defende-me ou não
+Festas, comida e perigos passados juntos dão-lhe confiança: é assim que aprende a dar
+a pata, rebolar, girar e fingir de morto. A agentes, estudantes e amigos não salta.
+
+AS ÁRVORES
+Caem com uma pancada à medida: um carro depressa, uma catana, tiros ou explosões. As palmeiras
+e as árvores finas vão primeiro; um camião leva quase todas. Uma árvore caída tapa a rua, e o
+cabo do carro serve para a tirar de lá. Os imbondeiros não caem, nem as árvores das igrejas,
+escolas e hospitais. As outras voltam a crescer quando já não está lá ninguém.
+
+O MAR
+À superfície nadas muito tempo: cansas-te devagar e boiar (largar os comandos) descansa.
+Debaixo de água o ar dá para uns três quartos de minuto; sem ar perdes saúde até subires.
+Bolhas à superfície querem dizer que há qualquer coisa perdida lá em baixo. São dez.
+
+COMPRAR CARRO
+O Stand Mô Kota (letra T no mapa) fica ao lado da Mutamba, com 26 modelos de marcas
+inventadas. Chega-te a um carro ou fala com o Kota Firmino: escolhe-se a cor, regateia-se
+o preço e dá-se uma volta de ensaio. Paga-se a pronto, a prestações ou com um carro à
+troca; mandado vir de navio sai mais barato e levanta-se no porto. Assinas o contrato com
+o rato ou com o dedo, esperas pela lavagem, conferes a viatura e recebes a chave. O stand
+também compra os teus carros. Os papéis ficam no telemóvel, em Documentos.
+
+A NOITE E A DANÇA
+O Clube Maresia fica na Ilha (nota de música cor-de-rosa no mapa) e abre das 20h às 5h.
+Cada noite da semana tem a sua música: kuduro à sexta, kizomba à quinta, semba ao domingo.
+A entrada custa 500 Kz, 1 000 à sexta e ao sábado, com uma bebida incluída; também podes
+convencer o segurança a dançar. De chinelos ou descalço não se entra.
+As setas correm para o aro ao tempo da música que está a tocar: carrega na mesma direcção
+quando lá chegam. A estrela vale o dobro e as compridas são para segurar. Dança-se no meio
+da pista ou a par, e a outra pessoa pode dizer que não.
+Na rua, ao pé das colunas das festas, G dança no meio da roda. Quem está de braços
+cruzados aceita apostas: são cinco rivais até à Coroa da Pista.
+O Bar Mô Kamba, na areia da Ilha, serve das 11h às 3h. Quem bebe perde o equilíbrio e o
+volante, o balcão deixa de servir e a polícia tem balão. Volta de táxi.
+
+OS SABORES
+Nas roulottes, bancas de magoga, barracas de mufete e churrasqueiras há 24 pratos. A
+ementa muda com a hora, e alguns só saem ao fim-de-semana. Comer dá saúde e fôlego, cada
+prato fica no caderno (telemóvel > Sabores) e aos 6, 12, 18 e 24 há prémio.
+
+ENTRAR NAS CASAS
+Carrega em E ao pé de qualquer porta pintada para bater. Cumprimenta quem abrir e pede para
+entrar: quase toda a gente deixa. Lá dentro conversas, comes à mesa com a família, ajudas na
+cozinha e vês televisão. Cada casa tem sempre as mesmas pessoas, e elas lembram-se de ti.
+Pergunta se precisam de ajuda: levar, trazer ou comprar uma coisa paga-se, e o recado tem vinte
+minutos. De noite, das 22h30 às 5h30, só abre quem já é teu amigo. Quando não está ninguém, G
+força a porta; os donos podem voltar a meio e chamar-te gatuno. Para sair, anda contra a porta.
+
+AS LOJAS
+Há mais de novecentas abertas na cidade. Entra a andar, ou com E; se estiver fechada, o aviso
+diz a que horas abre. Seis cantinas têm Lj no mapa, e em «O que fazer», no telemóvel, está a
+loja mais próxima de cada género.
+  Restaurantes   escolhes na ementa e comes à mesa; no bar, ao balcão
+  Farmácia       tratam as feridas, vendem pensos e medem a tensão
+  Cabelo         salão, tranças e barbearia, que também faz a barba
+  Roupa          vês a peça em ti antes de pagar; ao espelho provas tudo e pagas no fim
+  Oficinas       lavagem, pneus, arranjos, pintura e nitro, para o carro que deixaste à porta
+  Banco          guarda o kumbu e rende um pouco por dia; o saldo aparece no telemóvel
+  Ginásio        pesos e saco: carrega em E ao ritmo. Com mais forma corres durante mais tempo
+  Cinema         três filmes curtos, feitos para o jogo
+  Livraria       doze livrinhos sobre Angola, com prémio para quem os ler todos
+  Hotel          dormir a noite toda ou uma sesta
+  E ainda        capas e toques de telemóvel, discos e retratos de estúdio
+Nas cantinas tiras as coisas à mão:
+  E              tirar da prateleira, do frigorífico ou do pão; ao balcão, pagar ou falar
+  G              pôr de volta
+  Comer e beber  segura Tab, escolhe Mãos livres e passa com a roda do rato até à comida. No
+                 telemóvel, toca outra vez no mesmo sector para passar à seguinte e no centro
+                 para comer
+Levas até oito coisas. Quem sai sem pagar leva a rua atrás, e só volta a comprar ali
+depois de saldar a conta.
+
+A CIDADE DECIDE
+De sete em sete dias escolhe-se quem governa a Câmara da Baía. Tudo é inventado: a
+câmara, as três listas e as pessoas. A semana do jogo começa numa sexta-feira.
+De segunda a sexta há campanha: cada lista tem a sua banca (1, 2 e 3 no mapa), onde se
+ouve o que promete e se ganha algum a colar cartazes, a dar panfletos ou a conduzir o
+carro de som. Há comício às 16h, de segunda a quinta, e debate à sexta, às 17h, no Largo
+da Independência. Dá para fazer perguntas, e as respostas mexem na sondagem.
+Regista-te numa das cinco assembleias de voto (✓ azul no mapa), em qualquer dia das 7h às
+18h. Ao domingo recebes o boletim na mesa, fazes uma cruz na cabine, dobras a folha,
+metes na urna e molhas o dedo na tinta. Quem se engana pede outro boletim. O jogo só
+guarda totais: nunca fica escrito em quem votaste.
+A contagem é ao domingo, das 18h às 20h, no Largo. Quem ganha muda a cidade durante uma
+semana: arranjos mais baratos e menos operações stop (lista 1), candeeiros nos musseques
+e comida de rua mais barata (lista 2), catamarã de graça e melhor preço no mar (lista 3).
+No telemóvel, em Eleições, vês a sondagem e podes saltar para o dia de voto.
+
+CASA
+As casas livres estão no mapa com a letra V: um quarto no Rangel, um T1 no Prenda, um
+T3 no Kilamba e uma cobertura na Marginal. Fala com quem está à porta para ver a casa,
+regatear, arrendar ou comprar. Lá dentro dorme-se, cozinha-se, vê-se televisão, muda-se
+de roupa, guarda-se kumbu e carros, e compram-se móveis. A renda paga-se à semana.
+
+OS TEUS PAIS
+Vivem na tua banda, na casa com a letra P no mapa, e abrem-te a porta a qualquer hora. Dão
+de comer, conselhos e histórias. Quem estiver sem kumbu leva uma ajuda, uma vez por dia.
+
+NAMORAR, CASAR E TER FILHOS
+Os corações no mapa são gente adulta que gosta de conversar. Fala com a pessoa, leva-lhe uma
+prenda das bancas de flores e, quando houver confiança, pede-lhe o número. Depois combinam
+encontros: um passeio na Marginal, uma mesa para dois, a praia, o Miradouro da Lua ou um
+semba. O namoro pede-se a conversar, e a resposta pode ser não.
+O pedido faz-se à moda da banda: a carta, o pano para a mãe, três gasosas e o envelope, tudo
+entregue em casa da família, das 8h às 21h30. Depois vivem juntos numa casa tua. Cada pessoa
+tem as suas horas; comem à mesa, dançam, juntam para a renda e recebem a avó ao domingo.
+Os filhos nascem ou são adoptados, conforme o casal escolher, e vão crescendo: há brincadeiras,
+trabalhos de casa, histórias à noite e escola. A aplicação Família, no telemóvel, diz sempre
+o passo seguinte. Ninguém perde a casa nem a família por ficar uns dias sem jogar. Só se casa
+com personagens do jogo, nunca com outro jogador.
+
+SENTAR
+Pára em frente de um banco, cadeira, sofá, cama, muro ou degrau e carrega em E. Para te
+sentares noutro sítio qualquer, até no chão, abre V e escolhe Sentar. Quem está sentado
+recupera a saúde e o fôlego mais depressa e pode usar o telemóvel. Andar ou saltar levanta.
+
+O DIA E A NOITE
+O jogo começa às 7h. Um dia dura 50 minutos, e 35 são de dia claro, das 8h às 18h; o sol
+põe-se às 18h42 e a noite passa em 7 ou 8. A meio de uma missão ou dentro da discoteca a
+noite anda mais devagar. Em casa podes dormir para saltar horas. Na cidade da internet a hora é a mesma para
+toda a gente: dormir descansa-te, mas não faz passar o tempo.
+
+SE ESTIVER LENTO
+Pausa > Definições > Qualidade: baixa. A imagem também se ajusta sozinha ao que o aparelho
+aguenta. Em Placa gráfica, «Poupar ao máximo» dá mais descanso ao computador, «Equilibrada»
+é a normal e «Sem limite» usa tudo o que houver. Na bateria, o jogo corre mais devagar.
+
+SE A IMAGEM DESAPARECER
+O aparelho não aguentou. O jogo grava e volta a abrir sozinho; se não voltar, mostra um
+botão para recarregar. Se voltar a acontecer, passa a abrir com menos qualidade durante uma
+semana. Para desfazer isso, escolhe tu a qualidade em Definições.
+
+O jogo grava sozinho no navegador. Limpar os dados do navegador apaga a gravação.
+
+LICENÇAS
+Mapa desenhado a partir de dados do OpenStreetMap (© contribuidores do
+OpenStreetMap, ODbL), encurtado para caber no jogo. Pessoas adaptadas da Microsoft
+Rocketbox (MIT), superfícies da Poly Haven (CC0), Three.js (MIT) e Rapier
+(Apache 2.0). Os textos estão em assets\LICENCAS.txt e na pasta vendor.
+Marcas de carros, partidos, movimentos e pessoas são inventados.

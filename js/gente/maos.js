@@ -1,0 +1,33 @@
+// Mãos levadas a um ponto do mundo depois de a pose estar feita: festas a um cão, dar a pata, encostar a palma a uma porta.
+// Resolve ombro, cotovelo e pulso no espaço da raiz do corpo (+X esquerda, +Y cima, +Z frente), sem mexer no tronco.
+import * as THREE from 'three';
+import { clamp } from '../util.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), EX = V(1, 0, 0), S = V(), T = V(), U = V(), N = V(), E = V(), F = V(), X = V(), Y = V(), Z = V(), t = V(), P = V(), D = V(), R = Q(), qi = Q(), qB = Q(), qC = Q(), qM = Q(), q = Q(), IDENT = Q(), M = new THREE.Matrix4();
+const base = (o, x, y, z) => o.setFromRotationMatrix(M.makeBasis(x, y, z));
+
+// lado: 'E' ou 'D'. alvo: onde assenta a palma. w: 0 a 1. palma: para onde a palma olha. dedos: para onde os dedos apontam (os três no mundo).
+// Devolve quanto falta para lá chegar, em metros
+export function mao(b, lado, alvo, w, palma, dedos, abre = 0.55) {
+  if (w < 0.004 || b.rag) return 0; const o = b.bones, i = lado === 'E' ? 5 : 8, s = i === 5 ? 1 : -1, r = b.root, sc = r.scale.x, A = o[i].position; qi.copy(r.quaternion).invert(); S.set(0, 0, 0); R.identity(); for (let k = 0; k < 3; k++) { S.add(t.copy(o[k].position).applyQuaternion(R)); R.multiply(o[k].quaternion); } S.add(t.copy(A).applyQuaternion(R));
+  // Mão: os dedos seguem −Y do osso, a palma olha para o lado do corpo
+  T.copy(alvo).sub(r.position).applyQuaternion(qi).divideScalar(sc); P.copy(palma).applyQuaternion(qi).normalize(); D.copy(dedos).applyQuaternion(qi); D.addScaledVector(P, -D.dot(P)); if (D.lengthSq() < 1e-5) D.set(0, 0, 1); D.normalize(); Y.copy(D).negate(); X.copy(P).multiplyScalar(-s); Z.crossVectors(X, Y); base(qM, X, Y, Z); T.addScaledVector(D, -0.082).addScaledVector(P, -0.02);
+  const a = o[i + 1].position.length(), c = o[i + 2].position.length(); U.copy(T).sub(S); const l0 = U.length(), L = clamp(l0, Math.abs(a - c) + 0.03, a + c - 0.003); U.divideScalar(l0 || 1); N.set(s * abre, -0.5, -0.42); N.addScaledVector(U, -N.dot(U)).normalize(); const co = clamp((a * a + L * L - c * c) / (2 * a * L), -1, 1), si = Math.sqrt(1 - co * co); E.copy(U).multiplyScalar(co).addScaledVector(N, si); F.copy(U).multiplyScalar(L).addScaledVector(E, -a).normalize();
+  Y.copy(E).negate(); Z.copy(F).addScaledVector(Y, -F.dot(Y)); if (Z.lengthSq() < 1e-6) Z.copy(N).negate(); Z.normalize(); X.crossVectors(Y, Z); base(qB, X, Y, Z); qC.setFromAxisAngle(EX, -Math.acos(clamp(E.dot(F), -1, 1)));
+  // Pulso: nunca dobra mais do que um pulso
+  q.copy(qB).multiply(qC).invert().multiply(qM); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const g = 2 * Math.acos(Math.min(1, q.w)); if (g > 1.25) q.slerp(IDENT, 1 - 1.25 / g); R.invert().multiply(qB); if (R.dot(o[i].quaternion) < 0) R.set(-R.x, -R.y, -R.z, -R.w);
+  o[i].quaternion.slerp(R, w); o[i + 1].quaternion.slerp(qC, w); o[i + 2].quaternion.copy(IDENT).slerp(q, w); return Math.max(0, l0 - L) * sc;
+}
+// O mesmo, mas quem chega ao alvo é a ponta do indicador (medida na malha: 6,5 cm à frente da palma, a dobrar para dentro): molhar o dedo, tocar num botão
+const p0 = V(), p1 = V(), p2 = V();
+export function dedo(b, lado, alvo, w, palma, dedos, abre) { p1.copy(palma).normalize(); p2.copy(dedos).addScaledVector(p1, -dedos.dot(p1)).normalize(); p0.crossVectors(p2, p1).multiplyScalar(lado === 'E' ? -1 : 1); p0.multiplyScalar(0.032).addScaledVector(p2, 0.065).addScaledVector(p1, 0.036).multiplyScalar(-b.root.scale.x).add(alvo); return mao(b, lado, p0, w, p1, p2, abre); }
+export const PONTA = V(0.056, -0.146, 0.032);
+// Mãos que assentam no próprio corpo, com as medidas de cada um: 1 anca, 2 bolso da frente, 3 cabelo, 4 óculos, 5 por baixo da lente da máquina que a mão direita segura.
+// o: osso de referência (c: caminho de ossos até ele, quando não é do tronco); p, palma e dedos no espaço dele, para o lado esquerdo (o direito é o espelho)
+const SITIOS = [null, { o: 0, p: [0.177, 0.106, -0.042], palma: [-1, -0.2, 0.02], dedos: [-0.14, -0.42, 0.9], abre: 2.1 }, { o: 0, p: [0.126, 0.004, 0.056], palma: [-0.8, 0, -0.6], dedos: [-0.14, -0.98, 0.14], abre: 1.1 },
+  { o: 4, p: [0.1, 0.128, -0.012], palma: [-0.92, -0.22, 0.1], dedos: [-0.22, 0.86, -0.46], abre: 1.5 }, { o: 4, p: [0.088, 0.086, 0.07], palma: [-0.8, 0, -0.6], dedos: [-0.42, 0.82, 0.38], abre: 0.8 }, { o: 10, c: [0, 1, 2, 8, 9, 10], p: [0.062, -0.0677, -0.035], palma: [0, -1, 0.05], dedos: [-0.35, -0.148, -0.92], abre: 0.35 }], TRONCO = [0, 1, 2, 3, 4], H = V(), HQ = Q(), HP = V(), HN = V(), HD = V();
+export function noSitio(b, lado, onde, w) {
+  const S = SITIOS[onde]; if (!S || w < 0.004 || b.rag) return; const o = b.bones, r = b.root, s = lado === 'E' ? 1 : -1, larg = S.c ? 0 : max0((b.J?.[5]?.[0] ?? 0.172) - 0.172) * (S.o ? 0.1 : 0.6), c = S.c || TRONCO; H.set(0, 0, 0); HQ.identity(); for (const k of c) { H.add(HP.copy(o[k].position).applyQuaternion(HQ)); HQ.multiply(o[k].quaternion); if (k === S.o) break; }
+  const roda = (v, a) => v.set(s * a[0], a[1], a[2]).applyQuaternion(HQ); roda(HP, S.p); HP.addScaledVector(HN.set(s, 0, 0).applyQuaternion(HQ), larg).add(H).multiplyScalar(r.scale.x).applyQuaternion(r.quaternion).add(r.position); roda(HN, S.palma).applyQuaternion(r.quaternion); roda(HD, S.dedos).applyQuaternion(r.quaternion); mao(b, lado, HP, w, HN, HD, S.abre);
+}
+const max0 = x => x > 0 ? x : 0;
+export const maoLivre = (b, lado) => b.bones[lado === 'E' ? 7 : 10].quaternion.identity();

@@ -1,0 +1,59 @@
+// Sessões de dança: no meio da roda, em batalha ou a par. Quem chama diz onde, a que género e com quem.
+import * as THREE from 'three';
+import { POSE, noCorpo } from '../gente/poses.js';
+import { mao, maoLivre } from '../gente/maos.js';
+import { Guia } from '../gente/guia.js';
+import { Compasso, Passos, familia } from './danca.js';
+import { el } from '../nucleo.js';
+import { damp, clamp } from '../util.js';
+const { sin, cos, atan2, PI, min, max, hypot, floor, random } = Math, alea = L => L[floor(random() * L.length)];
+const LINHAS = { bom: ['Bué fixe!', 'É assim mesmo!', 'Esse passo mata!', 'Olha só isso!', 'Wé, wé, wé!'], mau: ['Vai com calma, sente a batida.', 'Outra vez, outra vez!', 'Conta: um, dois, três.'], estrela: ['Parou!', 'Eish!', 'Congelou!'] };
+export const NOTAS = [[0.9, 'A pista é tua', 'Ninguém dança depois disto.'], [0.75, 'Bué de estilo', 'Já te conhecem o nome.'], [0.55, 'Tens ritmo', 'Mais umas noites e ninguém te pára.'], [0.3, 'Vais apanhando', 'Ouve primeiro o bombo, depois as setas.'], [0, 'Dois pés esquerdos', 'Toda a gente começou assim.']];
+export const qualNota = v => NOTAS.find(q => v >= q[0]) || NOTAS[NOTAS.length - 1];
+// Quanto valeu uma frase inteira, 0 a 1; a estrela conta a dobrar
+const valor = f => f.N.reduce((s, n) => s + (n.r || 0) * (n.e ? 2 : 1), 0) / f.N.reduce((s, n) => s + 2 * (n.e ? 2 : 1), 0);
+
+// o: { x, z, y?, genero, titulo, voltas, nivel, onde: [x, z] da coluna, cam: de que lado fica a câmara (yaw), D, publico: Grupo, lista, rival: { e, nome, habil, x, z } }
+export async function dancar(g, o) {
+  const n = g.n, G = n.m.gente, J = g.player, I = g.input, guia = new Guia(g), S = new Passos(g), V = o.rival, RS = V && new Passos(g, 0.7), voltas = o.voltas || 8, fx = V?.e.fixo; let fim = false, saiu = false, C = null, placar = null, agulha = 0.5, meu = 0, dele = 0, nm = 0, nd = 0, quem = 'eu';
+  if (!n.comeca('danca', () => { fim = true; C?.fecha(); placar?.remove(); G.olho.solta(guia); guia.apos = null; guia.larga(); if (V && !V.e.gone) { V.e.fixo = fx; V.e.aposPose = null; V.e.larga(); V.e.face = false; } })) return null;
+  const cam = o.cam ?? G.mom.espaco(o.x, o.y ?? J.pos.y, o.z, atan2(g.camera.position.x - o.x, g.camera.position.z - o.z), 4.4).yaw, rx = cos(cam), rz = -sin(cam), D = o.D || (V ? 5 : 4.2), y0 = o.y ?? J.pos.y; let t = 0, foco = 0; const lado = V ? 0.95 : 0; guia.liga(); guia.vai(o.x - rx * lado, o.z - rz * lado, cam + (V ? 0.35 : 0), 2.4); guia.pose = POSE.ombros;
+  if (V) { const e = V.e; e.fixo = true; e.st = 'idle'; e.t = 0; e.wt = 1e9; e.larga(); e.face = false; const vx = o.x + rx * lado, vz = o.z + rz * lado; V.poe = dt => { e.pos.x = damp(e.pos.x, vx, 5, dt); e.pos.z = damp(e.pos.z, vz, 5, dt); e.yaw += atan2(sin(cam - 0.35 - e.yaw), cos(cam - 0.35 - e.yaw)) * min(1, dt * 6); }; }
+  G.olho.usa((P, A, dt) => { t += dt; foco = damp(foco, V ? (quem === 'eu' ? -0.55 : 0.55) : 0, 2.2, dt); const a = cam + sin(t * 0.23) * (o.arco ?? 0.42), k = D - (C ? C.carga * 0.55 : 0); P.set(o.x + sin(a) * k + rx * foco, y0 + 1.35, o.z + cos(a) * k + rz * foco); A.set(o.x + rx * foco, y0 + 0.86, o.z + rz * foco); return V ? 46 : 44; }, guia, 1);
+  let e0 = 0; await G.cada(dt => { e0 += dt; V?.poe(dt); return fim || (guia.la && e0 > 0.6) || e0 > 4; }); if (fim) return null; guia.pose = 0;
+  C = new Compasso(g, { nivel: o.nivel || 1, genero: o.genero, voltas, titulo: o.titulo, onde: o.onde, lista: o.lista, auto: V && (i => i % 2 ? undefined : V.habil) }); S.vai(POSE.ombros, C.b); S.w = 1; guia.apos = (b, dt) => S.aplica(b, dt, C.b); if (V) { RS.vai(POSE.ombros, C.b); V.e.aposPose = (b, dt) => RS.aplica(b, min(0.05, dt || 0.016), C.b); placar = el('div', 'nd-placar'); const N = el('b', '', n.nome?.() || 'Tu'), q = el('span', '', ''), d = el('div'), i = el('i'); d.append(i); placar.append(N, q, el('b', '', V.nome), d); placar.vez = q; placar.barra = i; document.querySelector('#hud').append(placar); }
+  if (!g.stats.dancas) g.hud.hint('Quando a seta chega ao aro, carrega na mesma direcção (setas ou <b>W A S D</b>). A estrela vale o dobro.', 8, 'Quando a seta chega ao aro, toca no botão da mesma cor. A estrela vale o dobro.');
+  const diz = (L, e) => { const p = e || (o.publico?.g?.length ? alea(o.publico.g) : null); if (p) g.vida.fala.diz(p, alea(L), 1.8); }; let ultima = 0;
+  await G.cada(dt => {
+    if (fim || J.st === 'rag' || g.dying || V?.e.gone) return true; V?.poe(dt); if (I.pressed('KeyE')) { I.hit.KeyE = 0; saiu = true; return true; } g.hud.prompt('<b>E</b> Parar de dançar');
+    for (const q of C.update(dt)) {
+      if (q.t === 'passo') { const dela = q.f.auto !== undefined; quem = dela ? 'rival' : 'eu'; if (dela) { RS.passo(q.f.T[1], q.f.b0); S.passo(POSE.ombros, q.f.b0); } else { S.passo(q.f.T[1], q.f.b0); RS?.passo(POSE.ombros, q.f.b0); } if (placar) placar.vez.textContent = dela ? `Agora dança ${V.nome}` : 'Agora és tu'; }
+      else if (q.t === 'nota') { const s = q.meu ? S : RS; if (!s) continue; if (q.e && q.r) { s.congela(C.b); o.publico?.reage?.('aplauso', 1.6); if (q.meu) { g.audio.tone?.(660, 990, 0.12, 0.07, 'triangle'); if (q.r === 2 && g.time - ultima > 3.5) { ultima = g.time; diz(LINHAS.estrela); } } } else if (q.r || q.meu) s.bate(q.k, q.r); if (q.meu && !q.r) g.audio.tone?.(180, 120, 0.09, 0.06, 'sine'); }
+      else if (q.t === 'frase') { const v = valor(q.f); if (q.f.auto === undefined) { meu += v; nm++; if (g.time - ultima > 4) { ultima = g.time; diz(v > 0.6 ? LINHAS.bom : LINHAS.mau); } if (v > 0.75) g.audio.voz?.('claque', o.x, y0 + 1.6, o.z, 1); } else { dele += v; nd++; } if (V && nm === nd) { agulha = clamp(0.5 + (meu / nm - dele / nd) * 1.1, 0.05, 0.95); placar.barra.style.width = agulha * 100 + '%'; } }
+    }
+    if (o.publico) o.publico.forca = 0.25 + C.carga * 0.7; return C.fim;
+  });
+  const res = { nota: C.nota, maior: C.maior, certas: C.certas, total: C.total, carga: C.carga, saiu: saiu || fim, meu: nm ? meu / nm : 0, dele: nd ? dele / nd : 0, ganhou: V ? nm > 0 && meu / nm > dele / max(1, nd) : false }; if (!res.saiu) { g.stats.dancas = (g.stats.dancas || 0) + 1; g.stats.melhorDanca = max(g.stats.melhorDanca || 0, Math.round(res.nota * 100)); } n.acaba('fim'); return res;
+}
+
+// O abraço da dança: quem guia põe a mão direita nas costas e dá a esquerda; quem segue pousa a esquerda no ombro e dá a direita
+const V3 = () => new THREE.Vector3(), F0 = V3(), L0 = V3(), F1 = V3(), L1 = V3(), Pt = V3(), Pa = V3(), De = V3(), CIMA_ = new THREE.Vector3(0, 1, 0), eixos = (b, f, l) => { const y = b.root.rotation.y; f.set(sin(y), 0, cos(y)); l.set(cos(y), 0, -sin(y)); return b.root.position; };
+export function enlace(b, o, guia, w) {
+  if (!b || !o || b.rag || o.rag || w < 0.01) return; const p = eixos(b, F0, L0), q = eixos(o, F1, L1), a = b.root.scale.x, c = o.root.scale.x, h = min(a, c) * 1.2; Pt.addVectors(p, q).multiplyScalar(0.5); Pt.y = (p.y + q.y) / 2 + h; Pt.addScaledVector(L0, guia ? 0.44 : -0.44).addScaledVector(F0, -0.012); De.copy(CIMA_).multiplyScalar(0.85).addScaledVector(L0, guia ? 0.4 : -0.4).addScaledVector(F0, 0.15); mao(b, guia ? 'E' : 'D', Pt, w, F0, De, 0.9);
+  if (guia) { Pt.copy(q).addScaledVector(CIMA_, 1.2 * c).addScaledVector(L1, 0.115 * c).addScaledVector(F1, -0.1 * c); Pa.copy(F1).addScaledVector(L1, -0.5); De.copy(L1).multiplyScalar(-1).addScaledVector(F1, -0.35).addScaledVector(CIMA_, 0.25); mao(b, 'D', Pt, w, Pa, De, 0.8); } else { Pt.copy(q).addScaledVector(CIMA_, 1.41 * c).addScaledVector(L1, -0.165 * c).addScaledVector(F1, 0.01); Pa.copy(CIMA_).multiplyScalar(-1).addScaledVector(L1, 0.25); De.copy(F1).multiplyScalar(-1).addScaledVector(CIMA_, -0.1); mao(b, 'E', Pt, w, Pa, De, 0.8); }
+}
+// A par: kizomba, tarraxinha, semba ou rebita. Dança-se com uma mão de distância e a câmara fica longe
+export async function aPar(g, e, o = {}) {
+  const n = g.n, G = n.m.gente, J = g.player, I = g.input, guia = new Guia(g), fx = e.fixo, semba = /semba|rebita|kazukuta|quilapanga/.test(o.genero || ''), guio = !!e.mulher; let fim = false, C = null, saiu = false, t = 0;
+  if (e.gone || !n.comeca('danca', () => { fim = true; C?.fecha(); G.olho.solta(guia); guia.apos = null; guia.larga(); for (const b of [J.b, e._b]) if (b) { maoLivre(b, 'E'); maoLivre(b, 'D'); } if (!e.gone) { e.fixo = fx; e.aposPose = null; e.danca = false; e.larga(); e.t = 0; e.wt = 2.5; e.face = true; n.daqui(2.4, () => { e.face = false; }); } })) return null;
+  e.fixo = true; e.st = 'idle'; e.t = 0; e.wt = 1e9; e.face = false; e.fita = null; e.larga(); e.sp = 0; const M = { x: o.x ?? (J.pos.x + e.pos.x) / 2, z: o.z ?? (J.pos.z + e.pos.z) / 2, a: atan2(J.pos.x - e.pos.x, J.pos.z - e.pos.z), v: 0, px: 0, pz: 0 }, m0 = { x: M.x, z: M.z }, s = semba ? 0.24 : 0.215, y0 = o.y ?? e.pos.y, cam = o.cam ?? G.mom.espaco(M.x, y0, M.z, atan2(g.camera.position.x - M.x, g.camera.position.z - M.z), 4).yaw; guia.liga();
+  G.olho.usa((P, A, dt) => { t += dt; const a = cam + sin(t * 0.19) * 0.55, k = 3.7; P.set(M.x + sin(a) * k, y0 + 1.45, M.z + cos(a) * k); A.set(M.x, y0 + 0.9, M.z); return 43; }, guia, 1.1);
+  const poe = (dt, k) => { const x = M.x + sin(M.a) * s, z = M.z + cos(M.a) * s; if (k) { J.pos.x = damp(J.pos.x, x, 11, dt); J.pos.z = damp(J.pos.z, z, 11, dt); J.yaw = M.a + PI; } e.pos.x = damp(e.pos.x, M.x - sin(M.a) * s, k ? 11 : 6, dt); e.pos.z = damp(e.pos.z, M.z - cos(M.a) * s, k ? 11 : 6, dt); e.yaw += atan2(sin(M.a - e.yaw), cos(M.a - e.yaw)) * min(1, dt * 8); }; guia.vai(M.x + sin(M.a) * s, M.z + cos(M.a) * s, M.a + PI, 1.6); let e0 = 0; await G.cada(dt => { e0 += dt; poe(dt, false); return fim || e.gone || (guia.la && e0 > 0.5) || e0 > 3.5; }); if (fim || e.gone) { if (!fim) n.acaba(); return null; }
+  const PG = semba ? POSE.sembaG : POSE.guia, PP = semba ? POSE.sembaP : POSE.par, S = new Passos(g), SE = new Passos(g); C = new Compasso(g, { par: true, nivel: o.nivel || 1, voltas: o.voltas || 6, titulo: o.titulo || (semba ? 'Semba a par' : 'Kizomba a par'), genero: o.genero, onde: o.onde }); S.vai(guio ? PG : PP, 0); SE.vai(guio ? PP : PG, 0); S.w = SE.w = 1; let wm = 0; guia.apos = (b, dt) => { S.aplica(b, dt, C.b); wm = min(1, wm + dt * 1.8); enlace(b, e._b, guio, wm); }; e.aposPose = (b, dt) => { SE.aplica(b, min(0.05, dt || 0.016), C.b); enlace(b, J.b, !guio, wm); }; if (!g.stats.dancas) g.hud.hint('Setas ou <b>W A S D</b> no tempo. As compridas seguram-se até ao fim.', 7, 'Toca no botão da cor da seta. As compridas seguram-se até ao fim.'); let tropeca = 0, disse = 0;
+  await G.cada(dt => {
+    if (fim || e.gone || e.st === 'rag' || J.st === 'rag' || g.dying) return true; if (I.pressed('KeyE')) { I.hit.KeyE = 0; saiu = true; return true; } g.hud.prompt('<b>E</b> Parar de dançar');
+    for (const q of C.update(dt)) if (q.t === 'nota') { if (q.r) { const F = [sin(M.a + PI / 2), cos(M.a + PI / 2)], k = q.n.l ? 0.5 : 0.17; if (q.k === 'E') { M.px += F[0] * k; M.pz += F[1] * k; } else if (q.k === 'D') { M.px -= F[0] * k; M.pz -= F[1] * k; } else if (q.k === 'C') { M.px -= sin(M.a) * k * 1.3; M.pz -= cos(M.a) * k * 1.3; } if (q.n.l || q.e) M.v += (q.k === 'D' ? -1 : 1) * (q.n.l ? 1.5 : 0.8); S.q[q.k] = 0.35; } else { tropeca = 0.5; S.tr = 0.55; if (!disse && random() < 0.5) { disse = 1; g.vida.fala.diz(e, alea(['Ai, o meu pé!', 'Calma, sente o tempo.', 'Eu espero por ti.']), 2.2); } } } else if (q.t === 'passo') SE.passo(guio ? PP : PG, 0);
+    M.v = damp(M.v, 0.12, 1.4, dt); M.a += M.v * dt; const k = min(1, dt * 2.6); M.x += M.px * k; M.z += M.pz * k; M.px *= 1 - k; M.pz *= 1 - k; const dx = M.x - m0.x, dz = M.z - m0.z, d = hypot(dx, dz), R = o.raio ?? 0.9; if (d > R) { M.x = m0.x + dx / d * R; M.z = m0.z + dz / d * R; } poe(dt, true); tropeca -= dt; if (o.publico) o.publico.forca = 0.3 + C.carga * 0.4; return C.fim;
+  });
+  const res = { nota: C.nota, maior: C.maior, carga: C.carga, saiu: saiu || fim || e.gone }; if (!res.saiu) g.stats.dancas = (g.stats.dancas || 0) + 1; if (!fim) n.acaba('fim'); return res;
+}

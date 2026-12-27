@@ -1,0 +1,50 @@
+MATERIAIS DE TERCEIROS USADOS EM "DIKUMBY: O NASCER DO SOL"
+
+1. PESSOAS (assets/gente)
+Corpos, roupas e movimentos adaptados da Microsoft Rocketbox Avatar Library.
+https://github.com/microsoft/Microsoft-Rocketbox
+Texturas e malhas foram reduzidas, juntas e recoloridas para este jogo.
+O guarda-roupa (pecas.*) junta peças cortadas dessas malhas com corpos, penteados,
+chapéus, panos e acessórios modelados de propósito para este jogo.
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. SUPERFÍCIES (assets/solos.webp e assets/solos_n.webp)
+Feitas a partir de texturas da Poly Haven, em domínio público (CC0 1.0).
+https://polyhaven.com/license
+
+3. PANOS (assets/panos.webp)
+Desenhos originais feitos para este jogo.
+
+4. MAPA (js/mapa.js)
+Traçado das avenidas, posição dos bairros e das praças feitos a partir de dados do
+OpenStreetMap, encurtados e simplificados para o jogo.
+© contribuidores do OpenStreetMap, sob a licença ODbL 1.0.
+https://www.openstreetmap.org/copyright
+
+5. LETRAS (assets/letras)
+Lilita One, © 2011 Juan Montoreano, e Saira Condensed, © 2016 The Saira Project
+Authors, sob a SIL Open Font License 1.1. Os textos completos estão na mesma pasta.
+
+6. PROGRAMAS (vendor)
+Three.js (MIT) e Rapier (Apache 2.0). As licenças estão na pasta vendor.
