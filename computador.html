@@ -54,6 +54,7 @@
       <button id="amigos">Salas</button>
       <button id="cont" hidden>Jogar só</button>
       <button id="new">Jogar só</button>
+      <button id="t-tenho" type="button" hidden>Já tenho conta</button>
     </nav><nav class="resto">
       <button class="so-pc" data-open="#keys">Comandos</button>
       <button class="so-pc" data-open="#opts">Definições</button>
@@ -65,6 +66,7 @@
   </div>
   <aside id="t-link" aria-label="O teu link para os amigos" hidden>
     <button id="t-eu" type="button"><canvas width="144" height="144" aria-hidden="true"></canvas><span><strong></strong><small></small></span></button>
+    <button id="t-conta" type="button" hidden></button>
     <p>O teu link está pronto. Quem o abrir vem ter contigo.</p>
     <strong id="t-mor"></strong>
     <div><button id="t-parte" class="mar" type="button">Partilhar</button><button id="t-copia" type="button">Copiar o link</button></div>
@@ -136,6 +138,7 @@
 <section id="opts" class="veil" hidden>
   <div class="sheet"><h2>Definições</h2>
     <div class="rola">
+    <div id="o-conta" hidden><h3>Conta</h3><p></p><button type="button"></button></div>
     <h3>Amigos</h3>
     <p id="o-rede"></p>
     <button id="o-convida" class="go" type="button">Convidar amigos</button>

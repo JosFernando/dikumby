@@ -38,6 +38,7 @@ export const NOMES = [
   'amores', // Quem se vai conhecendo: gostos, números trocados, encontros e namoro
   'familia', // Pedir a mão, viver juntos, ter filhos: a vida em casa
   'caminho', 'sentar', // O guia: missões, casa, trabalho, amor e pais, com o passo seguinte de cada um
+  'conta', // A conta de quem joga: criar, entrar, recuperar a senha e escolher entre dois jogos
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

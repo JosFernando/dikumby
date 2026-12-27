@@ -17,7 +17,7 @@ export class Menus {
   tecla(e) {
     const m = this.aberto(); if (!m || e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code, f = document.activeElement, dentro = m.contains(f), para = () => { e.preventDefault(); e.stopPropagation(); };
     if (c === 'Tab') { e.stopPropagation(); if (!dentro) { e.preventDefault(); foca(this.principal(m)); } return; } if (c === 'Escape' && this.g.state === 'menu') { if (this.fecha(m)) para(); return; }
-    if ((c === 'Space' || c === 'Enter' || c === 'NumpadEnter') && dentro && f.matches('button')) { para(); if (!e.repeat) this.carrega(f); return; } const s = SETA[c]; if (!s || (s[0] && f?.matches?.('input[type=text]') && dentro)) return; para(); this.anda(m, ...s);
+    if ((c === 'Space' || c === 'Enter' || c === 'NumpadEnter') && dentro && f.matches('button')) { para(); if (!e.repeat) this.carrega(f); return; } const s = SETA[c]; if (!s || (s[0] && f?.matches?.('input[type=text],input[type=password]') && dentro)) return; para(); this.anda(m, ...s);
   }
   fecha(m) { const b = $(SAIDA[m.id] || '#nada'); if (!vis(b)) return false; const antes = this.antes?.[m.id]; b.click(); if (antes && vis(antes)) foca(antes); return true; }
   carrega(f) { const A = this.aberto(); f.click(); const B = this.aberto(); if (B && B !== A) { (this.antes ||= {})[B.id] = f; foca(this.principal(B)); } }

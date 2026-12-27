@@ -38,13 +38,15 @@ export class Nuvem {
   get cidade() { return eCidade(this.sala); }
   get morada() { return `${this.casa}/?sala=${this.sala}&com=${this.com}`; }
   get folga() { return 25; } // atraso a mais com que se mostram os amigos: a internet treme mais do que o Wi-Fi de casa
+  // A sala e a senha do link vêm com a conta: são as mesmas em todos os aparelhos de quem joga
+  assume({ sala, com }) { if (codigoBom(sala) && !eAberta(sala)) { if (this.sala === this.minha) this.sala = sala; this.minha = sala; } this.com = limpaCom(com) || this.com; }
   // Convite: copia-se, ou manda-se pela folha de partilha do telemóvel
   copia() { return copiaTexto(this.morada); }
   async parte() { if (!navigator.share) return false; try { await navigator.share({ title: 'Dikumby', text: 'Vem ter comigo a Luanda, no Dikumby. É só abrir o link e jogar', url: this.morada }); return true; } catch (e) { return e?.name === 'AbortError'; } }
   // Quanta gente há em cada cidade aberta: [[código, pessoas]…]. Vai-se para a que tem mais, desde que ainda caibam uns quantos.
   // Vêm também as salas partilhadas que a malta abriu: [[código, pessoas, quem abriu]…]
   async cidades(mais) {
-    let j = null; try { const u = new URL(this.url); u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:'; u.search = '?abertas=1'; for (const k in mais) u.searchParams.set(k, mais[k]); const t0 = performance.now(); j = await (await fetch(u, { cache: 'no-store' })).json(); this.r.g.comum?.ouve(j, performance.now() - t0); this.cabe = j.cabe || 24; this.man = j.man || null; if (Array.isArray(j.abertas)) this.lista = j.abertas.filter(a => Array.isArray(a) && eCidade(a[0]) && a[1] >= 0); this.salas = (Array.isArray(j.salas) ? j.salas : []).filter(a => Array.isArray(a) && codigoBom(a[0]) && eAberta(a[0]) && !eCidade(a[0]) && a[1] > 0).map(a => [a[0], a[1], typeof a[2] === 'string' ? a[2].slice(0, 14) : '']); this.semRede = false; } catch { /* sem resposta fica o que se sabia */ this.semRede = true; }
+    let j = null; try { const u = new URL(this.url); u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:'; u.search = '?abertas=1'; for (const k in mais) u.searchParams.set(k, mais[k]); const t0 = performance.now(); j = await (await fetch(u, { cache: 'no-store' })).json(); this.r.g.comum?.ouve(j, performance.now() - t0); this.cabe = j.cabe || 24; this.man = j.man || null; this.contas = !!j.contas; if (Array.isArray(j.abertas)) this.lista = j.abertas.filter(a => Array.isArray(a) && eCidade(a[0]) && a[1] >= 0); this.salas = (Array.isArray(j.salas) ? j.salas : []).filter(a => Array.isArray(a) && codigoBom(a[0]) && eAberta(a[0]) && !eCidade(a[0]) && a[1] > 0).map(a => [a[0], a[1], typeof a[2] === 'string' ? a[2].slice(0, 14) : '']); this.semRede = false; } catch { /* sem resposta fica o que se sabia */ this.semRede = true; }
     return mais ? j : this.lista || [];
   }
   get naRua() { return this.lista ? this.lista.reduce((s, a) => s + a[1], 0) + this.salas.reduce((s, a) => s + a[1], 0) : null; }
@@ -98,7 +100,7 @@ export class Nuvem {
   // De segundo a segundo: troca a ligação antes do fim, volta a tentar se caiu, e descansa se ninguém está a jogar
   vigia() {
     const T = agora(), p = this.r.g.focus, m = !this.onde || Math.hypot(p.x - this.onde[0], p.z - this.onde[1]) > 0.7; if (m) { this.onde = [p.x, p.z]; this.mexeu = T; }
-    if (this.escuta) { if (this.escondido && T - this.escondido > 120000) return this.descansa('longe'); if (T - this.mexeu > 600000) return this.descansa('parado'); if (T > this.tE) { this.tE = T + (T - this.so < 300000 ? 6000 : 10000); this.pergunta(); } return; }
+    if (this.escuta) { if (this.escondido && T - this.escondido > 120000) return this.descansa('longe'); if (T - this.mexeu > 600000) return this.descansa('parado'); if (T > this.tE) { const s = T - this.so; this.tE = T + (s < 180000 ? 6000 : s < 900000 ? 10000 : 15000); /* ao princípio pergunta-se mais: é quando os amigos estão a chegar */ this.pergunta(); } return; }
     if (this.dorme) { if (!document.hidden && (this.dorme !== 'parado' || m)) { this.dorme = null; this.liga(); } return; } if (!this.quer) return;
     if (this.escondido && T - this.escondido > 120000) return this.descansa('longe'); if (T - this.mexeu > 600000) return this.descansa('parado');
     const n = this.nova, w = this.w; if (n && T - n.t > 12000) { n.onclose = null; try { n.close(); } catch { /* nunca chegou a abrir */ } this.fechou(n, 0); return; } if (w && T - w.t > 55000) { this.fecha(w); this.fechou(w, 0); this.tenta = 0; } // calada há muito: morreu sem avisar

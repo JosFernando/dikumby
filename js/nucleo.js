@@ -100,7 +100,7 @@ export class Nucleo {
   volta() { const h = this.pilha[this.pilha.length - 1]; if (!h) return false; h.fecha(); return true; }
   fechaTudo() { while (this.pilha.length) this.tiraFolha(this.pilha.pop()); this.veu.hidden = true; }
   teclaMenu(e) {
-    const h = this.pilha[this.pilha.length - 1]; if (!h || this.veu.hidden) return; const f = document.activeElement, campo = f?.matches?.('input[type=text],textarea'), d = e.code === 'ArrowDown' || (!campo && e.code === 'KeyS') ? 1 : e.code === 'ArrowUp' || (!campo && e.code === 'KeyW') ? -1 : 0, lado = !f?.matches?.('input') && (e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0); if (!d && !lado) return; e.preventDefault(); const L = this.focaveis(h.folha); if (!L.length) return; const n = h.corpo.classList.contains('grelha') && d ? +getComputedStyle(h.corpo).getPropertyValue('--n') || 1 : 1, i = L.indexOf(f); L[clamp(i < 0 ? 0 : i + (d || lado) * n, 0, L.length - 1)]?.focus();
+    const h = this.pilha[this.pilha.length - 1]; if (!h || this.veu.hidden) return; const f = document.activeElement, campo = f?.matches?.('input[type=text],input[type=password],textarea'), d = e.code === 'ArrowDown' || (!campo && e.code === 'KeyS') ? 1 : e.code === 'ArrowUp' || (!campo && e.code === 'KeyW') ? -1 : 0, lado = !f?.matches?.('input') && (e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0); if (!d && !lado) return; e.preventDefault(); const L = this.focaveis(h.folha); if (!L.length) return; const n = h.corpo.classList.contains('grelha') && d ? +getComputedStyle(h.corpo).getPropertyValue('--n') || 1 : 1, i = L.indexOf(f); L[clamp(i < 0 ? 0 : i + (d || lado) * n, 0, L.length - 1)]?.focus();
   }
 
   // ---------- Conversas com legendas e escolhas ----------

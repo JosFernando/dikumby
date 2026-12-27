@@ -18,7 +18,7 @@ const ORIGEM = (() => { try { if (/[?&](com|sala)=/.test(location.search)) retur
 // Que placa gráfica e que aparelho: é o que permite saber em quais a imagem se perde ou anda aos soluços
 export const placa = s => (/ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?(.+)\)$/.exec(s || '')?.[1] || s || '').replace(/ ?\(0x[\da-f]+\).*$/i, '').replace(/ (Direct3D|OpenGL|Vulkan).*$/, '').replace(/,.*$/, '').replace(/\((TM|R)\)/gi, '').replace(/\s+/g, ' ').trim().slice(0, 44);
 const modeloDe = u => { const m = /iPhone|iPad/.exec(u)?.[0] || /Android [\d.]+; ([^;)]+?)(?: Build|\)|;)/.exec(u)?.[1] || ''; return m && m !== 'K' ? m : /Android/.test(u) ? 'Android' : /Windows|Macintosh|CrOS|Linux/.exec(u)?.[0] || ''; };
-let modelo = modeloDe(navigator.userAgent || ''); const pergunta = MORA && navigator.userAgentData?.getHighEntropyValues?.(['model']).then(r => { if (r?.model) modelo = r.model; }).catch(() => {});
+let modelo = modeloDe(navigator.userAgent || ''); export const modeloDaqui = () => modelo; const pergunta = MORA && navigator.userAgentData?.getHighEntropyValues?.(['model']).then(r => { if (r?.model) modelo = r.model; }).catch(() => {});
 
 // Quanto se descarregou do sítio até aqui, em KB, e em quantos pedidos: é o que gasta o plano. O que já estava guardado no aparelho não conta
 const descarga = () => { let kb = 0, nq = 0; try { for (const e of [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]) if (e.transferSize > 0 && e.name.startsWith(location.origin)) { kb += e.transferSize / 1024; nq++; } } catch { /* sem essas contas */ } return { kb: Math.round(kb), nq }; };

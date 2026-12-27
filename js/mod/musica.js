@@ -25,7 +25,7 @@ export default class {
     this.minhas = new Minhas(() => { this.painel?.refaz(); }); this.radio = new Radio(this); this.radio.conversa = o.conversa; this.daPasta(); A.aoLigar = () => this.monta(); if (A.ok) this.monta(); n.estilo('musica', CSS); this.mostra = new Mostrador(this);
     // Botão de toque a pé e legenda da rádio
     this.leg = el('p', 'm-leg'); this.leg.hidden = true; this.leg.append(el('b'), el('span')); document.querySelector('#low')?.prepend(this.leg);
-    addEventListener('keydown', e => { if (e.code === 'KeyU' && !e.repeat && this.painel?.h && !e.target?.closest?.('input[type=text],textarea,select')) { this.salto = performance.now(); this.painel.h.fecha(); } });
+    addEventListener('keydown', e => { if (e.code === 'KeyU' && !e.repeat && this.painel?.h && !e.target?.closest?.('input[type=text],input[type=password],textarea,select')) { this.salto = performance.now(); this.painel.h.fecha(); } });
     for (const [i, p] of PARTY.entries()) this.coluna({ id: 'festa' + i, x: p.x, y: p.y + 1.3, z: p.z, genero: p.g, raio: 95, volume: 1.7, festa: 1, nome: p.nome, quando: () => this.aberta(p) }); for (const [i, q] of QUINTAIS.entries()) this.coluna({ id: 'quintal' + i, x: q.x, y: q.y, z: q.z, genero: q.g, raio: 72, volume: 1.6, corte: 1500, muro: 1, quando: () => this.festaDeBairro(q) }); this.cand = this.coluna({ id: 'cand', x: 0, y: 0, z: 0, genero: 'kuduro', raio: 50, volume: 2.3, corte: 340, muro: 1, quando: () => !!this.candV }); this.candC = this.cand.c;
     this.deles = new Map(); n.recebeDe('ra', (a, x) => this.amigo(a, x)); this.dicas(); this.ouvintes(); n.app({ id: 'musica', nome: 'Música', ordem: 30, icone, abre: (corpo, h) => { this.painel = new Painel(this, corpo, h, true); } });
   }

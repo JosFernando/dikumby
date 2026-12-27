@@ -54,7 +54,8 @@ Na mesma lista, «Ir já para lá» leva-te ao sítio do acontecimento, e «Regr
 que mudou na cidade. Os recados de quem gere o jogo também aparecem no cimo do ecrã e ficam
 guardados no telemóvel, em Mensagens.
 
-A gravação fica no navegador de cada pessoa, e a do sítio é separada da deste computador.
+Sem conta, a gravação fica no navegador de cada pessoa, e a do sítio é separada da deste
+computador. Com conta, é a mesma em todo o lado.
 
 OS OUTROS JOGADORES
 O nome aparece por cima da cabeça, para os distinguires das pessoas da cidade. Toca num
@@ -96,6 +97,17 @@ SAIR
 Pausa > Sair do jogo grava e volta ao menu inicial, ou fecha o jogo. No menu, Jogar online
 e Jogar só levam-te outra vez ao sítio onde estavas.
 Para apagar tudo e começar do princípio: Pausa > Definições > Começar do princípio.
+
+A TUA CONTA
+Com um nome e uma senha tens o mesmo jogo em qualquer telemóvel ou computador. Não se pede
+e-mail nem telefone. Cria a conta no menu inicial, em «Guarda o jogo numa conta», ou em Pausa >
+Definições. No outro aparelho, toca em «Já tenho conta».
+Ao criar a conta aparece um código. Guarda-o: é com ele que voltas a entrar se te esqueceres da
+senha. Se também o perderes, escreve em Opiniões com o nome da conta, e dão-te outra senha.
+O jogo vai para a conta sozinho. Se jogaste em dois aparelhos ao mesmo tempo, perguntam-te qual
+dos jogos fica; o outro guarda-se à parte, e podes voltar a ele.
+A conta é opcional, e podes apagá-la quando quiseres. Precisa de Internet, também na cópia
+deste computador.
 
 DUAS VERSÕES
 O jogo tem uma versão para computador e outra para telemóvel. A morada do jogo dá
@@ -435,7 +447,8 @@ O aparelho não aguentou. O jogo grava e volta a abrir sozinho; se não voltar, 
 botão para recarregar. Se voltar a acontecer, passa a abrir com menos qualidade durante uma
 semana. Para desfazer isso, escolhe tu a qualidade em Definições.
 
-O jogo grava sozinho no navegador. Limpar os dados do navegador apaga a gravação.
+O jogo grava sozinho no navegador. Limpar os dados do navegador apaga essa gravação; a que está
+na tua conta não se perde.
 
 LICENÇAS
 Mapa desenhado a partir de dados do OpenStreetMap (© contribuidores do
