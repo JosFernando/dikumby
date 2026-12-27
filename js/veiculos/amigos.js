@@ -33,14 +33,14 @@ export class Amigos {
     const g = this.g, A = g.rede.amigos; if (!A?.size && !this.velas.size && !this.fant.size && !this.caps.size) return; const eu = g.player.car; for (const v of g.meusV) v.nTras = 0; if (eu?.remoto && g.meusV.has(eu) && eu.senta) { eu.nTras = 1; const p = g.player; if (p.b.root.visible && p.cam.mode !== 2) eu.senta(p.b, dt, true); }
     for (const a of A.values()) {
       const e = a.e; if (!e) continue; let V = this.velas.get(a); if (a.pq?.[0] > 1 && !a.v && a.b) { if (!V) this.velas.set(a, V = new Vela(g)); V.ab = Math.min(1, (V.ab || 0) + dt); V.poe(a.pos.x, a.pos.y + 1.4, a.pos.z, a.pq[1], V.ab, a.pq[2]); } else if (V && V.murcha(dt, a.pos.y)) { V.tira(); this.velas.delete(a); }
-      let F = this.fant.get(a); if (a.kp && !a.v && !(e.a & BOLEIA)) { if (!F) this.fant.set(a, F = new Fantasma(g, this.M.kup, a, a.kp[0])); const b = a.corpo(e); this.cap(a, b, '#e9e4d8'); F.update(dt, a, b); continue; } else if (F) { F.tira(); this.fant.delete(a); }
+      let F = this.fant.get(a); if (a.kp && !a.v && !(e.a & BOLEIA)) { if (!F) this.fant.set(a, F = new Fantasma(g, this.M.kup, a, a.kp[0])); const b = a.corpo(e); if (!b) continue; /* quem acabou de chegar ainda não tem corpo feito */ this.cap(a, b, '#e9e4d8'); F.update(dt, a, b); continue; } else if (F) { F.tira(); this.fant.delete(a); }
       if (a.ct && !a.v) { const B = this.M.mar.cat?.boat; if (B && hip(B.rp.x - a.pos.x, B.rp.z - a.pos.z) < 13) { this.poe(B, a, dt, LUGAR); continue; } }
       let v = a.v, tras = false; if (!v && e.a & BOLEIA) { tras = true; for (const u of g.meusV) if (u.nid === e.b && (u.remoto || u === eu)) { v = u; break; } } if (!v || v.removed || !v.senta || !g.meusV.has(v)) { this.cap(a, null); continue; }
       const i = tras ? v.nTras++ : -1; if (i > (MAIS[v.kind]?.length || 0) || v.dCam > 140) continue; this.poe(v, a, dt, i > 0 ? MAIS[v.kind][i - 1] : null, !tras);
     }
     for (const [a, V] of this.velas) if (!A.has(a.id)) { V.tira(); this.velas.delete(a); } for (const [a, F] of this.fant) if (!A.has(a.id)) { F.tira(); this.fant.delete(a); } for (const a of this.caps.keys()) if (!A.has(a.id)) this.cap(a, null);
   }
-  poe(v, a, dt, lugar, guia = false) { const b = a.corpo(a.e); if (b.rag) return; this.cap(a, v.S.capacete ? b : null, v.color); if (!lugar) { v.senta(b, dt, !guia); return; } const S = v.pendura; v.pendura = lugar; v.senta(b, dt, true); v.pendura = S; }
+  poe(v, a, dt, lugar, guia = false) { const b = a.corpo(a.e); if (!b || b.rag) return; this.cap(a, v.S.capacete ? b : null, v.color); if (!lugar) { v.senta(b, dt, !guia); return; } const S = v.pendura; v.pendura = lugar; v.senta(b, dt, true); v.pendura = S; }
   // Capacete na cabeça de quem anda de mota; sai quando se apeia ou muda de figura
   cap(a, b, cor) { const o = this.caps.get(a); if (o === b || (!o && !b)) return; if (o) tiraCapacete(o); if (b) { poeCapacete(this.g, b, cor); this.caps.set(a, b); } else this.caps.delete(a); }
 }

@@ -30,7 +30,7 @@ export class Vizinhos {
   guarda() { const L = Object.entries(this.mem); return L.length ? L.map(([k, m]) => [k, +m.rel.toFixed(1), m.v, m.s]) : undefined; }
   carrega(L) { this.larga(); this.mem = {}; this.fam.clear(); if (!Array.isArray(L)) return; for (const a of L.slice(0, CABEM)) if (Array.isArray(a) && /^-?\d{1,5}_-?\d{1,5}$/.test(a[0])) this.mem[a[0]] = { rel: clamp(+a[1] || 0, -3, 3), v: clamp(a[2] | 0, 0, 999), a: -1, c: -1, k: -1, r: -1, s: Number.isFinite(a[3]) ? a[3] : -99, t: ++this.t }; }
   larga() { this.fecha(true); if (this.R) this.acabaRecado(); this.arromba = null; }
-  txt(L, p) { const G = this.n.m.gente.conv; return afina(typeof L === 'string' ? L : tira(Array.isArray(L) ? L : L[p?.f || 'f']), { eleM: G.eleM, euF: p?.f === 'f', nome: G.nome, eu: p?.nome || '', zona: p?.zona || 'bairro' }); }
+  txt(L, p) { const G = this.n.m.gente.conv; return afina(typeof L === 'string' ? L : tira(Array.isArray(L) ? L : L?.[p?.f || 'f']), { eleM: G.eleM, euF: p?.f === 'f', nome: G.nome, eu: p?.nome || '', zona: p?.zona || 'bairro' }); }
   diz(alvo, L, p, seg = 2.4) { const t = this.txt(L, p); if (alvo && !alvo.gone) this.g.vida.fala.diz(alvo, t, seg, 1.95); return t; }
 
   // ---------- À porta ----------
@@ -117,7 +117,7 @@ export class Vizinhos {
   }
   chegou(F, s) {
     const g = this.g, n = this.n, h = g.sky.hour, o = s.oc, D = F.diz || DIZ, pes = n.m.gente.pes, m = this.nota(F, { v: this.nota(F).v + 1, rel: 0.15 }); s.t = 0; s.tt = 0; s.tj = 0; s.fala = 9 + random() * 6; s.neon = s.grupo.children.filter(x => x.material === g.M.neon); this.luz(F, s); this.janelas(F, s);
-    for (const q of s.quem) { const e = q.e; if (!e) continue; pes.liga(e, q.p); q.p.sabe = true; q.p.saudou ||= m.v > 1; e.idade = q.p.idade; e.serve = (e, p) => this.laDentro(F, s, e, p); if (F.sempre) e.lar = 1; if (D.abre) { e.abre1 = () => this.txt(D.abre, q.p); e.adeus1 = () => this.txt(D.adeus, q.p); e.espera1 = () => this.txt(D.espera, q.p); } if (q.papel === 'cozinha') e.gesto(POSE.fogao, 1e9); else if (q.papel.startsWith('mesa')) e.gesto(refeicao(h) ? POSE.mesa : q.p.idade === 'jovem' ? POSE.telefona : POSE.le, 1e9, refeicao(h) ? null : q.p.idade === 'jovem' ? 'telefone' : 'jornal'); } const e0 = s.quem[0]?.e;
+    for (const q of s.quem) { const e = q.e; if (!e) continue; pes.liga(e, q.p); q.p.sabe = true; q.p.saudou ||= m.v > 1; e.idade = q.p.idade; e.serve = (e, p) => this.laDentro(F, s, e, p); if (F.sempre) e.lar = 1; if (F.diz?.abre) { /* só a família tem despedidas suas; os vizinhos dizem as da rua */ e.abre1 = () => this.txt(D.abre, q.p); e.adeus1 = () => this.txt(D.adeus, q.p); e.espera1 = () => this.txt(D.espera, q.p); } if (q.papel === 'cozinha') e.gesto(POSE.fogao, 1e9); else if (q.papel.startsWith('mesa')) e.gesto(refeicao(h) ? POSE.mesa : q.p.idade === 'jovem' ? POSE.telefona : POSE.le, 1e9, refeicao(h) ? null : q.p.idade === 'jovem' ? 'telefone' : 'jornal'); } const e0 = s.quem[0]?.e;
     if (F.vazia) { s.volta = 26 + random() * 34; } else if (e0) n.daqui(0.9, () => { if (n.dentro !== s) return; const R = refeicao(h); this.diz(e0, R && m.c !== this.dia ? D.come[R] : D.chega, F.abriu, 2.8); e0.gesto?.(POSE.mostra, 2); });
     if (F.niv.som && !s.escuro && !F.vazia && h > 6.5 && h < 22.5) s.radio = n.m.musica?.coluna?.({ id: 'vizinho', sala: s.id, x: s.O.x + (o.som?.[0] ?? 0), y: ALTO + 1, z: s.O.z + (o.som?.[1] ?? 0), genero: MUSICA[F.som], raio: 16, volume: F.niv.tv ? 0.14 : 0.26, corte: 2300, muro: 1 });
   }

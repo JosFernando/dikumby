@@ -23,7 +23,9 @@ export class Missions {
   wait(fn) { return new Promise((res, rej) => this.waits.push({ fn, res, rej, k: this.run })); }
   sleep(s) { const t = this.g.time + s; return this.wait(() => this.g.time > t); }
   // A frase anterior acaba de se ler antes de entrar a nova; J passa à frente
-  async say(who, text, s = 0) {
+  // Há falas a que ninguém fica à espera: se a missão falha a meio, não ficam por tratar
+  say(who, text, s = 0) { const p = this.dita(who, text, s); p.catch(() => { }); return p; }
+  async dita(who, text, s) {
     const g = this.g, H = g.hud, G = H.leg, k = this.vez = (this.vez || 0) + 1; if (G.aLer) { const t = g.time + 7; await this.wait(() => !G.aLer || k !== this.vez || g.time > t || g.input.pressed('KeyJ')); if (k !== this.vez) return; }
     const L = H.say(who, text, s), t0 = g.time + 0.3; await this.wait(() => G.L !== L || g.time > L.fim || (g.time > t0 && g.input.pressed('KeyJ') && !G.vira())); G.tira(L);
   }

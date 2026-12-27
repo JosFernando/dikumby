@@ -72,7 +72,7 @@ export class Corrida {
   }
   // O carro que já lhe emprestaram, se ainda andar
   vivo() { const v = this.emp; return v && !v.removed && !v.dead && v.health > 25 && !(v.driver && v.driver !== 'player') ? v : null; }
-  entra(v) { const g = this.g; if (!g.n.comeca('corrida', m => this.fim(m))) return; g.missions.endTaxi?.(); g.player.preso = true; g.player.grelha = true; /* até à partida, os carros dos outros não chocam com o meu */ g.fade(1); this.st = 'poe'; this.t = 0; this.v = v; this.fora = 0; }
+  entra(v) { const g = this.g; if (!g.n.comeca('corrida', m => this.fim(m))) return; g.missions.endTaxi?.(); g.player.preso = true; g.player.grelha = true; /* até à partida, os carros dos outros não chocam com o meu */ g.fade(1); this.st = 'poe'; this.t = 0; this.v = v; this.semCarro = 0; }
   poe() {
     const g = this.g, p = g.player, c = g.city; for (let d = 4; d < 40; d += 9) { const o = this.tras(d); g.traffic.desocupa(o.x, o.z, 8); } let v = this.v; const l = this.lugar(this.gr = this.vaga(v));
     const h = g.phys.cast(l.x, c.ground(l.x, l.z) + 3, l.z, 0, -1, 0, 6), y = (h ? c.ground(l.x, l.z) + 3 - h.timeOfImpact : c.ground(l.x, l.z)) + 0.06; if (v?.cable) p.dropCable(); if (!v) { const t = EMPRESTA[floor(Math.random() * EMPRESTA.length)], C = coresDe(t); v = this.v = this.emp = new Vehicle(g, t, C[floor(Math.random() * C.length)], new THREE.Vector3(l.x, y, l.z), l.yaw, { dirt: 0 }); v.keep = true; }
@@ -86,7 +86,7 @@ export class Corrida {
   partida() { const a = (this.g.comum.agora - this.e.t0) / 1000, L = this.pares().map(p => p.ev[1]).filter(s => s - a > 3.2 && s - a < 30); return L.length ? min(...L) : ceil(a + ESPERA); }
   corre(dt) {
     const g = this.g, n = g.n, v = this.v, H = g.hud, tel = g.input.touch.on; this.t += dt; if (this.st === 'poe') { g.player.preso = true; if (this.t > 0.55) this.poe(); return; }
-    if (v.removed || v.dead) return n.acaba('carro'); if (g.player.car !== v) { if ((this.fora += dt) > 0.8 && !this.avisou) { this.avisou = true; H.objective('Volta para o carro'); } if (this.fora > 12) return n.acaba('largou'); } else { if (this.avisou) { this.avisou = false; H.objective(''); } this.fora = 0; }
+    if (v.removed || v.dead) return n.acaba('carro'); if (g.player.car !== v) { if ((this.semCarro += dt) > 0.8 && !this.avisou) { this.avisou = true; H.objective('Volta para o carro'); } if (this.semCarro > 12) return n.acaba('largou'); } else { if (this.avisou) { this.avisou = false; H.objective(''); } this.semCarro = 0; }
     if (n.accao('tr:des', 'Desistir', { tecla: 'T', d: 30 })) return n.acaba('desistiu');
     if (this.st === 'conta') {
       const a = (g.comum.agora - this.e.t0) / 1000, m = min(this.S, ...this.pares().map(p => p.ev[1]).filter(s => s - a > 2.6)); if (m < this.S && this.S - a > 2.6) { this.S = m; this.M.manda(); } const f = this.S - a, k = ceil(f), c = v.ctl; if (f > 1.5 && (this.ta = (this.ta || 0) - dt) < 0) { this.ta = 0.4; this.acerta(v); } c.throttle = c.brake = c.steer = 0; c.hand = 1; if (k === this.nn) return; this.nn = k;
