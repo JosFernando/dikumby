@@ -101,7 +101,7 @@ export default class Frota {
 
   // ---------- Entrar e sair ----------
   entrou(v) {
-    if (v.meu) v.meu.q = 1 + Math.max(0, ...this.minhas.map(e => e.q || 0));
+    if (v.meu && typeof v.meu === 'object') v.meu.q = 1 + Math.max(0, ...this.minhas.map(e => e.q || 0)); /* nas motas e nos barcos comprados (js/veiculos/sitios.js) é só um sinal */
     const g = this.g, q = modeloDe(v?.kind); document.querySelector('#vname').classList.toggle('nao', !!(q && v.asp)); this.semCartao(); if (!v || v.remoto || !v.asp) return; if (q) this.cartao(v, q);
     if (g.player.passa === v) { if (!v.semChave) g.n.daqui(0.8, () => { if (g.player.car === v) g.audio.ligar?.(v); }); } else { v.porta(v.local(g.player.pos, t1).x < -0.3 ? 'pfd' : 'pfe', 0.34, 1, true); g.audio.ligar?.(v); }
     // Carro estacionado que não é nosso: às vezes o alarme dispara mesmo
@@ -156,7 +156,7 @@ export default class Frota {
     D('furo', 'Pneu furado', 'O carro puxa para um lado. Pára, sai e carrega em <b>E</b> junto da roda para trocar o pneu.', 'O carro puxa para um lado. Pára, sai e chega-te à roda para trocar o pneu.', () => meu()?.furos > 0);
     D('capotado', 'De rodas para o ar', '<b>X</b> endireita o carro. Se houver fogo, sai primeiro.', 'Toca em <b>Endireitar</b>, à direita. Se houver fogo, sai primeiro.', () => { const v = meu(); return v && v.up.y < 0.3 && v.speed < 3; });
     D('empurra', 'Carro avariado', 'Põe-te atrás do carro e carrega em <b>E</b> para empurrar. Quem ajuda leva uma gasosa.', 'Põe-te atrás do carro e toca no aviso para empurrar. Quem ajuda leva uma gasosa.', () => { const a = g.traffic.cenas?.avaria; return a && !a.pegou && !a.v.removed && a.v.pos.distanceTo(g.focus) < 24; });
-    D('meucarro', 'O teu carro', 'Fica onde o deixares. No mapa é a letra C.', 'Fica onde o deixares. No mapa é a letra C.');
+    D('meucarro', 'O teu carro', 'Fica onde o deixares. No mapa é um carro amarelo.', 'Fica onde o deixares. No mapa é um carro amarelo.');
     D('sirene', 'Sirene', '<b>H</b> liga e desliga a sirene. Quem vai à frente encosta.', 'A buzina está em <b>Mais</b>. Um toque curto liga e desliga a sirene.');
     D('comitiva', 'Comitiva', 'Quando ouvires a sirene, encosta à direita e deixa passar.', '', () => { for (const s of g.traffic.sirenes) { const p = s.pos || s.p; if (s !== g.player.car && Math.hypot(p.x - g.focus.x, p.z - g.focus.z) < 45) return true; } return false; });
     D('praca', 'Candongueiro nas tuas mãos', '<b>T</b> abre o serviço: apanha quem espera e leva-o ao destino.', 'O aviso abre o serviço: apanha quem espera e leva-o ao destino.');

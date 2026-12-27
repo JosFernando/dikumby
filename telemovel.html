@@ -49,7 +49,7 @@ html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#0e4256;tou
     passa();
   };
   /* Com o jogo rodado, o teclado do aparelho continua a abrir ao alto: a caixa de escrever acompanha-o e passa o texto para o jogo */
-  var larga = function () { if (!meu) return; var a = alvo; meu.remove(); meu = alvo = null; E.hidden = true; try { a.blur(); } catch (x) { /* já não existe */ } scrollTo(0, 0); mede(); };
+  var larga = function () { if (!meu) return; var a = alvo; meu.remove(); meu = alvo = null; E.hidden = true; try { a.blur(); } catch (x) { /* já não existe */ } scrollTo(0, 0); mede(); /* o iPhone às vezes só desce a página quando o teclado acaba de sair */ [350, 900].forEach(function (s) { setTimeout(function () { if (!meu) { scrollTo(0, 0); mede(); } }, s); }); };
   var escreve = function (a) {
     if (!pe || meu) return; alvo = a; var nome = a.getAttribute('aria-label') || (a.closest('label') && a.closest('label').firstChild.textContent) || a.placeholder || 'Escreve aqui';
     meu = d.createElement(a.tagName); if (a.tagName === 'INPUT') meu.type = a.type; if (a.maxLength > 0) meu.maxLength = a.maxLength; if (a.inputMode) meu.inputMode = a.inputMode; meu.autocomplete = 'off'; meu.placeholder = a.placeholder || ''; meu.value = a.value; F.firstChild.textContent = nome.trim(); F.insertBefore(meu, F.lastChild);
@@ -61,6 +61,8 @@ html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#0e4256;tou
   /* O jogo chama isto quando a sua página abre, e outra vez se recarregar */
   window.__deitado = { entra: function (w) { W = w; larga(); passa(); w.document.addEventListener('focusin', function (e) { var a = e.target; if (a && a.matches && a.matches('textarea,input[type=text],input[type=search],input[type=number]')) escreve(a); }); }, ao: function () { return pe; }, instala: null };
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__deitado.instala = e; if (W && W.__cheio) { W.__cheio.pedido = e; if (W.__cheio.mudou) W.__cheio.mudou(); } });
+  /* Com ouvintes na página de fora, o iPhone entrega sempre os toques ao jogo, mesmo com ele rodado; e nenhum gesto do navegador lhos tira a meio */
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'gesturestart'].forEach(function (n) { d.addEventListener(n, function (e) { if (n !== 'touchend' && e.cancelable && !E.contains(e.target)) e.preventDefault(); }, { passive: false }); });
   addEventListener('resize', mede); addEventListener('orientationchange', function () { setTimeout(mede, 250); }); mede();
   J.src = 'telemovel-jogo.html' + location.search + location.hash; J.addEventListener('load', function () { J.focus(); passa(); });
 })();

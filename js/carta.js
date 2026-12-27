@@ -2,6 +2,7 @@
 import { clamp } from './util.js';
 import { OX, OZ, LADO, NORTE, NOMES, BAIRROS, PLACES, zona } from './mapa.js';
 import { LETRA, COR, casas, ruas, rota, chapa, seta, escrito, simboloDe, familiaDe, FAMILIAS } from './mapa2d.js';
+import { corDe } from './rumo.js';
 const $ = s => document.querySelector(s), CN = Math.cos(NORTE), SN = Math.sin(NORTE), hyp = Math.hypot;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
 
@@ -20,10 +21,10 @@ export class Vista {
     c.drawImage(m, S - 1, 0, 1, 1, X - 1, OZ - F, F, F + 1); c.drawImage(m, S - 1, S - 1, 1, 1, X - 1, Z - 1, F, F); c.drawImage(m, 0, S - 1, 1, 1, OX - F, Z - 1, F + 1, F);
   }
   // Acerta a tela ao tamanho que tem na página e desenha o papel. Devolve o pincel, já em pontos da página
-  papel(e, city, d, caminho) {
+  papel(e, city, d, caminho, cor) {
     const w = this.w = e.clientWidth || 1, h = this.h = e.clientHeight || 1, k = this.k, c = e.getContext('2d'); if (e.width !== Math.round(w * d) || e.height !== Math.round(h * d)) { e.width = Math.round(w * d); e.height = Math.round(h * d); }
     c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = COR.mar; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.rotate(NORTE); c.scale(k, k); c.translate(-this.x, -this.z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; const J = this.janela(); this.fora(c, city.map, J); c.drawImage(city.map, OX, OZ, LADO, LADO);
-    if (k > 0.6) { casas(c, city, J); ruas(c, city, J); } else ruas(c, city, J, 3.4 / k, 2); rota(c, caminho, k, 6); c.restore(); return c;
+    if (k > 0.6) { casas(c, city, J); ruas(c, city, J); } else ruas(c, city, J, 3.4 / k, 2); rota(c, caminho, k, 7, cor); c.restore(); return c;
   }
 }
 // Textos sem sobreposição: o que chega primeiro fica com o lugar
@@ -50,27 +51,32 @@ export class Carta {
   monta() {
     const M = $('#map'), f = this.bar = el('nav'); f.id = 'mapbar'; f.setAttribute('aria-label', 'O que o mapa mostra'); for (const [id, nome, simb, cor] of FAMILIAS) { const b = el('button'), c = el('canvas'); b.type = 'button'; b.dataset.f = id; c.width = c.height = 52; chapa(c.getContext('2d'), 26, 26, { s: 2.1, simb, cor }); b.append(c, el('span', '', nome)); b.onclick = () => { const E = this.esconde; if (E[id]) delete E[id]; else E[id] = 1; this.g.audio.ui?.(0); this.g.guardaOpt(); this.marca(); this.pede(); }; f.append(b); }
     const z = el('div'); z.id = 'mapzoom'; for (const [t, d, fz] of [['+', 'Aproximar', () => this.v.zum(this.v.k * 1.5)], ['−', 'Afastar', () => this.v.zum(this.v.k / 1.5)], ['', 'Onde estou', () => this.centra()]]) { const b = el('button', t ? '' : 'eu', t); b.type = 'button'; b.setAttribute('aria-label', d); b.title = d; if (!t) { const c = el('canvas'); c.width = c.height = 44; seta(c.getContext('2d'), 22, 24, 0, 1.35); b.append(c); } b.onclick = () => { fz(); this.g.audio.ui?.(0); this.pede(); }; z.append(b); }
-    this.dest = el('p', 'destino'); this.dest.hidden = true; const x = el('button', '', 'Tirar'); x.type = 'button'; x.onclick = () => { this.g.userGoal(); this.nome = ''; this.g.gps(0); this.pede(); }; this.dest.append(el('b'), el('span'), x); M.querySelector('header h2').after(this.dest); M.append(f, z);
+    this.dest = el('p', 'destino'); this.dest.hidden = true; const bt = (t, k, f) => { const x = el('button', k, t); x.type = 'button'; x.onclick = f; return x; }; this.ja = bt('Ir já para lá', 'ja', () => { const g = this.g, p = g.n.m.caminho?.linha?.passo; if (!p?.onde) return; g.toggleMap(); g.n.m.caminho.vai(p); }); this.tira = bt('Tirar', '', () => { this.g.userGoal(); this.nome = ''; this.g.gps(0); this.pede(); }); this.dest.append(el('b'), el('span'), this.ja, this.tira); M.querySelector('header h2').after(this.dest); M.append(f, z);
   }
   marca() { for (const b of this.bar.children) b.setAttribute('aria-pressed', !this.esconde[b.dataset.f]); }
   centra() { const F = this.g.focus; this.v.x = F.x; this.v.z = F.z; }
+  // Ao abrir: quem joga ao meio; havendo destino, ficam os dois à vista
+  enquadra() {
+    const e = this.e, v = this.v, F = this.g.focus, G = this.g.goal, W = e.clientWidth, H = e.clientHeight, tel = this.g.tel; this.centra(); v.k = clamp(Math.min(W, H) / (tel ? 620 : 900), 0.5, 1.4); if (!G) return;
+    const dx = G[0] - F.x, dz = G[1] - F.z, a = Math.abs(dx * CN - dz * SN), b = Math.abs(dx * SN + dz * CN), k = Math.min((W - (tel ? 190 : 260)) / (a || 1), (H - (tel ? 196 : 260)) / (b || 1)); v.x = F.x + dx / 2; v.z = F.z + dz / 2; v.k = clamp(k, v.min, v.k); /* a barra de baixo é mais alta do que a de cima */ v.anda(0, tel ? -10 : -8);
+  }
   pede() { if (this.mp) return; this.mp = requestAnimationFrame(() => { this.mp = 0; if (!$('#map').hidden) this.desenha(); }); }
-  abre(on) { $('#map').hidden = !on; if (!on) return; const e = this.e; this.centra(); this.v.k = clamp(Math.min(e.clientWidth, e.clientHeight) / (this.g.tel ? 620 : 900), 0.5, 1.4); this.marca(); this.desenha(); }
+  abre(on) { $('#map').hidden = !on; if (!on) return; this.g.gps(0); this.enquadra(); this.marca(); this.desenha(); }
   // Um toque: numa chapa vai para esse sítio; ao pé do destino tira-o; noutro lado marca ali
   toca(px, py) {
-    const g = this.g, v = this.v; let m = this.g.tel ? 26 : 18, q = null; for (const a of this.alvos) { const d = hyp(a.px - px, a.py - (a.alvo ? 18 : 0) - py); if (d < m) { m = d; q = a; } } const [x, z] = q ? [q.x, q.z] : v.inv(px, py), G = g.goalUser;
-    if (G && hyp(G[0] - x, G[1] - z) < 16 / v.k + 14) { g.userGoal(); this.nome = ''; } else { g.userGoal(clamp(x, OX + 5, OX + LADO - 5), clamp(z, OZ + 5, OZ + LADO - 5)); this.nome = q?.nome || ''; } g.gps(0); g.audio.ui?.(0); this.pede();
+    const g = this.g, v = this.v; let m = this.g.tel ? 26 : 18, q = null; for (const a of this.alvos) { const d = hyp(a.px - px, a.py - (a.alvo ? 18 : 0) - py); if (d < m) { m = d; q = a; } } const [x, z] = q ? [q.x, q.z] : v.inv(px, py), G = g.goalUser, U = g.goalGuia;
+    /* tocar no que o guia já mostra é querer ir para lá: tira-se o que se tinha marcado */ if ((q && U && hyp(U[0] - x, U[1] - z) < 4) || (G && hyp(G[0] - x, G[1] - z) < 16 / v.k + 14)) { g.userGoal(); this.nome = ''; } else { g.userGoal(clamp(x, OX + 5, OX + LADO - 5), clamp(z, OZ + 5, OZ + LADO - 5)); this.nome = q?.nome || ''; } g.gps(0); g.audio.ui?.(0); this.pede();
   }
   // O que os botões e a barra de cima tapam: ali não vale a pena escrever nada
   tapado() { const b = this.e.getBoundingClientRect(); return [...$('#map').querySelectorAll('nav,#mapzoom,header' + (this.g.tel ? ' p,header button' : ''))].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, r.width / 2 + 3, r.height / 2 + 3]); }
   desenha() {
-    this.diz(this.g.focus); const g = this.g, v = this.v, H = this.H, c = v.papel(this.e, g.city, H.dpr, g.route), { w, h, k } = v, tel = !!g.tel, E = this.esconde, P = (x, z) => v.P(x, z), F = g.focus, cabe = lugares(w, h, this.tapado()), A = this.alvos = [], s0 = tel ? 1.15 : 1;
+    this.diz(this.g.focus); const g = this.g, v = this.v, H = this.H, G = g.goal, cor = !G || g.linha ? COR.rota : corDe(G === g.goalUser ? 'meu' : 'missao'), c = v.papel(this.e, g.city, H.dpr, g.route, cor), { w, h, k } = v, tel = !!g.tel, E = this.esconde, P = (x, z) => v.P(x, z), F = g.focus, cabe = lugares(w, h, this.tapado()), A = this.alvos = [], s0 = tel ? 1.15 : 1;
     // Primeiro reservam-se os lugares das chapas, para os nomes não lhes caírem em cima
     const poe = (x, z, o) => { const [px, py] = P(x, z); if (px < -20 || py < -20 || px > w + 20 || py > h + 30) return; A.push({ x, z, px, py, ...o }); }, L = [];
     if (!E.cidade || !E.carros) for (const id in SITIO) { const p = PLACES[id], of = id === 'oficina'; if (E[of ? 'carros' : 'cidade']) continue; poe(p.x, p.z, { simb: SITIO[id], cor: of ? '#f0652f' : '#6b5a49', nome: p.nome, s: of ? 1 : 0.86, r: k > 0.5 ? 1 : 3 }); }
     if (!E.transportes) { if (k > 0.8) for (const s of g.city.stops) poe(s[0], s[1], { simb: 'van', cor: '#2c6fb3', s: 0.7, r: 4, nome: 'Paragem' }); if (g.lancha) poe(g.lancha.pos.x, g.lancha.pos.z, { simb: 'barco', cor: '#2c6fb3', nome: 'Lancha', r: 3 }); }
     for (const [id, q] of g.marcas) { if (q.quando && !q.quando(g)) continue; const f = familiaDe(id, q), seu = q.letra === '•' || !(q.longe < 1e6) && f !== 'missoes'; if (E[f] && !seu) continue; if (q.so === 'perto' && k < 0.5) continue; poe(q.x, q.z, { simb: simboloDe(id, q), letra: q.letra, cor: q.cor, nome: q.nome, r: seu ? 0 : f === 'missoes' ? 1 : 2 }); }
-    if (g.nextAt && !g.missions.run) poe(...g.nextAt, { simb: 'sol', cor: '#19a7bd', nome: g.missions.list[g.missions.done]?.t, alvo: 1, s: 1.2, r: -1 }); if (g.goalM) poe(...g.goalM, { simb: 'alvo', cor: '#d9531e', nome: 'Objectivo', alvo: 1, s: 1.2, r: -3 }); if (g.goalUser) poe(...g.goalUser, { simb: 'bandeira', cor: COR.rota, nome: this.nome, alvo: 1, s: 1.2, r: -2 });
+    const U = !g.goalM && g.goalGuia; if (g.nextAt && !g.missions.run && !(U && hyp(U[0] - g.nextAt[0], U[1] - g.nextAt[1]) < 4)) poe(...g.nextAt, { simb: 'sol', cor: '#19a7bd', nome: g.missions.list[g.missions.done]?.t, r: 1 }); if (g.goalM) poe(...g.goalM, { simb: 'alvo', cor: corDe('missao'), nome: 'Objectivo', alvo: 1, s: 1.3, r: -3 }); if (U) poe(...U, { simb: 'alvo', cor: corDe('guia'), nome: g.n.m.caminho?.linha?.nome || 'Passo seguinte', alvo: 1, s: G === U ? 1.3 : 1, r: -1 }); if (g.goalUser) poe(...g.goalUser, { simb: 'bandeira', cor: COR.rota, nome: this.nome, alvo: 1, s: 1.2, r: -2 });
     A.sort((a, b) => a.r - b.r); const reserva = (de, ate) => { for (const a of A) if (a.r >= de && a.r < ate) { a.s = (a.s || 0.95) * s0; const y = a.py - (a.alvo ? 18 * a.s : 0); a.cabe = a.r < 1 ? (cabe(a.px, y, 11 * a.s, 11 * a.s), true) : cabe(a.px, y, 9 * a.s, 9 * a.s); } }, corte = k < 0.5 ? 2 : 9; reserva(-9, corte);
     nomesDosBairros(c, v, cabe, { forte: zona(F.x, F.z)?.id }); reserva(corte, 9);
     if (k > 0.95) this.nomesDasRuas(c, cabe);
@@ -90,6 +96,8 @@ export class Carta {
     const L = [25, 50, 100, 200, 400, 800].find(q => q * k > 56) || 800, a = L * k, X = x + 30; c.fillStyle = '#231811'; c.fillRect(X, y + 9, a, 3); c.fillRect(X, y + 4, 2, 8); c.fillRect(X + a - 2, y + 4, 2, 8); c.font = `700 13px ${LETRA}`; c.textAlign = 'left'; escrito(c, L + ' m', X, y - 4, '#231811', COR.claro, 3);
     c.font = '10px Arial'; const t = 'Baseado em dados © colaboradores do OpenStreetMap (ODbL), encolhidos para o jogo', l = c.measureText(t).width; c.fillStyle = 'rgba(255,252,245,.8)'; c.fillRect(0, h - 15, l + 12, 15); c.fillStyle = '#4d392c'; c.textBaseline = 'middle'; c.fillText(t, 6, h - 7);
   }
-  // Em cima, o destino escolhido e a que distância fica
-  diz(F) { const G = this.g.goalUser, d = this.dest; d.hidden = !G; $('#map').classList.toggle('vai', !!G); if (!G) return; d.children[0].textContent = this.nome || zona(G[0], G[1])?.[0] || 'Destino'; d.children[1].textContent = km(hyp(G[0] - F.x, G[1] - F.z)); }
+  // Em cima: o que se procura agora e a que distância fica. O passo do guia traz o botão que leva já para lá; a marca de quem joga, o que a tira
+  diz(F) {
+    const g = this.g, G = g.linha ? null : g.goal, d = this.dest, meu = G && G === g.goalUser, guia = G && G === g.goalGuia, L = g.n.m.caminho?.linha; d.hidden = !G; $('#map').classList.toggle('vai', !!G); if (!G) return; d.style.setProperty('--c', corDe(meu ? 'meu' : 'missao')); this.tira.hidden = !meu; this.ja.hidden = !guia || !L?.passo?.onde || g.police.level > 0 || hyp(G[0] - F.x, G[1] - F.z) < 40;
+    d.children[0].textContent = meu ? this.nome || zona(G[0], G[1])?.[0] || 'Destino' : guia ? L?.t || 'Passo seguinte' : g.avisos?.obQ || 'Objectivo'; d.children[1].textContent = km(hyp(G[0] - F.x, G[1] - F.z)); }
 }

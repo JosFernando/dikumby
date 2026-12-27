@@ -13,19 +13,19 @@ export const horas = h => `${Math.floor(h)}h${h % 1 ? String(round(h % 1 * 60)).
 const bairro = q => zona(q.x, q.z)?.[0] || 'Luanda', dist = (g, q) => hypot(q.x - g.focus.x, q.z - g.focus.z), perto = (g, L) => L.reduce((a, b) => (!a || dist(g, b) < dist(g, a) ? b : a), null);
 
 // ---------- Missões ----------
-// Quem chama, o que se faz e quanto rende cada capítulo (js/missions.js)
+// Quem chama, o que se faz, quanto rende e aonde se vai em cada capítulo (js/missions.js)
 const CAP = [
-  ['Tio Beto', 'Entra no Múcua laranja e leva-o à oficina do tio.', 2500], ['Tio Beto', 'Vai de carro ao porto, antes do fecho, e traz uma peça sem a partir.', 4000], ['Tio Beto', 'Reboca o candongueiro da Dona Zefa com o cabo da carrinha.', 5500],
-  ['Nádia Relâmpago', 'Corrida até ao farol contra três carros. Leva um carro teu.', 9000], ['Tio Beto', 'Tira o jipe preto do porto, despista a polícia e leva os papéis à Fortaleza.', 12000], ['Tio Beto', 'O Dom Falcato vai fugir. Bate-lhe no carro até ele parar.', 40000],
+  ['Tio Beto', 'Entra no Múcua laranja e leva-o à oficina do tio.', 2500, 'Vai até à luz cor de laranja e começa a primeira missão'], ['Tio Beto', 'Vai de carro ao porto, antes do fecho, e traz uma peça sem a partir.', 4000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'Reboca o candongueiro da Dona Zefa com o cabo da carrinha.', 5500, 'Vai ter com o Tio Beto à oficina'],
+  ['Nádia Relâmpago', 'Corrida até ao farol contra três carros. Leva um carro teu.', 9000, 'Vai de carro ter com a Nádia à Marginal'], ['Tio Beto', 'Tira o jipe preto do porto, despista a polícia e leva os papéis à Fortaleza.', 12000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'O Dom Falcato vai fugir. Bate-lhe no carro até ele parar.', 40000, 'Vai ter com o Tio Beto à Fortaleza'],
 ];
 const FAZ = {
   saida: 'O Falcato sai do tribunal. Não vai correr como pensas.', paredes: 'Recebe o dinheiro da renda, arranja casa e passa lá a primeira noite.', luzfoi: 'Falta a luz no posto do Rangel. Põe o gerador a trabalhar.', batida: 'Dança no Clube Maresia e faz três perguntas a quem trata das contas.',
   caderno: 'Descobre quanto deve cada freguês da Mana Zita. Nem todos dizem a verdade.', trabalho: 'Fotografa cinco sítios de Luanda e ouve o que diz o guia.',
 };
 export function missoes(g) {
-  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz] = CAP[i] || ['Tio Beto', '', 0]; P.push({ t: `Capítulo ${i + 1}: ${c.t}`, nome: c.t, d, quem, ok: M.done > i, o: `Vai ter com ${quem === 'Tio Beto' ? 'o Tio Beto' : 'a ' + quem}: letra M no mapa`, onde: { x: c.at[0], z: c.at[1] }, kz }); });
+  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: `Capítulo ${i + 1}: ${c.t}`, nome: c.t, d, quem, ok: M.done > i, o, onde: { x: c.at[0], z: c.at[1] }, kz }); });
   const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; let k = M.list.length; for (const L of LINHAS) for (const q of L.missoes) {
-    if (L.principal) { const s = disp.has(q.id) && H.onde(q); P.push({ t: `Capítulo ${++k}: ${q.t}`, nome: q.t, d: FAZ[q.id] || '', quem: q.quem, ok: !!feitas[q.id], o: `Fala com ${/^(Tio|Kota|Mestre)/.test(q.quem) ? 'o' : 'a'} ${q.quem}: letra ${L.letra} no mapa`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 }); continue; }
+    if (L.principal) { const s = disp.has(q.id) && H.onde(q); P.push({ t: `Capítulo ${++k}: ${q.t}`, nome: q.t, d: FAZ[q.id] || '', quem: q.quem, ok: !!feitas[q.id], o: `Vai falar com ${/^(Tio|Kota|Mestre)/.test(q.quem) ? 'o' : 'a'} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 }); continue; }
     if (!disp.has(q.id)) continue; if (!mais.length) mais.push({ titulo: 'Quem também te chama' }); const s = H.onde(q); mais.push({ t: q.t, d: `${q.quem} · ${bairro(s)}. ${FAZ[q.id] || ''}`, onde: { x: s.x, z: s.z }, feito: !!feitas[q.id] });
   }
   for (const [id, q] of g.marcas) if (id.startsWith('favor:') && (!q.quando || q.quando(g))) { mais.push({ titulo: 'Gente a pedir ajuda' }, { t: 'Dar uma mão', d: 'Quem acena precisa de ajuda. No mapa é um ponto de interrogação.', onde: { x: q.x, z: q.z } }); break; }
@@ -38,8 +38,8 @@ export function casa(g) {
   const L = LISTA[alvo || barata]; return {
     estado: tem ? `${LISTA[eu].nome} · ${(t => t[0].toLowerCase() + t.slice(1))(C.estado(eu))}` : 'Ainda não tens casa', passos: [
       { t: `Juntar ${fmtKz(entrada(barata))}`, d: 'É o que custa entrar na casa mais barata: duas semanas de renda e a comissão.', ok: tem || kz >= entrada(barata), v: `Tens ${fmtKz(kz)}`, o: `Junta ${fmtKz(entrada(barata))} para arrendar casa`, vai: 'trabalho' },
-      { t: 'Falar com o micheiro', d: 'Está à porta da casa vazia, letra V no mapa. Mostra-te a casa por dentro.', ok: tem || Object.keys(S(g).mich || {}).length > 0, onde: pt(alvo || barata), o: `Fala com o micheiro: ${L.curto}, letra V` },
-      { t: 'Arrendar ou comprar', d: 'Pergunta «Quanto custa?» e pede desconto antes de fechar negócio.', ok: tem, onde: pt(alvo || barata), o: `Arrenda ou compra: ${L.curto}, letra V` },
+      { t: 'Falar com o micheiro', d: 'Está à porta da casa vazia: no mapa é uma chave verde. Mostra-te a casa por dentro.', ok: tem || Object.keys(S(g).mich || {}).length > 0, onde: pt(alvo || barata), o: `Fala com o micheiro: ${L.curto}` },
+      { t: 'Arrendar ou comprar', d: 'Pergunta «Quanto custa?» e pede desconto antes de fechar negócio.', ok: tem, onde: pt(alvo || barata), o: `Arrenda ou compra: ${L.curto}` },
       { t: 'Comprar os móveis', d: 'Lá dentro, em Obras: cama, fogão, sofá, televisão e pintura.', ok: !!c && Object.values(c.niv || {}).filter(v => v > 0).length >= 3, onde: eu && pt(eu), o: 'Compra móveis para a tua casa' },
       { t: 'Ter casa própria', d: 'Quem compra deixa de pagar renda. A casa nunca se perde por ficares uns dias sem jogar.', ok: minhas.some(id => C.c[id].t === 'compra'), onde: eu && pt(eu), o: 'Junta kumbu e compra a tua casa' },
     ], mais: [{ titulo: 'As casas de Luanda' }, ...ids.map(id => ({ t: LISTA[id].nome, d: C.tem(id) ? C.estado(id) : `${fmtKz(cem(LISTA[id].renda))} por semana, ou ${fmtKz(LISTA[id].preco)} para comprar`, onde: pt(id), feito: C.tem(id) }))],
@@ -54,7 +54,7 @@ const cena = tipo => g => { const T = TIPOS[tipo], G = g.n.m.gente, L = (G?.cena
 export const OFICIOS = [
   { t: 'Recados aos vizinhos', paga: '500 a 800 Kz', d: 'Bate a uma porta e pergunta se precisam de ajuda.', k: ['recados'], onde: porta, o: 'Bate a uma porta e pergunta se precisam de ajuda' },
   { t: 'Candongueiro', paga: '450 a 1 500 Kz por viagem', d: 'Ao volante de um táxi azul e branco, aceita o serviço e leva gente.', k: ['taxi'], onde: g => perto(g, g.city.stops.map(s => ({ x: s[0], z: s[1] }))), o: 'Entra num táxi azul e branco e aceita o serviço' },
-  { t: 'Piloto de mota', paga: '400 a 1 200 Kz por corrida', d: 'Fala com quem manda na praça de motas, letra K. Leva-se gente e encomendas.', k: ['kupapata', 'carretos'], onde: g => marca(g, 'tr:praca'), o: 'Fala com quem manda na praça de motas, letra K' },
+  { t: 'Piloto de mota', paga: '400 a 1 200 Kz por corrida', d: 'Fala com quem manda na praça de motas. Leva-se gente e encomendas.', k: ['kupapata', 'carretos'], onde: g => marca(g, 'tr:praca'), o: 'Fala com quem manda na praça de motas' },
   { t: 'Dar boleias', paga: '200 a 700 Kz', d: 'Quem estende o braço à beira da estrada quer boleia. Pára ao lado.', k: ['boleias'] },
   { t: 'Lavar carros', paga: '600 a 1 000 Kz', d: 'Fala com quem está a lavar carros na rua e pega na esponja.', k: ['lavou'], onde: cena('lavagem'), o: 'Fala com quem lava carros na rua' },
   { t: 'Encher o candongueiro', paga: '200 a 400 Kz', d: 'Nas paragens, de manhã cedo e ao fim da tarde. Chama pela rota certa.', k: ['lotou'], onde: cena('paragem') },
@@ -90,7 +90,7 @@ export function amor(g) {
 export function pais(g) {
   const M = g.n.m.familia, Q = M?.pais, s = Q?.s, q = Q?.onde; if (!q) return { estado: '', passos: [], mais: [] }; const D = Q.dia - s.d, a = M.a, sg = a && M.pedido.q;
   return { estado: !s.v ? `Moram ${com('em', Q.zona)}. Estão à tua espera` : `Última visita: ${D <= 0 ? 'hoje' : D === 1 ? 'ontem' : `há ${D} dias`}`, passos: [
-    { t: 'Visitar os teus pais', d: `Moram ${com('em', Q.zona)}, letra P no mapa. Bate à porta: abrem a qualquer hora.`, ok: s.v > 0, onde: q, o: 'Visita os teus pais: letra P no mapa' }, { t: 'Comer à mesa com eles', d: 'Às horas da refeição: 6h às 8h30, 11h30 às 14h30 e 18h30 às 21h30.', ok: !!(s.c & 1), onde: q, o: 'Come com os teus pais, à hora da refeição' },
+    { t: 'Visitar os teus pais', d: `Moram ${com('em', Q.zona)}: no mapa é a casa azul. Bate à porta: abrem a qualquer hora.`, ok: s.v > 0, onde: q, o: 'Visita os teus pais' }, { t: 'Comer à mesa com eles', d: 'Às horas da refeição: 6h às 8h30, 11h30 às 14h30 e 18h30 às 21h30.', ok: !!(s.c & 1), onde: q, o: 'Come com os teus pais, à hora da refeição' },
     { t: 'Levar uma prenda', d: 'Pão, fruta ou peixe da cantina. Dá-se na conversa.', ok: !!(s.c & 2), onde: q, o: 'Compra pão ou fruta e leva aos teus pais' }, { t: 'Conhecer a família de quem namoras', d: 'Quando houver namoro sério, bate-se à porta da outra família.', ok: !!M.s.visto || a?.fase >= 4, onde: sg ? { x: sg.x, z: sg.z } : null, vai: sg ? null : 'amor', o: 'Conhece a família de quem namoras' },
     { t: 'Visitá-los em sete dias diferentes', d: 'Dão conselhos, contam histórias e ajudam quando falta kumbu.', ok: s.v >= 7, v: `${min(s.v, 7)} de 7`, onde: q, o: 'Passa em casa dos teus pais' },
   ], mais: [{ titulo: 'O que se faz lá' }, { t: 'Pedir conselho', d: 'Casa, trabalho, amor: a mãe sabe, e marca-te o caminho.' }, { t: 'Pedir uma ajuda', d: 'Quando tens menos de 1 500 Kz, dão-te 600 Kz. Uma vez por dia.' }, { t: 'Ouvir uma de antigamente', d: 'O baile, o machimbombo, a noite da independência.' }] };

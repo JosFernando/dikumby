@@ -19,7 +19,7 @@ const LARANJA = '#f0652f', BRANCO = '#f7f1e3', PRETO = '#17130f';
 const seta = (g, x, m, cor) => { const h = 0.36, r = 0.34, t = 0.3, f = L => { const Q = L.map(([a, b]) => [(x + a) * m, b, 0.05]); if (m < 0) Q.reverse(); g.quad(...Q, [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], cor); }; f([[r, 0], [r + t, 0], [t, h], [0, h]]); f([[0, -h], [t, -h], [r + t, 0], [r, 0]]); };
 
 export class Corrida {
-  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.pago = o?.p | 0; this.cedo = true; this.it = this.prepara(); this.st = ''; this.S = 0; this.k = 0; this.luzN = -1; }
+  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.pago = o?.p | 0; this.cedo = true; this.it = this.prepara(); this.st = ''; this.S = 0; this.k = 0; this.gr = 0; this.luzN = -1; }
 
   // ---------- O percurso ----------
   // No sítio marcado; se à volta não houver ruas para uma volta normal, mais pequena ou maior; se nem isso, no sítio público mais perto
@@ -72,12 +72,16 @@ export class Corrida {
   }
   // O carro que já lhe emprestaram, se ainda andar
   vivo() { const v = this.emp; return v && !v.removed && !v.dead && v.health > 25 && !(v.driver && v.driver !== 'player') ? v : null; }
-  entra(v) { const g = this.g; if (!g.n.comeca('corrida', m => this.fim(m))) return; g.missions.endTaxi?.(); g.player.preso = true; g.fade(1); this.st = 'poe'; this.t = 0; this.v = v; this.fora = 0; }
+  entra(v) { const g = this.g; if (!g.n.comeca('corrida', m => this.fim(m))) return; g.missions.endTaxi?.(); g.player.preso = true; g.player.grelha = true; /* até à partida, os carros dos outros não chocam com o meu */ g.fade(1); this.st = 'poe'; this.t = 0; this.v = v; this.fora = 0; }
   poe() {
-    const g = this.g, p = g.player, c = g.city; for (let d = 4; d < 40; d += 9) { const o = this.tras(d); g.traffic.desocupa(o.x, o.z, 8); } let k = 0, l; do l = this.lugar(k); while (++k < 24 && [...g.vehicles].some(v => v !== this.v && !v.removed && hypot(v.pos.x - l.x, v.pos.z - l.z) < 3.1));
-    const h = g.phys.cast(l.x, c.ground(l.x, l.z) + 3, l.z, 0, -1, 0, 6), y = (h ? c.ground(l.x, l.z) + 3 - h.timeOfImpact : c.ground(l.x, l.z)) + 0.06; let v = this.v; if (v?.cable) p.dropCable(); if (!v) { const t = EMPRESTA[floor(Math.random() * EMPRESTA.length)], C = coresDe(t); v = this.v = this.emp = new Vehicle(g, t, C[floor(Math.random() * C.length)], new THREE.Vector3(l.x, y, l.z), l.yaw, { dirt: 0 }); v.keep = true; }
+    const g = this.g, p = g.player, c = g.city; for (let d = 4; d < 40; d += 9) { const o = this.tras(d); g.traffic.desocupa(o.x, o.z, 8); } let v = this.v; const l = this.lugar(this.gr = this.vaga(v));
+    const h = g.phys.cast(l.x, c.ground(l.x, l.z) + 3, l.z, 0, -1, 0, 6), y = (h ? c.ground(l.x, l.z) + 3 - h.timeOfImpact : c.ground(l.x, l.z)) + 0.06; if (v?.cable) p.dropCable(); if (!v) { const t = EMPRESTA[floor(Math.random() * EMPRESTA.length)], C = coresDe(t); v = this.v = this.emp = new Vehicle(g, t, C[floor(Math.random() * C.length)], new THREE.Vector3(l.x, y, l.z), l.yaw, { dirt: 0 }); v.keep = true; }
     if (v === this.emp) v.repair?.(); v.teleport(l.x, y, l.z, l.yaw); if (p.car !== v) { p.place(l.x + 1.2, y + 0.3, l.z, 0); p.enter(v, true); } p.preso = false; p.cam.yaw = l.yaw; p.cam.pitch = 0.18; g.fade(0); this.st = 'conta'; this.k = 0; this.nn = -1; this.S = this.partida(); this.M.manda(); this.mostra();
   }
+  // O primeiro lugar da grelha que ninguém tomou: nem quem lá está, nem quem diz que lá vai ficar
+  vaga(eu) { const T = new Set([...this.g.rede.amigos.values()].filter(a => a.ev?.[0] === this.M.cod && a.ev[1] > 0 && !a.ev[2]).map(a => a.ev[4])); for (let k = 0; k < 24; k++) { const l = this.lugar(k); if (!T.has(k + 1) && ![...this.g.vehicles].some(v => v !== eu && !v.removed && hypot(v.pos.x - l.x, v.pos.z - l.z) < 3.1)) return k; } return 23; }
+  // Dois escolheram o mesmo ao mesmo tempo: muda-se quem tiver o número maior
+  acerta(v) { const R = this.g.rede; if (![...R.amigos.values()].some(a => a.ev?.[0] === this.M.cod && a.ev[1] > 0 && !a.ev[2] && a.ev[4] === this.gr + 1 && String(a.id) < String(R.eu))) return; const l = this.lugar(this.gr = this.vaga(v)), c = this.g.city; v.teleport(l.x, c.ground(l.x, l.z) + 0.12, l.z, l.yaw); this.M.manda(); }
   // Dali a onze segundos, ou à hora de quem já lá está à espera
   partida() { const a = (this.g.comum.agora - this.e.t0) / 1000, L = this.pares().map(p => p.ev[1]).filter(s => s - a > 3.2 && s - a < 30); return L.length ? min(...L) : ceil(a + ESPERA); }
   corre(dt) {
@@ -85,9 +89,9 @@ export class Corrida {
     if (v.removed || v.dead) return n.acaba('carro'); if (g.player.car !== v) { if ((this.fora += dt) > 0.8 && !this.avisou) { this.avisou = true; H.objective('Volta para o carro'); } if (this.fora > 12) return n.acaba('largou'); } else { if (this.avisou) { this.avisou = false; H.objective(''); } this.fora = 0; }
     if (n.accao('tr:des', 'Desistir', { tecla: 'T', d: 30 })) return n.acaba('desistiu');
     if (this.st === 'conta') {
-      const a = (g.comum.agora - this.e.t0) / 1000, m = min(this.S, ...this.pares().map(p => p.ev[1]).filter(s => s - a > 2.6)); if (m < this.S && this.S - a > 2.6) { this.S = m; this.M.manda(); } const f = this.S - a, k = ceil(f), c = v.ctl; c.throttle = c.brake = c.steer = 0; c.hand = 1; if (k === this.nn) return; this.nn = k;
-      if (k > 0) { const o = this.pares(this.S).length; H.race(1, 1, 0, clamp(1 - f / ESPERA, 0, 1), `Partida daqui a ${k} s${o ? ` · ${o + 1} na grelha` : ''}`); if (k < 4) { this.luz(4 - k); H.big(String(k)); g.audio.tone?.(440, 440, 0.16, 0.2, 'square'); } return; }
-      H.big('Vai!'); this.luz(4); this.verde = g.time + 4; g.audio.tone?.(880, 880, 0.42, 0.22, 'square'); this.st = 'corre'; this.t0 = g.time; this.hT = 0; if (!this.M.jaCorreu) { this.M.jaCorreu = true; H.objective('Segue as luzes cor de laranja'); n.daqui(12, () => { if (this.st === 'corre' && !this.avisou) H.objective(''); }); } return;
+      const a = (g.comum.agora - this.e.t0) / 1000, m = min(this.S, ...this.pares().map(p => p.ev[1]).filter(s => s - a > 2.6)); if (m < this.S && this.S - a > 2.6) { this.S = m; this.M.manda(); } const f = this.S - a, k = ceil(f), c = v.ctl; if (f > 1.5 && (this.ta = (this.ta || 0) - dt) < 0) { this.ta = 0.4; this.acerta(v); } c.throttle = c.brake = c.steer = 0; c.hand = 1; if (k === this.nn) return; this.nn = k;
+      if (k > 0) { const o = this.pares(this.S).length; H.race(1, 1, 0, clamp(1 - f / ESPERA, 0, 1), `Partida daqui a ${k} s${o ? ` · ${o + 1} na grelha` : ''}`); if (k < 4) { this.luz(4 - k); H.big(String(k), 'alto'); g.audio.tone?.(440, 440, 0.16, 0.2, 'square'); } return; }
+      H.big('Vai!', 'alto'); g.player.grelha = false; this.luz(4); this.verde = g.time + 4; g.audio.tone?.(880, 880, 0.42, 0.22, 'square'); this.st = 'corre'; this.t0 = g.time; this.hT = 0; if (!this.M.jaCorreu) { this.M.jaCorreu = true; H.objective('Segue as luzes cor de laranja'); n.daqui(12, () => { if (this.st === 'corre' && !this.avisou) H.objective(''); }); } return;
     }
     const A = this.C[this.k % this.C.length], P = v.pos; const q = this.q, meta = !((this.k + 1) % this.C.length); if (hypot(P.x - A.x, P.z - A.z) < (meta ? A.r + 6 : A.r) && (!meta || (P.x - q.x) * q.s + (P.z - q.z) * q.c > -0.6)) { this.passou(A); if (this.st !== 'corre') return; }
     if ((this.hT -= dt) > 0) return; this.hT = 0.1; const T = g.time - this.t0, i = this.lim.findIndex(l => T <= l), B = this.C[this.k % this.C.length], eu = this.k * 1e4 - hypot(B.x - P.x, B.z - P.z), O = this.pares(this.S).filter(a => a.ev[2] < 1e4), pos = 1 + O.filter(a => { const D = this.C[a.ev[2] % this.C.length]; return a.ev[2] > this.k || (a.ev[2] === this.k && a.ev[2] * 1e4 - hypot(D.x - a.pos.x, D.z - a.pos.z) > eu); }).length;
@@ -100,7 +104,7 @@ export class Corrida {
   }
   confete() { const g = this.g, P = g.player.car?.rp || g.player.pos, C = [[1, 0.45, 0.1], [1, 0.85, 0.3], [0.2, 0.8, 0.75], [0.95, 0.95, 0.9]]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5, c = C[i % 4]; g.fx.spark.add({ x: P.x, y: P.y + 2.2, z: P.z, vx: sin(a) * s, vy: 4 + Math.random() * 5, vz: cos(a) * s, l: 1.4 + Math.random(), s0: 0.24, s1: 0.1, r: c[0], g: c[1], b: c[2], a: 0.95, grav: 5, drag: 1.1 }); } }
   fim(m) {
-    const g = this.g, H = g.hud, p = g.player; if (this.st === 'poe') g.fade(0); p.preso = false; this.st = ''; g.linha = null; g.setRoute(); H.race(); H.objective(''); for (const b of this.pilar || []) b.visible = false; g.n.tira('corrida:marco'); if (this.luzN !== 4) this.luz(0); this.avisou = false; if (this.acabou) { this.acabou = false; return; } this.S = this.k = 0; this.M.manda();
+    const g = this.g, H = g.hud, p = g.player; if (this.st === 'poe') g.fade(0); p.preso = p.grelha = false; this.st = ''; g.linha = null; g.setRoute(); H.race(); H.objective(''); for (const b of this.pilar || []) b.visible = false; g.n.tira('corrida:marco'); if (this.luzN !== 4) this.luz(0); this.avisou = false; if (this.acabou) { this.acabou = false; return; } this.S = this.k = 0; this.M.manda();
     if (m === 'carro') H.toast('O carro não aguentou. Na grelha há outro', 'mau'); else if (m === 'tempo') H.toast('Acabou o tempo a meio da tua volta', 'alerta'); else if (m === 'desistiu' || m === 'largou') H.toast('Saíste da corrida. Podes voltar a entrar');
   }
   // Os dois marcos que vêm a seguir, e no mapa a linha da pista
@@ -110,9 +114,9 @@ export class Corrida {
   }
 
   // ---------- O que se lê ----------
-  get estado() { return [this.st || this.k ? this.S : 0, this.st === 'corre' || this.k ? this.k : 0, this.s]; }
+  get estado() { return [this.st || this.k ? this.S : 0, this.st === 'corre' || this.k ? this.k : 0, this.s, this.st === 'conta' ? this.gr + 1 : 0]; }
   get resta() { return this.e.t1; }
-  sub(d) { if (this.mau) return 'Hoje não há rua para isto'; if (!this.q) return 'A marcar as ruas'; if (this.st) return this.s ? `O teu melhor: ${this.nota(this.s)}` : 'Estás em prova'; const L = this.pares(), a = (this.g.comum.agora - this.e.t0) / 1000, f = L.length ? min(...L.map(p => p.ev[1])) - a : 0; if (f > 0 && f < 40) return `${L.length} na grelha · parte daqui a ${ceil(f)} s`; if (d > 40) return this.M.fica(d); return !this.aberta && this.g.comum.agora >= this.e.t0 ? 'Já não há mais partidas' : this.s ? `O teu melhor: ${this.nota(this.s)}` : 'Entra na grelha, ao pé do arco'; }
+  sub(d) { if (this.mau) return 'Hoje não há rua para isto'; if (!this.q) return 'A marcar as ruas'; if (this.st) return this.s ? `O teu melhor: ${this.nota(this.s)}` : 'Estás em prova'; const L = this.pares(), a = (this.g.comum.agora - this.e.t0) / 1000, f = L.length ? min(...L.map(p => p.ev[1])) - a : 0; if (f > 0 && f < 40) return `${L.length} na grelha · parte daqui a ${ceil(f)} s`; if (d > 40) return this.M.fica(d); return !this.aberta && this.g.comum.agora >= this.e.t0 ? 'Já não há mais partidas' : this.s ? `${this.M.lugarDe(this.s)}${this.nota(this.s)}` : 'Entra na grelha, ao pé do arco'; }
   get txt() { const e = this.e, k = this.tam ? `, ${(this.tam / 1000).toFixed(1).replace('.', ',')} km` : ''; return `${e.q === 1 ? 'Uma volta' : `${e.q} voltas`} às ruas à roda${k}. Vai até ao arco aos quadrados; sem carro, emprestam-te um. ${this.lim ? `Para o ouro, menos de ${tempo(this.lim[0])}. ` : ''}Paga até ${fmtKz(e.kz)}, e o melhor tempo leva mais ${fmtKz(this.premio)}.`; }
   nota(s) { return tempo(900 - s / 10); }
   get premio() { return max(500, round(this.e.kz / 100) * 50); }

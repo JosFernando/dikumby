@@ -6,7 +6,7 @@ export const NOITE = { f: ['A esta hora? Entra. Fala baixo.', 'Aconteceu alguma 
 export const ENTRA = { f: ['Limpa os pés, que lavei o chão!', 'Vá, entra. Deixa-me ver essa cara.'], m: ['Entra, entra. A cadeira do canto é tua.', 'Entra e diz bem da comida.'] };
 export const CHEGADA = ['Senta-te aqui e conta-me tudo.', 'Tens onde dormir? Tens trabalho? Tens alguém?'];
 export const FOME = ['Isso resolve-se já.', 'Às horas da refeição, senta-te à mesa connosco. Há sempre um prato.'];
-export const CASA = ['No mapa, a letra V é casa vazia.', 'À porta está um micheiro. Pede desconto, que eles incham o preço!', 'Para arrendar pagas três semanas à cabeça. No Rangel é mais barato.'];
+export const CASA = ['No mapa, a chave verde é casa vazia.', 'À porta está um micheiro. Pede desconto, que eles incham o preço!', 'Para arrendar pagas três semanas à cabeça. No Rangel é mais barato.'];
 export const TRABALHO = ['Bate às portas e pergunta se precisam de ajuda.', 'Num táxi azul e branco, fazes de candongueiro.', 'Trabalho não mata. Preguiça também não, mas deixa-te sem jantar.'];
 export const MISSAO = ['É coisa de «{t}».', 'Vai ter com {quem}. Não chama por nada.', 'E não venhas para casa com nódoas de óleo!'];
 // O amor, conforme o ponto em que vai: ninguém ainda; a sair; namoro; noivado ou casa a dois

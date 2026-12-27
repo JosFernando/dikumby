@@ -16,7 +16,7 @@ const { hypot, floor, max, min, sin, cos, abs, atan2 } = Math, PASSO = 5.5, FICA
 const PORTAS = ['cfe', 'cfd']; let GM = null;
 
 export class Carrinha {
-  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.cedo = this.movel = true; this.meus = new Set(); this.foi = new Set(); this.L = []; this.k = -1; this.u = 0; this.o = {}; this.tm = 0; this.q = null; this.it = this.prepara(); }
+  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.cedo = this.movel = true; this.foi = new Set(); this.L = []; this.k = -1; this.u = 0; this.o = {}; this.tm = 0; this.q = null; this.it = this.prepara(); }
   *prepara() {
     const g = this.g, e = this.e, s = this.h % 100 / 15, C = [[e.x, e.z, 1700], [e.x, e.z, 1000], [e.x, e.z, 2500], ...SITIOS.map(k => PLACES[k]).sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z)).slice(0, 3).map(p => [p.x, p.z, 1700])]; let L = null;
     for (const [x, z, t] of C) if ((L = yield* volta(g, x, z, t, s))) break; if (!L) { this.mau = true; return; } this.P = yield* faixa(g, L); this.onde(); this.M.marcaJ();
@@ -53,11 +53,11 @@ export class Carrinha {
   // O maço k: a que horas cai e onde. Sai pela porta de trás, para um lado ou para o outro
   maco(k) { const t = (k + 0.6 + 0.5 * acaso(this.h, k * 2)) * PASSO, o = naFaixa(this.P, t, {}), l = (acaso(this.h, k * 2 + 1) - 0.5) * 2.6, x = o.x - o.dx * (ATRAS + 0.5) - o.dz * l, z = o.z - o.dz * (ATRAS + 0.5) + o.dx * l; return { k, t: this.e.t0 + t * 1000, x, z, y: this.g.city.ground(x, z), dx: o.dx * o.v * 0.3, dz: o.dz * o.v * 0.3, a: acaso(this.h, k + 500) * 6.28, no: false }; }
   caidos(T) {
-    const g = this.g, J = g.player, F = g.focus, w = floor((T - this.e.t0) / 1000 / PASSO); if (this.k < 0) this.k = max(0, w - floor(FICA / PASSO) - 1); while (this.k <= w) { const p = this.maco(this.k++); if (p.t < this.e.t1 - 4000) this.L.push(p); }
-    for (const a of g.rede.amigos.values()) if (a.ev?.[0] === this.M.cod && a.ev[2]) for (let i = 0; i < 30; i++) if (a.ev[2] >> i & 1) this.foi.add(a.ev[1] + i); const c = J.car, P = c ? c.pos : J.pos, R = c ? 3.1 : 1.8, pode = !g.n.dentro && J.st !== 'rag' && !g.dying && !g.cut; let mexe = false, sujo = this.sujo; this.sujo = false;
+    const g = this.g, J = g.player, F = g.focus, w = floor((T - this.e.t0) / 1000 / PASSO); if (this.k < 0) this.k = max(0, w - floor(FICA / PASSO) - 1); while (this.k <= w) { const p = this.maco(this.k++); if (p.t < this.e.t1 - 4000) this.L.push(p); } let novo = false;
+    for (const a of g.rede.amigos.values()) if (a.ev?.[0] === this.M.cod && a.ev[2]) for (let i = 0; i < 30; i++) if (a.ev[2] >> i & 1 && !this.foi.has(a.ev[1] + i)) { this.foi.add(a.ev[1] + i); novo = true; } if (novo) this.M.manda(); const c = J.car, P = c ? c.pos : J.pos, R = c ? 3.1 : 1.8, pode = !g.n.dentro && J.st !== 'rag' && !g.dying && !g.cut; let mexe = false, sujo = this.sujo; this.sujo = false;
     for (let i = this.L.length - 1; i >= 0; i--) {
       const p = this.L[i], u = (T - p.t) / 1000; if (u > FICA || this.foi.has(p.k)) { this.L.splice(i, 1); sujo = true; continue; } if (u < 0) continue; if (u < CAI) mexe = true; else if (!p.no) { p.no = sujo = true; if (hypot(p.x - F.x, p.z - F.z) < 40) g.fx.dust?.({ x: p.x, y: p.y + 0.1, z: p.z }, 2); }
-      if (p.no && pode && abs(p.x - P.x) < R && abs(p.z - P.z) < R && hypot(p.x - P.x, p.z - P.z) < R && abs(p.y - P.y) < 2.8) { this.L.splice(i, 1); sujo = true; this.foi.add(p.k); this.meus.add(p.k); this.s++; g.n.recebe(this.e.kz, '', true); tilinta(g); this.M.manda(); }
+      if (p.no && pode && abs(p.x - P.x) < R && abs(p.z - P.z) < R && hypot(p.x - P.x, p.z - P.z) < R && abs(p.y - P.y) < 2.8) { this.L.splice(i, 1); sujo = true; this.foi.add(p.k); this.s++; g.n.recebe(this.e.kz, '', true); tilinta(g); this.M.manda(); }
     }
     if (mexe || sujo || this.mexia) this.desenha(T); this.mexia = mexe; if (sujo) this.luzes();
   }
@@ -71,10 +71,10 @@ export class Carrinha {
   }
 
   // ---------- O que se lê ----------
-  // Aos outros vai o que apanhei dos últimos trinta: mais do que os que podem estar no chão
-  get estado() { const b = max(0, this.k - 30); let m = 0; for (let i = 0; i < 30; i++) if (this.meus.has(b + i)) m |= 1 << i; return [b, m, this.s]; }
+  // Aos outros vai o que já se foi dos últimos trinta, apanhado por mim ou por outra pessoa: mais do que os que podem estar no chão
+  get estado() { const b = max(0, this.k - 30); let m = 0; for (let i = 0; i < 30; i++) if (this.foi.has(b + i)) m |= 1 << i; return [b, m, this.s]; }
   get resta() { return this.e.t1; }
-  sub(d) { if (this.mau) return 'Hoje ela não sai'; if (!this.P) return 'A sair da garagem'; const s = this.s ? macos(this.s) : '', o = this.o; return d > 60 ? [s, `${longe(d)}${s ? '' : ` · ${com('em', this.g.rede.lugar(o.x, o.z))}`}`].filter(Boolean).join(' · ') : s || 'Vai atrás dela!'; }
+  sub(d) { if (this.mau) return 'Hoje ela não sai'; if (!this.P) return 'A sair da garagem'; const s = this.s ? this.M.lugarDe(this.s) + macos(this.s) : '', o = this.o; return d > 60 ? [s, `${longe(d)}${s ? '' : ` · ${com('em', this.g.rede.lugar(o.x, o.z))}`}`].filter(Boolean).join(' · ') : s || 'Vai atrás dela!'; }
   get txt() { return `A carrinha de valores anda às voltas com a porta de trás aberta, a perder kumbu. Vai atrás dela: cada maço vale ${fmtKz(this.e.kz)}, e quem apanhar mais leva outros ${fmtKz(this.premio)}.`; }
   nota(s) { return macos(s); }
   get premio() { return this.e.kz * 6; }

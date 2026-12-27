@@ -87,7 +87,7 @@ export default class Casas {
   dicas(n) {
     const D = (id, titulo, txt, quando, toque) => n.dica({ id: 'casas:' + id, grupo: 'Casas', titulo, txt, quando, toque });
     D('micheiro', 'Cubico à vista', 'Esta casa está livre. Fala com quem está à porta: o preço regateia-se.', () => this.perto && !this.tem(this.perto)); D('minha', 'Casa tua', 'Aqui podes dormir, cozinhar, mudar de roupa e guardar kumbu no cofre.', () => this.aqui && this.tem(this.aqui));
-    D('garagem', 'Garagem', 'Pára o carro perto da porta e carrega em <b>T</b> para o guardares. A pé, <b>T</b> tira-o.', () => this.perto && this.tem(this.perto) && LISTA[this.perto].garagem > 0, 'Pára o carro perto da porta e toca em «Guardar na garagem». A pé, «Garagem» tira-o.'); D('kumbu', 'Já dá para um cubico', 'Já tens kumbu para arrendar um quarto. Procura a letra V no mapa.', () => !this.minhas.length && this.g.player.money > 2900 && this.g.time > 240 && !this.g.missions.run);
+    D('garagem', 'Garagem', 'Pára o carro perto da porta e carrega em <b>T</b> para o guardares. A pé, <b>T</b> tira-o.', () => this.perto && this.tem(this.perto) && LISTA[this.perto].garagem > 0, 'Pára o carro perto da porta e toca em «Guardar na garagem». A pé, «Garagem» tira-o.'); D('kumbu', 'Já dá para um cubico', 'Já tens kumbu para arrendar um quarto. Procura a chave verde no mapa.', () => !this.minhas.length && this.g.player.money > 2900 && this.g.time > 240 && !this.g.missions.run);
   }
   volta() { for (const id in this.q) this.q[id].visible = !this.tem(id); }
   ambiente(s) { const h = this.g.sky.hour, d = clamp(1 - Math.abs(h - 12.4) / 6.4, 0, 1), k = this.semLuz > 0 ? 0.2 : 1; return [(0.2 + d * 0.2) * k + d * 0.05, (0.185 + d * 0.2) * k + d * 0.055, (0.17 + d * 0.185) * k + d * 0.06]; }

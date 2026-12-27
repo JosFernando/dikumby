@@ -46,7 +46,7 @@ export default class {
   sms(txt, o) { this.g.n.m.telemovel?.mensagem?.({ de: 'Comissão Eleitoral', id: 'comissao', cor: '#123f73', letra: '✓', txt, ...o }); }
   abriu() { const m = this.reg && MESAS[this.reg.m]; this.sms(m ? `Urnas abertas até às 18 horas. Votas em ${m[1]}.` : 'Hoje vota-se para a Câmara da Baía, até às 18 horas.', { opcoes: [{ t: m ? `Levar-me a ${m[1]}` : 'Levar-me à mais próxima', v: 1 }], faz: () => { this.leva(this.reg ? this.reg.m : this.perto()); return 'Marcado no mapa. Traz calma e chapéu.'; } }); }
   perto() { const P = this.g.focus, V = this.g.city.voto || []; let k = 0, m = 1e9; V.forEach((q, i) => { if (!q) return; const d = hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; k = i; } }); return k; }
-  leva(i) { const q = this.g.city.voto?.[i]; if (!q) return; this.g.userGoal(q.x + q.nx, q.z + q.nz); this.g.hud.toast(`Assembleia de ${q.nome}: segue o traço no mapa`); }
+  leva(i) { const q = this.g.city.voto?.[i]; if (!q) return; this.g.userGoal(q.x + q.nx, q.z + q.nz); this.g.hud.toast(`Assembleia de ${q.nome}: segue as setas azuis`); }
 
   // ---------- Registo e voto ----------
   async registo(i) {

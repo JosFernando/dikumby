@@ -35,15 +35,21 @@ function prepara(c) {
 function corre(P) { const F = P.fita, L = [0]; for (let i = 1; i < F.length; i++) L.push(L[i - 1] + Math.hypot(F[i][0] - F[i - 1][0], F[i][2] - F[i - 1][2])); let k = 1; return { T: L[L.length - 1], em(s) { s = clamp(s, 0, L[L.length - 1]); while (k > 1 && L[k - 1] > s) k--; while (k < L.length - 1 && L[k] < s) k++; const a = F[k - 1], b = F[k], t = (s - L[k - 1]) / (L[k] - L[k - 1] || 1), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return { x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), z: lerp(a[2], b[2], t), tx: (b[0] - a[0]) / l, tz: (b[2] - a[2]) / l }; } }; }
 // Ponto ao lado da estrada: q = 1 à direita de quem vai de A para B, d = distância ao eixo; yaw olha para a estrada
 const ao = (R, s, q, d) => { const p = R.em(s), rx = -p.tz * q, rz = p.tx * q; return { x: p.x + rx * d, z: p.z + rz * d, y: p.y, nx: -rx, nz: -rz, yaw: Math.atan2(-rx, -rz), tx: p.tx, tz: p.tz }; };
-// Fita ao lado da estrada (passeio, calçadão): de d0 a d1 do eixo, alt acima do asfalto
+// Fita ao lado da estrada (passeio, calçadão): de d0 a d1 do eixo, alt acima do asfalto. Nas pontas desce em rampa até à berma e, onde a
+// estrada entra num bairro, vai até ao passeio dele: a pé, uma ponta a direito era um degrau de meio metro que não se subia
+const RAMPA = 2.4;
 function passeio(c, P, R, q, d0, d1, { alt = 0.12, e = BET, cor = e === BET ? CIM : BRANCO, de = 5, ate = 5, saia = 1.1 } = {}) {
-  const N = Math.max(1, Math.round((R.T - de - ate) / 5)), tv = [], ti = [], cb = shade('#b9b2a4', 0.75), nos = Object.values(c.nos); let A = null, v = 40, tr = null;
-  for (let k = 0; k <= N; k++) {
-    const s = de + (R.T - de - ate) * k / N, a = ao(R, s, q, d0), b = ao(R, s, q, d1), y = a.y + alt, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, fora = ocupado(c, mx, mz) === CHEIO || ocupado(c, lerp(a.x, b.x, 0.85), lerp(a.z, b.z, 0.85)) === CHEIO || nos.some(n => Math.hypot(n.x - mx, n.z - mz) < n.R + 2), B = fora ? null : { a: [a.x, y, a.z], b: [b.x, y, b.z], v, m: [mx, y, mz], n: [a.nx, 0, a.nz] };
-    if (A && B) { const g = c.ggb(mx, mz), w = d1 - d0, dv = Math.hypot(B.m[0] - A.m[0], B.m[2] - A.m[2]), [p0, p1, p2, p3] = q > 0 ? [A.b, B.b, B.a, A.a] : [A.a, B.a, B.b, A.b], u = e[0] === 4 || e[0] === 1 ? [[p0[0], p0[2]], [p1[0], p1[2]], [p2[0], p2[2]], [p3[0], p3[2]]] : [[0, v], [0, v + dv], [w, v + dv], [w, v]]; g.quad(p0, p1, p2, p3, [0, 1, 0], u, cor, e);
-      const lado = (X, Y, n, h) => { g.quad([X[0], X[1] - h, X[2]], [Y[0], Y[1] - h, Y[2]], Y, X, n, [[0, 0], [dv, 0], [dv, h], [0, h]], cb, BET); const o = tv.length / 3; tv.push(X[0], X[1] - h, X[2], Y[0], Y[1] - h, Y[2], ...Y, ...X); ti.push(o, o + 1, o + 2, o, o + 2, o + 3); }, n = B.n, m = n.map(t => -t); q > 0 ? (lado(A.b, B.b, m, saia), lado(B.a, A.a, n, alt + 0.2)) : (lado(B.b, A.b, m, saia), lado(A.a, B.a, n, alt + 0.2));
-      const o = tv.length / 3; tv.push(...p0, ...p1, ...p2, ...p3); ti.push(o, o + 1, o + 2, o, o + 2, o + 3); (c._pas ||= []).push([A.m, B.m, w / 2]); v += dv; if (tr) tr.push([B.m[0], B.m[2]]); else tr = [[A.m[0], A.m[2]], [B.m[0], B.m[2]]]; }
-    else if (tr) { c.trilhos.push(tr); tr = null; } A = B; }
+  const N = Math.max(1, Math.round((R.T - de - ate) / 5)), tv = [], ti = [], cb = shade('#b9b2a4', 0.75), nos = Object.values(c.nos), w = d1 - d0; let v = 40, tr = null;
+  const em = (s, h0 = alt, h1 = alt, k = 0) => { const a = ao(R, s, q, d0), b = ao(R, s, q, d1), x = a.tx * k, z = a.tz * k; return { s, a: [a.x + x, a.y + h0, a.z + z], b: [b.x + x, a.y + h1, b.z + z], m: [(a.x + b.x) / 2 + x, a.y + (h0 + h1) / 2, (a.z + b.z) / 2 + z], n: [a.nx, 0, a.nz] }; };
+  const livre = E => { const { a, b, m: [mx, , mz] } = E; return ocupado(c, mx, mz) !== CHEIO && ocupado(c, lerp(a[0], b[0], 0.85), lerp(a[2], b[2], 0.85)) !== CHEIO && !nos.some(n => Math.hypot(n.x - mx, n.z - mz) < n.R + 2) ? E : null; };
+  const troco = (A, B, anda) => {
+    const mx = B.m[0], mz = B.m[2], g = c.ggb(mx, mz), dv = Math.hypot(B.m[0] - A.m[0], B.m[2] - A.m[2]), [p0, p1, p2, p3] = q > 0 ? [A.b, B.b, B.a, A.a] : [A.a, B.a, B.b, A.b], u = e[0] === 4 || e[0] === 1 ? [[p0[0], p0[2]], [p1[0], p1[2]], [p2[0], p2[2]], [p3[0], p3[2]]] : [[0, v], [0, v + dv], [w, v + dv], [w, v]]; g.quad(p0, p1, p2, p3, [0, 1, 0], u, cor, e);
+    const lado = (X, Y, n, h) => { g.quad([X[0], X[1] - h, X[2]], [Y[0], Y[1] - h, Y[2]], Y, X, n, [[0, 0], [dv, 0], [dv, h], [0, h]], cb, BET); const o = tv.length / 3; tv.push(X[0], X[1] - h, X[2], Y[0], Y[1] - h, Y[2], ...Y, ...X); ti.push(o, o + 1, o + 2, o, o + 2, o + 3); }, n = B.n, m = n.map(t => -t); q > 0 ? (lado(A.b, B.b, m, saia), lado(B.a, A.a, n, alt + 0.2)) : (lado(B.b, A.b, m, saia), lado(A.a, B.a, n, alt + 0.2));
+    const o = tv.length / 3; tv.push(...p0, ...p1, ...p2, ...p3); ti.push(o, o + 1, o + 2, o, o + 2, o + 3); v += dv; if (!anda) return; (c._pas ||= []).push([A.m, B.m, w / 2]); if (tr) tr.push([B.m[0], B.m[2]]); else tr = [[A.m[0], A.m[2]], [B.m[0], B.m[2]]];
+  };
+  const L = []; for (let k = 0; k <= N; k++) L.push(livre(em(de + (R.T - de - ate) * k / N))); const bairro = p => PLANOS.some(o => p[0] > o.x0 - 1 && p[0] < o.x1 + 1 && p[2] > o.z0 - 1 && p[2] < o.z1 + 1), liga0 = L[0] && bairro(P.fita[0]), liga1 = L[N] && bairro(P.fita[P.fita.length - 1]); /* mais uns passos, metidos por baixo do passeio do bairro: há estradas que chegam de esguelha */ if (liga0) L.unshift(em(0, alt, alt, -2.6)); if (liga1) L.push(em(R.T, alt, alt, 2.6));
+  const U = L.length - 1; for (let k = 1; k <= U; k++) { const A = L[k - 1], B = L[k]; if (!A || !B) { if (tr) { c.trilhos.push(tr); tr = null; } continue; }
+    if (k === 1 ? !liga0 : !L[k - 2]) troco(em(Math.max(0, A.s - RAMPA), -0.06, -0.85), A); troco(A, B, true); if (k === U ? !liga1 : !L[k + 1]) troco(B, em(Math.min(R.T, B.s + RAMPA), -0.06, -0.85)); }
   if (tr) c.trilhos.push(tr); if (ti.length) c.trimesh.push([tv, ti, 'pave']);
 }
 function candeeiros(c, P, R) {

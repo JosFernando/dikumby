@@ -9,7 +9,7 @@ import { modeloMota, RAKE } from './modmotas.js';
 import { DuasRodas } from './duasrodas.js';
 
 const X = V(1, 0, 0), t = V(), P = V(), r = V(), pv = V(), f = V(), dir = V(), lat = V(), com = V(), q = new THREE.Quaternion();
-export const S_TRES = { kind: 'tresrodas', nome: 'Jimbo 250', chamado: 'Três rodas', som: 'mota', L: 3.25, W: 1.32, H: 1.55, cam: 2.6, mass: 430, red: 7200, in: 260, sill: 0.3, roof: [[0.35, 1.4]], front: { h: [0, 0, 0.91, 0.91] }, back: { pipes: [-0.18] }, potencia: 11500, forca: 1750, vmax: 15.3, ar: 0.9, travao: 6.4, mu: 0.98, curso: 0.07, com: [0.5, -0.32], marchas: [4, 7.5, 11.5, 17], banco: [0.907, 0.08], atras: [0.66, -0.72], punho: [0.315, 1.058, 0.625], pousa: [0.33, 0.37, 0.42], tronco: 0.06, capacete: true, grave: 1 };
+export const S_TRES = { kind: 'tresrodas', nome: 'Jimbo 250', chamado: 'Três rodas', som: 'mota', L: 3.25, W: 1.32, H: 1.55, cam: 2.6, mass: 430, red: 7200, in: 260, sill: 0.3, roof: [[0.35, 1.4]], front: { h: [0, 0, 0.91, 0.91] }, back: { pipes: [-0.18] }, potencia: 11500, forca: 1750, vmax: 15.3, ar: 0.9, travao: 11, solta: 2.2, mu: 1.16, curso: 0.07, com: [0.5, -0.32], marchas: [4, 7.5, 11.5, 17], banco: [0.907, 0.08], atras: [0.66, -0.72], punho: [0.315, 1.058, 0.625], pousa: [0.33, 0.37, 0.42], tronco: 0.06, capacete: true, grave: 1 };
 
 export class Triciclo extends VeiculoBase {
   get contacts() { return 0; } set contacts(v) { /* sem lista de rodas para fx.js */ }
@@ -22,15 +22,15 @@ export class Triciclo extends VeiculoBase {
   step(dt) {
     if (!this.le(dt)) return; const S = this.S, c = this.ctl, m = S.mass, g = this.game, on = !!this.driver && !this.dead && this.health > 0, vf = this.fwdSpeed, av = Math.abs(vf); com.set(0, S.com[0], S.com[1]).applyQuaternion(this.quat).add(this.pos);
     // Direcção limitada pela velocidade: o limite fica um nada acima do ponto em que a roda de dentro levanta
-    const lim = Math.min(0.6, Math.atan(this.wb * 6.1 / Math.max(vf * vf, 1))), alvo = c.steer * (c.hand && av > 4 ? lim * 1.5 : lim); this.guiador = damp(this.guiador, alvo, av > 6 ? 5 : 9, dt); this.steer = this.guiador; const nit = on && c.nitro && c.throttle > 0 && this.nitro > 0.01; let chao = 0, slip = 0, areia = 0;
-    let motriz = 0; if (on) { if (c.throttle > 0 && vf > -0.6) motriz = Math.min(S.forca, S.potencia / Math.max(vf, 1)) * c.throttle * (nit ? 1.3 : 1) * clamp((S.vmax * (nit ? 1.12 : 1) - vf) / 1.6, 0, 1); if (c.brake > 0 && vf < 0.4 && !c.semRe) motriz -= c.brake * m * 1.6 * clamp(1 + vf / 2, 0, 1); }
-    const trava = on && c.brake > 0 && (vf > 0.4 || c.semRe) ? c.brake * S.travao : 0;
+    const lim = Math.min(0.6, Math.atan(this.wb * 7.4 / Math.max(vf * vf, 1))), alvo = c.steer * (c.hand && av > 4 ? lim * 1.5 : lim); this.guiador = damp(this.guiador, alvo, av > 6 ? 11 : 15, dt); this.steer = this.guiador; const nit = on && c.nitro && c.throttle > 0 && this.nitro > 0.01; const parada = DuasRodas.prototype.paraRe.call(this, dt, vf); let chao = 0, slip = 0, areia = 0;
+    let motriz = 0; if (on) { if (c.throttle > 0 && vf > -0.6) motriz = Math.min(S.forca, S.potencia / Math.max(vf, 1)) * c.throttle * (nit ? 1.3 : 1) * clamp((S.vmax * (nit ? 1.12 : 1) - vf) / 1.6, 0, 1); if (c.brake > 0 && vf < 0.4 && !c.semRe && !parada) motriz -= c.brake * m * 1.6 * clamp(1 + vf / 2, 0, 1); }
+    const trava = on && c.brake > 0 && (vf > 0.4 || c.semRe || parada) ? c.brake * S.travao : on && c.throttle < 0.05 && c.brake < 0.05 && this.driver === 'player' ? S.solta : 0;
     for (const w of this.rodas) {
       P.set(w.x, 0.7, w.z).applyQuaternion(this.quat).add(this.pos); const h = this.up.y > 0.25 && g.phys.cast(P.x, P.y, P.z, -this.up.x, -this.up.y, -this.up.z, 0.7 + S.curso, G.RAY_WHEEL, this.body); w.hit = !!h; w.comp = 0; if (!h) { w.giro += (w.i ? Math.max(vf, c.throttle * 6) : vf) / 0.29 * dt; continue; }
       w.comp = 0.7 + S.curso - h.timeOfImpact; P.addScaledVector(this.up, -h.timeOfImpact); w.mk.cp.copy(P); r.copy(P).sub(com); pv.crossVectors(this.w, r).add(this.vel); const N = clamp(w.k * w.comp + Math.max(0, w.comp - 0.11) * w.k * 3 - pv.dot(this.up) * w.c, 0, m * 14); chao++;
       const sf = SURF[g.city.surface(P.x, P.z, g.city.tags.get(h.collider.handle))] || SURF.asphalt, mu = sf[0] * S.mu * (1 - 0.28 * g.sky.wet); if (sf[0] < 0.75) areia = 1; dir.copy(this.fwd); if (!w.i) dir.applyAxisAngle(this.up, this.guiador); lat.crossVectors(this.up, dir); const vl = pv.dot(lat), vd = pv.dot(dir);
       let fl = -vl * w.peso * 13, fd = (w.i ? motriz / 2 : 0) - Math.sign(vd) * Math.min(1, Math.abs(vd)) * w.peso * (trava + (w.i && c.hand ? 6.5 : 0) + (on || c.hand ? 0 : 0.4) + sf[1] * 9.81 + (areia ? 0.7 : 0.1)); const L = mu * N, tot = Math.hypot(fl, fd); if (tot > L) { fl *= L / tot; fd *= L / tot; slip = Math.max(slip, clamp((tot / L - 1) * 0.35 + Math.abs(vl) * 0.08, 0, 1)); }
-      f.copy(this.up).multiplyScalar(N).addScaledVector(lat, fl).addScaledVector(dir, fd); F.add(f); T.add(pv.crossVectors(r, f)); w.giro += vd / 0.29 * dt;
+      f.copy(this.up).multiplyScalar(N).addScaledVector(lat, fl).addScaledVector(dir, fd); F.add(f); /* a força de lado entra acima do chão: inclina-se nas curvas, mas não tomba por qualquer coisa */ r.y += 0.14; T.add(pv.crossVectors(r, f)); w.giro += vd / 0.29 * dt;
     }
     this.areia = areia; this.chao = chao; this.slip = av > 2 ? slip : 0; this.airT = chao ? 0 : this.airT + dt; F.addScaledVector(this.vel, -S.ar * this.speed); this.ys[0] = this.ys[1] = this.pos.y;
     // Peso do condutor para o lado de dentro ajuda um pouco a não tombar

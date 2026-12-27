@@ -59,7 +59,7 @@ export default class Telemovel {
     if (n.m.caminho) n.m.caminho.quadro(c); else { const P = proximo(g); if (P.length) { c.append(el('h3', '', 'A seguir')); for (const o of P) poe(c, o); } }
     c.append(el('h3', '', 'Mais coisas para fazer')); for (const q of COISAS) { if (q.quando && !q.quando(g, n)) continue; const N = q.L.filter(o => o.ok), f = N.filter(o => o.ok(g, n)).length; c.append(this.linha({ t: q.g, d: q.d, v: N.length > 2 ? `${f} de ${N.length}` : '', classe: N.length > 2 && f === N.length ? 'feito' : '' }, () => this.folha({ titulo: q.g, sub: 'Toca numa linha para marcar o destino', constroi: k => { for (const o of q.L) poe(k, o); } }))); }
   }
-  leva(s, t) { const g = this.g; this.fecha(); g.userGoal(s.x, s.z); g.hud.toast(`${t}: marcado no mapa, a ${longe(Math.hypot(s.x - g.focus.x, s.z - g.focus.z))}`, 'bom'); }
+  leva(s, t) { const g = this.g; this.fecha(); g.userGoal(s.x, s.z); g.hud.toast(`${t}: segue as setas azuis, são ${longe(Math.hypot(s.x - g.focus.x, s.z - g.focus.z))}`, 'bom'); }
   // ---------- Mensagens ----------
   fio(id, o = {}) { let f = this.fios.get(id); if (!f) { const k = this.gente.get(id); this.fios.set(id, f = { id, de: o.de || k?.nome || id, cor: o.cor || k?.cor, letra: o.letra || k?.letra, L: [], n: 0, u: 0, op: null }); } if (o.de) f.de = o.de; if (o.cor) f.cor = o.cor; return f; }
   porLer() { let k = 0; for (const f of this.fios.values()) k += f.n; return k; }

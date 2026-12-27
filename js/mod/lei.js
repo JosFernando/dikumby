@@ -19,6 +19,9 @@ const ACUSA = ['', 'Desordem na via pública', 'Desobediência e fuga', 'Crime c
 // Falta: [como o agente a diz, micha, multa com recibo]. Sem documentos não há multa que chegue: ou há micha, ou a viatura fica
 const FALTAS = { carta: ['falta a carta de condução', 1000, 4000], docs: ['a viatura não tem documentos', 2500, 0], vel: ['vinhas depressa demais', 800, 2500], vermelho: ['passaste no vermelho', 800, 2500], luzes: ['vens de luzes apagadas', 400, 1200], pneu: ['trazes um pneu em baixo', 500, 1500], copo: ['o balão apitou', 2500, 8000] };
 const F = {
+  calmo: ['Assim está bem. O que é que se passou?', 'Fizeste bem em parar. Conta lá.', 'Boa. Agora explica-me isto.'],
+  acredita: ['Está bem, acredito. Mas não quero ver-te mais hoje.', 'Hum… Vai lá. E juízo.'],
+  duvida: ['Essa história não me convence.', 'Já ouvi essa três vezes hoje.'],
   detido: [null, 'Vamos à esquadra. Ou então conversamos aqui.', 'Isto já dá processo. A não ser que haja uma gasosa.', 'Com isto ficas lá uns dias. Eu também tenho família, não é?', 'O comandante quer-te lá hoje. Só se for coisa séria.'],
   nunca: ['Contigo não há conversa. Anda toda a gente à tua procura.', 'Nem pela Marginal toda. Vens connosco.'],
   aceita: ['Eu não te vi, tu não me viste. Some daqui.', 'Assim já nos entendemos. Vai, e devagar.', 'Está bem. Deve ter sido outra pessoa.'],
@@ -72,11 +75,13 @@ export default class Lei {
   // ---------- Micha a quem te apanhou (chamado por agentes.js, já com as algemas postas) ----------
   // Devolve 'livre' ou 'esquadra'
   async micha(d, e, quantos = 1) {
-    const n = this.g.n, S = this.g.stats, lv = clamp(round(d?.mare || 1), 1, 5), fala = (t, op) => n.conversa('Agente', t, op, { corpo: e, seg: 18 }); n.ensina('micha'); if (lv > 4) { await fala(pick(F.nunca)); return 'esquadra'; }
-    let k = cem(MICHA[lv] * (1 + 0.35 * (max(1, quantos) - 1)) * rnd(0.85, 1.2)), ja = false; const troca = t => t.replace('{k}', fmtKz(k)), op = () => { const m = Math.floor(this.g.player.money); return [{ t: `Dar uma micha · ${fmtKz(k)}`, v: 'micha', ok: n.tem(k) }, !n.tem(k) && m >= k * 0.25 && { t: `«Só tenho isto» · ${fmtKz(m)}`, v: 'resto' }, !ja && n.tem(k * 0.6) && { t: 'Regatear', v: 'regateia' }, { t: 'Ir para a esquadra', v: 'esquadra' }].filter(Boolean); };
-    let r = await fala(F.detido[lv], op()); for (;;) {
+    const n = this.g.n, S = this.g.stats, lv = clamp(round(d?.mare || 1), 1, 5), calmo = !!d?.calmo, fala = (t, op) => n.conversa('Agente', t, op, { corpo: e, seg: 18 }); n.ensina('micha'); if (lv > 4) { await fala(pick(F.nunca)); return 'esquadra'; }
+    /* quem parou e esperou paga menos, pode explicar-se e às vezes sai só com um aviso */ if (calmo && lv === 1 && Math.random() < 0.3) { await fala([pick(F.calmo), pick(F.aviso)]); return 'livre'; }
+    let k = cem(MICHA[lv] * (calmo ? 0.6 : 1) * (1 + 0.35 * (max(1, quantos) - 1)) * rnd(0.85, 1.2)), ja = false, disse = !calmo; const troca = t => t.replace('{k}', fmtKz(k)), op = () => { const m = Math.floor(this.g.player.money); return [{ t: `Dar uma micha · ${fmtKz(k)}`, v: 'micha', ok: n.tem(k) }, !n.tem(k) && m >= k * 0.25 && { t: `«Só tenho isto» · ${fmtKz(m)}`, v: 'resto' }, !ja && n.tem(k * 0.6) && { t: 'Regatear', v: 'regateia' }, !disse && { t: 'Explicar o que se passou', v: 'explica' }, { t: 'Ir para a esquadra', v: 'esquadra' }, calmo && { t: 'Fugir', v: 'foge' }].filter(Boolean); };
+    let r = await fala(calmo ? pick(F.calmo) : F.detido[lv], op()); for (;;) {
+      if (r === 'foge') return 'foge'; if (r === 'explica') { disse = true; if (Math.random() < (lv === 1 ? 0.5 : 0.3)) { await fala(pick(F.acredita)); return 'livre'; } r = await fala(pick(F.duvida), op()); continue; }
       if (r === 'regateia') { ja = true; const desce = Math.random() < 0.6; k = cem(k * (desce ? 0.65 : 1.25)); r = await fala(troca(pick(desce ? F.desce : F.sobe)), op()); continue; }
-      if (r !== 'micha' && r !== 'resto') return 'esquadra'; if (Math.random() < RECTO[lv]) { S.recusadas = (S.recusadas || 0) + 1; e?.gesto?.(POSE.discute, 2); await fala(pick(F.recto)); return 'esquadra'; }
+      if (r !== 'micha' && r !== 'resto') return 'esquadra'; if (Math.random() < RECTO[lv] * (calmo ? 0.5 : 1)) { S.recusadas = (S.recusadas || 0) + 1; e?.gesto?.(POSE.discute, 2); await fala(pick(F.recto)); return 'esquadra'; }
       if (r === 'resto') { if (Math.random() < 0.4) { await fala(pick(F.semresto)); return 'esquadra'; } k = Math.floor(this.g.player.money); } if (!n.paga(k, 'Micha')) return 'esquadra'; S.michas = (S.michas || 0) + 1; await fala(pick(r === 'resto' ? F.resto : F.aceita)); return 'livre';
     }
   }
@@ -181,7 +186,7 @@ export default class Lei {
       if (r === 'micha') { if (Math.random() < 0.12) { recto = true; S.recusadas = (S.recusadas || 0) + 1; r = await fala(pick(F.recto), op()); continue; } if (!n.paga(k, 'Micha')) { r = 'sem'; continue; } S.michas = (S.michas || 0) + 1; await fala(pick(F.siga)); break; }
       if (r === 'multa') { if (!n.paga(multa, 'Multa')) { r = 'sem'; continue; } S.multas = (S.multas || 0) + 1; this.graca = g.time + 420; await fala(pick(F.recibo)); break; }
       if (!grave && Math.random() < 0.6) { await fala(pick(F.aviso)); break; } return this.apreende(o, L);
-    } if (meu()) { this.acabou(o); if (!this.carta) g.hud.toast('A carta tira-se na escola de condução: letra E do mapa'); }
+    } if (meu()) { this.acabou(o); if (!this.carta) g.hud.toast('A carta tira-se na escola de condução: no mapa é um volante'); }
   }
   acabou(o) { const g = this.g, e = o.A; o.fase = 'vai'; o.t = 0; g.hud.objective(''); g.save(); e.olhar = null; if (o.tipo === 'posto') { const q = o.q; e.vai = [{ x: q.x - q.dz * (q.f + 0.5), z: q.z + q.dx * (q.f + 0.5), v: 1.8 }]; e.chegou = () => e.gesto(POSE.siga, 6); g.n.marca('stop'); } else this.entraNa(e, o.u.v, -1, () => { o.dentro = true; }); }
   // Manda alguém dar a volta ao carro e entrar por uma porta (s: 1 lado de quem conduz, -1 o outro)

@@ -12,7 +12,7 @@ export const CONTACTOS = (g, fone) => {
   const traz = e => {
     const M = g.n.m.frota, v = e?.v; if (!e) return ''; if (g.police.level) return 'Com a polícia atrás de ti? Despista-os primeiro.'; if (v && !v.removed) { if (v.driver) return 'Mas tu estás dentro dele!'; if (v.dead) return 'Esse ardeu todo. O reboque leva-o para a oficina.'; if (dist(v.pos) < 45) return 'Está mesmo ao pé de ti!'; }
     if (!g.n.paga(FRETE, 'Tio Beto · levar o carro', true)) return `São ${fmtKz(FRETE)}: gasóleo e gorjeta.`; const nome = nomeDe(e.f.t);
-    g.n.daqui(16, () => { if (M.traz(e)) fone.mensagem({ de: 'Tio Beto', id: 'beto', txt: `O ${nome} já está perto. É a letra C no mapa.` }); else { g.n.recebe(FRETE, 'Tio Beto · devolução'); fone.mensagem({ de: 'Tio Beto', id: 'beto', txt: 'Não houve onde encostar. Devolvi-te o kumbu.' }); } }); return 'Certo. O rapaz sai já com ele.';
+    g.n.daqui(16, () => { if (M.traz(e)) fone.mensagem({ de: 'Tio Beto', id: 'beto', txt: `O ${nome} já está perto. No mapa é um carro amarelo.` }); else { g.n.recebe(FRETE, 'Tio Beto · devolução'); fone.mensagem({ de: 'Tio Beto', id: 'beto', txt: 'Não houve onde encostar. Devolvi-te o kumbu.' }); } }); return 'Certo. O rapaz sai já com ele.';
   };
   const L = [
     { id: 'beto', nome: 'Tio Beto', cor: '#c2571f', letra: 'B', sub: 'Oficina', rapidas: () => {

@@ -46,7 +46,9 @@ export class VeiculoBase {
   }
   aplica() { if (this.cable) this.cable.apply(this, F, T, tl.copy(this.pos)); const b = this.body, wk = !!this.driver || !!this.cable; b.resetForces(false); b.resetTorques(false); b.addForce(F, wk); b.addTorque(T, wk); }
   // Quem voa desliga a cápsula do jogador, que senão anda por baixo a empurrar carros
-  capsula(d) { if (d === !!this.fantasma) return; this.fantasma = d; this.game.player?.cl.setEnabled(!d); }
+  capsula(d) { if (d === !!this.semCaps) return; this.semCaps = d; this.game.player?.cl.setEnabled(!d); }
+  // Passa pelos outros sem lhes bater (só o chão e as paredes contam)
+  fantasma(on) { if (!!this.fant === on) return; this.fant = on; for (const c of this.cols) c.setCollisionGroups(on ? G.FANT : G.VEH); }
   // Binário que leva o corpo à atitude pedida: inclinar > 0 = nariz para baixo, rolar < 0 = para a esquerda (rad); guinar em rad/s, + = esquerda
   atitude(inclinar, rolar, guinar, k, c) { const I = this.S.in; q.setFromEuler(e1.set(inclinar, Math.atan2(this.fwd.x, this.fwd.z), rolar)).multiply(q2.copy(this.quat).invert()); const s = q.w < 0 ? -2 : 2; T.x += I * (q.x * s * k - this.w.x * c); T.z += I * (q.z * s * k - this.w.z * c); T.y += I * (guinar - this.w.y) * c; }
   posicao(a) { this.rp.lerpVectors(this.pp, this.pos, a); this.rq.slerpQuaternions(this.pq, this.quat, a); }
@@ -58,7 +60,7 @@ export class VeiculoBase {
     p.ragdoll(v.clone(), V(0, 0.3, 0)); g.missions?.onExit?.(this); g.n?.avisa('saiuCarro', this);
   }
   semRag(seg) { for (const c of this.cols) c.setCollisionGroups(SEM_CAIDOS); this.ragT = seg; }
-  render(a, dt) { if (this.ragT > 0 && (this.ragT -= dt) <= 0) for (const c of this.cols) c.setCollisionGroups(G.VEH); this.posicao(a); this.mesh.position.copy(this.rp); this.mesh.quaternion.copy(this.rq); }
+  render(a, dt) { if (this.ragT > 0 && (this.ragT -= dt) <= 0) for (const c of this.cols) c.setCollisionGroups(this.fant ? G.FANT : G.VEH); this.posicao(a); this.mesh.position.copy(this.rp); this.mesh.quaternion.copy(this.rq); }
 }
 
 // Sombra de contacto debaixo do veículo: as de fx.js só servem carros. Chamar a partir de fx.extra

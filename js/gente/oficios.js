@@ -247,19 +247,20 @@ export const TIPOS = {
     abre(c, C) { c.som = C.g.n.m.musica?.coluna?.({ id: 'cena' + c.id, x: c.x + c.s * 0.5, y: c.y + 1.4, z: c.z + c.c * 0.5, genero: TIPOS.festarua.sons[c.v], raio: 55, volume: 1 }) || null; }, fecha(c) { c.som?.para?.(); c.som = null; },
     vive(c, dt, C) { if (C.g.n.act) return; c.ocupada = false; TIPOS.danca.vive(c, dt, C); c.ocupada = true; }, /* de tempos a tempos sai um do meio e entra outro, como na roda pequena */
   },
-  // Uma baliza de ferro com rede, a marca no chão, o guarda-redes e quem está a ver (js/acontece/penaltis.js)
+  // Uma baliza de ferro com rede, a marca no chão, o guarda-redes e quem está a ver (js/acontece/penaltis.js). Podem ser três, lado a lado: a
+  // variante diz para que lado há rua (0 os dois, 1 só o de −x, 2 só o de +x, 3 nenhum), e é aí que ficam as pessoas
   penaltis: {
-    horas: () => false, chuva: true, tam: [7.6, 8.6], semObs: true, sombra: true, longe: 200, variantes: 2, cacos: ['#e9e6dc', '#8d9296'], sol: [[-1.72, -3.4, -1.56, -3.2, 2.1], [1.56, -3.4, 1.72, -3.2, 2.1]],
+    horas: () => false, chuva: true, tam: [5.2, 8.6], zona: [-1.9, -4.3, 1.9, -2.9], semObs: true, sombra: true, longe: 200, variantes: 4, cacos: ['#e9e6dc', '#8d9296'], sol: [[-1.72, -3.4, -1.56, -3.2, 2.1], [1.56, -3.4, 1.72, -3.2, 2.1]],
     malha(g, R, v) {
       const b = col('#ece9e0'), r = [0.72, 0.72, 0.7], X = 1.64, Y = 2.04, Z = -3.3, F = -4.15, f = (a, c) => g.tube([a, c], 0.007, 4, r); for (const s of [-1, 1]) { g.tube([[s * X, 0, Z], [s * X, Y, Z]], 0.05, 9, b); g.tube([[s * X, Y, Z], [s * X, 0, F]], 0.02, 6, b); } g.tube([[-X, Y, Z], [X, Y, Z]], 0.05, 9, b); g.tube([[-X, 0.02, F], [X, 0.02, F]], 0.02, 6, b);
       for (let k = 1; k < 12; k++) { const x = -X + k / 12 * 2 * X; f([x, Y, Z], [x, 0.02, F]); } for (let k = 1; k < 8; k++) { const t = k / 8; f([-X, Y * (1 - t), Z + (F - Z) * t], [X, Y * (1 - t), Z + (F - Z) * t]); for (const s of [-1, 1]) f([s * X, Y * (1 - t), Z + (F - Z) * t], [s * X, Y * (1 - t), Z]); }
-      const c = [0.86, 0.85, 0.8], fita = (x0, z0, x1, z1) => g.top(x0, z0, x1, z1, 0.014, c); fita(-3, -3.34, 3, -3.27); fita(-2.6, -3.3, -2.53, -0.4); fita(2.53, -3.3, 2.6, -0.4); fita(-2.6, -0.47, 2.6, -0.4); g.lathe(0, 3.1, [[0.001, 0.016], [0.12, 0.014]], 14, c);
-      M.grade(g, -3.3, 2.7, 0.3, v ? '#2a68b0' : '#b3261a'); M.caixa(g, 3.35, 2.6, 0.5, 0.34, 0.36, v ? '#e6b32a' : '#3f6b34');
+      const c = [0.86, 0.85, 0.8], fita = (x0, z0, x1, z1) => g.top(x0, z0, x1, z1, 0.014, c); fita(-2.6, -3.34, 2.6, -3.27); fita(-2.6, -3.3, -2.53, -0.4); fita(2.53, -3.3, 2.6, -0.4); fita(-2.6, -0.47, 2.6, -0.4); g.lathe(0, 3.1, [[0.001, 0.016], [0.12, 0.014]], 14, c);
+      if (v < 2) M.grade(g, -3.2, 2.7, 0.3, '#b3261a'); if (!(v & 1)) M.caixa(g, 3.2, 2.6, 0.5, 0.34, 0.36, '#3f6b34');
     },
     gente(R, c, v, C) {
-      const L = [{ x: 0, z: -3.12, r: 0, look: 'bola1', idade: 'jovem', oficio: 'guarda-redes', pose: POSE.luta, fora: true }], P = [[-3.15, 0.9], [3.2, 0.3], [-3.3, -1.1], [3.3, -1.5], [-3.05, 2], [3.1, 1.6], [-3.4, -2.4]];
+      const L = [{ x: 0, z: -3.12, r: 0, look: 'bola1', variante: (c.id >> 2) % 3, idade: 'jovem', oficio: 'guarda-redes', pose: POSE.baliza, fora: true, intocavel: true }], q = C.max < 12 ? 2 : C.max < 20 ? 3 : 4, P = [[3.12, 0.9], [3.3, -1.1], [3.05, 2.1], [3.35, -2.4]].slice(0, q).flatMap(([x, z]) => [[-x, z], [x, z - 0.6]]).filter(([x]) => x < 0 ? v < 2 : !(v & 1));
       for (const [x, z] of P) L.push({ x: x + R.range(-0.12, 0.12), z: z + R.range(-0.2, 0.2), r: x < 0 ? PI / 2 : -PI / 2, look: R.pick(['jov1', 'jov2', 'jov4', 'jov6', 'jov8', 'jov10', 'p2', 'p5', 'p9', 'p12', 'elego4', 'elega3', 'mecan2']), idade: 'jovem', pose: [[POSE.aplaude], [POSE.conversa], [POSE.olha], [POSE.festeja], [POSE.filma, 'camara'], [POSE.ri]], muda: true, fora: true });
-      return L.slice(0, C.max < 12 ? 5 : C.max < 20 ? 7 : 8);
+      return L;
     },
   },
 };

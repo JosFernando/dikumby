@@ -6,9 +6,12 @@ import { GB } from './geo.js';
 import { G } from './physics.js';
 import { SEA } from './materials.js';
 import { OSSOS } from './people.js';
+import { POSE } from './gente/poses.js';
 import { clamp, damp, dampAngle, lerp, wrapAngle, smooth } from './util.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V();
 const BRACO = 0.9, PORTA = 1.2; // metros a que se agarra; segundos para tirar alguém do carro
+// Por estrelas (1 a 5): velocidade com fôlego e já sem ele, segundos a correr até se cansarem, segundos em que só avisam, ritmo a que as algemas fecham, avanço de quem se solta e metros até onde vêem
+const PE = { corre: [0, 4.9, 5.2, 5.6, 5.9, 6.1], cansa: [0, 3.4, 3.8, 4.2, 4.5, 4.7], folgo: [1, 8, 10, 14, 17, 20], aviso: [0, 4.5, 3.5, 1.2, 0, 0], anel: [0.3, 0.24, 0.28, 0.33, 0.38, 0.43], solto: [1, 2.6, 2.1, 1.5, 1.1, 1], ve: [0, 26, 32, 42, 52, 55] };
 
 const FALA = {
   avisa: ['Pára aí! Polícia!', 'Polícia! Mãos onde eu veja!', 'Pára já! Não corras!', 'Alto aí!'],
@@ -26,16 +29,17 @@ const FALA = {
   casa: ['Tem de sair um dia.', 'Eu espero cá fora.'],
   ronda: ['Que maka é essa? Acabou!', 'Circula, circula! Não há nada para ver.', 'Dois adultos nisto? Cada um para sua casa!'],
   bate: ['Quieto!', 'Eu avisei!'],
+  calmo: ['Assim está bem. Vamos falar.', 'Boa. Ninguém se magoa.', 'Calma. É só uma conversa.'],
 };
 
 export class Agentes {
   constructor(pol) {
     this.pol = pol; this.g = pol.game; this.L = []; this.quem = []; this.K = 0; this.porta = 0; this.fim = null; this.tem = false; this.algemas = false; this.deCarro = false;
-    this.livreT = this.agrT = this.falaT = this.empT = -99; this.luta = this.pulso = this.parado = 0; this.q = { tx: 0, tz: 0, sp: 0, yaw: undefined, k: 9 }; this.cerebro = (e, dt) => this.rumo(e, this.pensa(e, dt), dt);
+    this.livreT = this.agrT = this.falaT = this.empT = -99; this.luta = this.pulso = this.parado = this.quietoT = this.avisoAte = 0; this.q = { tx: 0, tz: 0, sp: 0, yaw: undefined, k: 9 }; this.cerebro = (e, dt) => this.rumo(e, this.pensa(e, dt), dt);
   }
   get combate() { return this.g.n?.m?.combate; }
   // O que o anel do ecrã mostra, 0..1
-  get nivel() { return this.fim ? 1 : this.quem.length ? clamp(this.K, 0.03, 1) : this.porta; }
+  get nivel() { return this.fim ? (this.fim.calmo ? 0 : 1) : this.quem.length ? clamp(this.K, 0.03, 1) : this.porta; }
   // Quantos agentes deste carro andam cá fora
   de(u) { let n = 0; for (const e of this.L) if (e.ag.u === u) n++; return n; }
   diz(e, L, p = 1) { const t = this.g.time; if (Math.random() > p || t < this.falaT) return; if (this.g.vida?.fala.diz(e, pick(L), 2.2, 2.05)) this.falaT = t + (this.g.tel?.calado ? 4.5 : 1.6); }
@@ -48,7 +52,7 @@ export class Agentes {
   sai(u, max) {
     const g = this.g, v = u.v, n = this.de(u); if (n >= 2 || this.L.length >= max || g.time < (u.sT || 0) || v.dead || v.speed > 2.2 || g.dying) return; u.sT = g.time + 0.9;
     let s = n ? 1 : -1; for (const k of [s, -s]) { const w = t2.set(k, 0, 0).applyQuaternion(v.quat); if (!g.phys.cast(v.pos.x, v.pos.y + 0.8, v.pos.z, w.x, w.y, w.z, v.S.W / 2 + 0.95, G.RAY_STATIC)) { s = k; break; } }
-    const p = v.world(t1.set(s * (v.S.W / 2 + 0.5), 0, 0.15), V()), e = this.cria(p, u, u.ronda ? 'ronda' : 'sai', Math.atan2(p.x - v.pos.x, p.z - v.pos.z)); if (!e) return; e.b.toca('aterra', { cola: 0, vel: 0.9 }); g.audio.porta?.('carro'); this.som('chapa', 0.25, p);
+    const p = v.world(t1.set(s * (v.S.W / 2 + 0.5), 0, 0.15), V()), e = this.cria(p, u, u.ronda ? 'ronda' : 'sai', Math.atan2(p.x - v.pos.x, p.z - v.pos.z)); if (!e) return; if (!this.pol.sees) e.ag.vai = Math.min(16, p.distanceTo(this.pol.ult) / 3.6); /* o tempo de lá chegar a pé */ e.b.toca('aterra', { cola: 0, vel: 0.9 }); g.audio.porta?.('carro'); this.som('chapa', 0.25, p);
   }
   cria(p, u = null, modo = 'corre', yaw = 0) {
     const g = this.g, e = g.peds.spawn({ pos: V(p.x, p.y > 50 ? p.y : g.city.ground(p.x, p.z), p.z), look: 'policia', set: { st: 'chase', officer: true, keep: true, escala: 1.02, yaw } }); if (!e) return null; const C = this.combate, pose = C ? C.ficha(e).pose : { speed: 0 };
@@ -71,8 +75,8 @@ export class Agentes {
   desprende() { const pl = this.g.player; for (const e of [...this.quem]) this.larga(e); if (this.algemas) { this.algemas = false; pl.poseExtra = this.pose0; } if (this.tem) { this.tem = false; pl.agarrado = null; pl.preso = false; } this.K = this.luta = 0; this.deCarro = false; }
   // Soltou-se à força: os agentes ficam para trás um bocado
   solta() {
-    const g = this.g, pl = g.player, L = [...this.quem], C = this.combate; this.desprende(); this.livreT = g.time + 1.1; pl.b.toca('solta', { cola: 0.06 }); this.som('empurra', 0.9, pl.pos); g.audio.voz?.('esforco', pl.pos.x, pl.pos.y + 1.5, pl.pos.z); pl.cam.shake = Math.max(pl.cam.shake, 0.9); let bx = 0, bz = 0;
-    for (const e of L) { const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, l = Math.hypot(dx, dz) || 1; bx -= dx / l; bz -= dz / l; this.tonto(e, dx / l, dz / l, 3.6, 1.3); } this.falaT = 0; if (L[0]) this.diz(L[0], FALA.solto, 0.8); const l = Math.hypot(bx, bz) || 1; pl.empurrao(bx / l * 2, bz / l * 2); this.pol.crime(0.12, 'Resististe à polícia', true); g.stats.solto = (g.stats.solto || 0) + 1;
+    const g = this.g, pl = g.player, L = [...this.quem], C = this.combate, lv = this.pol.level, av = PE.solto[lv]; this.desprende(); this.livreT = g.time + av; pl.b.toca('solta', { cola: 0.06 }); this.som('empurra', 0.9, pl.pos); g.audio.voz?.('esforco', pl.pos.x, pl.pos.y + 1.5, pl.pos.z); pl.cam.shake = Math.max(pl.cam.shake, 0.9); let bx = 0, bz = 0;
+    for (const e of L) { const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, l = Math.hypot(dx, dz) || 1; bx -= dx / l; bz -= dz / l; this.tonto(e, dx / l, dz / l, 3.6, 0.7 + av * 0.6); } this.falaT = 0; if (L[0]) this.diz(L[0], FALA.solto, 0.8); const l = Math.hypot(bx, bz) || 1; pl.empurrao(bx / l * 2, bz / l * 2); this.pol.crime(lv < 2 ? 0.05 : 0.12, 'Resististe à polícia', true); g.stats.solto = (g.stats.solto || 0) + 1;
   }
   // Desequilibra um agente e deixa-o uns instantes fora de jogo
   tonto(e, x, z, k, seg) { const C = this.combate, t = this.g.time; e.ag.espT = t + seg; if (C && !e.lu?.ko) { const lu = C.ficha(e); lu.kx += x * k; lu.kz += z * k; C.quebra(e, seg); if (!C.lutam.includes(e)) C.lutam.push(e); } else { e.b.toca('cambaleia'); e.ag.lentoT = t + seg; } }
@@ -82,24 +86,29 @@ export class Agentes {
     g.hud.say('Agente', pick(FALA.detido)); for (const [s, a] of [[0, 1900], [0.09, 2300], [0.34, 1800], [0.42, 2200]]) g.audio.tone(a, a * 0.8, 0.05, 0.12, 'square', s); if (e) this.apito(e);
   }
 
+  // Quem pára e espera não leva com as mãos em cima: o agente chega-se e fala. Só com uma ou duas estrelas, e se ninguém bateu nele
+  calmo(lv) { return lv > 0 && lv < 3 && this.g.time - this.agrT > 20 && !this.quem.length && !this.fim; }
+  aborda(e, lv) {
+    const g = this.g, pl = g.player; if (this.fim || g.dying || g.cut || g.n?.falando) return false; g.n?.acaba('agarrado'); this.tem = true; pl.preso = true; pl.danca = false; if (g.cable) pl.dropCable(); this.fim = { t: 0.7, ja: false, calmo: true, e, d: { mare: lv, calmo: true, onde: { x: pl.pos.x, z: pl.pos.z }, de: pl.car ? 'carro' : 'pe' } }; this.falaT = 0; this.diz(e, FALA.calmo); g.n?.ensina('micha'); return true;
+  }
   // Já com as algemas: ainda se pode falar com quem prendeu. Ou há acordo, ou é esquadra
   async resolve(f) {
-    const g = this.g, n = g.n; g.hud.say(); let r; const c = n.falando; if (c) { c.ok?.(false); c.desiste?.(); await n.espera(0.05); } try { r = await n.m.lei?.micha(f.d, this.quem[0], this.quem.length); } catch (e) { n.erro('micha', e); } if (this.fim !== f || g.dying) return;
-    if (r === 'livre') { this.pol.clearAll('Deixaram-te ir'); this.livreT = g.time + 5; g.save(); return; } f.foi = f.t; n.acaba('detido'); n.avisa('detido', f.d); g.busted(f.d);
+    const g = this.g, n = g.n; g.hud.say(); let r; const c = n.falando; if (c) { c.ok?.(false); c.desiste?.(); await n.espera(0.05); } try { r = await n.m.lei?.micha(f.d, f.e || this.quem[0], this.quem.length); } catch (e) { n.erro('micha', e); } if (this.fim !== f || g.dying) return;
+    if (r === 'livre') { this.pol.clearAll('Deixaram-te ir'); this.livreT = g.time + 5; g.save(); return; } if (r === 'foge') { this.fim = null; this.desprende(); this.livreT = g.time + 2.2; this.avisoAte = 1; this.pol.crime(0.2, 'Fugiste a meio da conversa', true); return; } if (f.calmo && !g.player.car) { this.algemas = true; this.pose0 = g.player.poseExtra; g.player.poseExtra = { ...g.player.poseExtra, algemado: 1 }; } f.foi = f.t; n.acaba('detido'); n.avisa('detido', f.d); g.busted(f.d);
   }
 
   // ---------- Cada fotograma (chamado por policia.js). Devolve se algum agente vê o jogador ----------
   update(dt, lv) {
-    const g = this.g, pl = g.player, pc = pl.car, t = g.time, I = g.input; let ve = false; this.parado = pc && pc.speed < 1.6 ? this.parado + dt : 0; this.porta = 0; this.pulso = damp(this.pulso, 0, 9, dt);
+    const g = this.g, pl = g.player, pc = pl.car, t = g.time, I = g.input; let ve = false; this.parado = pc && pc.speed < 1.6 ? this.parado + dt : 0; this.quietoT = !this.quem.length && (pc ? pc.speed < 0.8 : pl.st === 'foot' && pl.speed < 0.6 && !this.combate?.r) && !g.n?.m?.armas?.visivel ? this.quietoT + dt : 0; this.porta = 0; this.pulso = damp(this.pulso, 0, 9, dt);
     if (this.fim) { const f = this.fim; f.t += dt; pl.preso = true; if (!f.ja && f.t > 1.4) { f.ja = true; this.resolve(f); } else if (f.foi && !g.dying && f.t - f.foi > 3.3) this.pol.clearAll(); return true; }
     for (let i = this.L.length - 1; i >= 0; i--) {
       const e = this.L[i], a = e.ag; if (e.gone) { this.larga(e); a.bastao?.removeFromParent(); this.L.splice(i, 1); continue; } const cai = e.st === 'rag' || e.lu?.ko || (e.lu && t < e.lu.stunT); if (cai && (a.segura || a.modo === 'porta')) { this.larga(e); a.espT = Math.max(a.espT, t + 1.1); } if (a.segura && e.pos.distanceToSquared(pl.pos) > 9) this.larga(e); // mãos que já não chegam não seguram ninguém
-      if ((a.veT -= dt) < 0) { a.veT = 0.3; const T = g.focus, d = e.pos.distanceTo(T), dx = T.x - e.pos.x, dy = T.y + 1 - e.pos.y - 1.55, dz = T.z - e.pos.z, l = Math.hypot(dx, dy, dz) || 1; a.ve = d < 55 && e.st !== 'rag' && !e.lu?.ko && (d < 3 || !g.phys.cast(e.pos.x, e.pos.y + 1.55, e.pos.z, dx / l, dy / l, dz / l, l - 0.6, G.RAY_STATIC)) && !(d > 3 && g.n?.m?.armas?.T?.tapa(e.pos, T)); if (a.ve) a.viuT = t; }
+      if ((a.veT -= dt) < 0) { a.veT = 0.3; const T = g.focus, d = e.pos.distanceTo(T), dx = T.x - e.pos.x, dy = T.y + 1 - e.pos.y - 1.55, dz = T.z - e.pos.z, l = Math.hypot(dx, dy, dz) || 1; a.ve = d < PE.ve[lv] * (this.pol.vista ?? 1) && e.st !== 'rag' && !e.lu?.ko && (d < 3 || !g.phys.cast(e.pos.x, e.pos.y + 1.55, e.pos.z, dx / l, dy / l, dz / l, l - 0.6, G.RAY_STATIC)) && !(d > 3 && g.n?.m?.armas?.T?.tapa(e.pos, T)); if (a.ve) a.viuT = t; }
       if (a.ve && a.modo !== 'ronda' && a.modo !== 'volta') ve = true; if (a.modo === 'porta') this.porta = Math.max(this.porta, a.portaT / PORTA);
     }
     const n = this.quem.length; if (!n) { if (this.tem) { this.desprende(); this.livreT = Math.max(this.livreT, t + 0.5); } return ve; } if (pl.car || g.dying || pl.st === 'rag' || pl.st === 'sobe') { this.desprende(); return ve; }
     // Agarrado: o anel enche sozinho, cada toque em E esvazia-o. Mais mãos e menos fôlego pesam mais
-    pl.preso = true; this.K += dt * (0.325 + 0.14 * (n - 1)) * (1 + lv * 0.04) * lerp(1.2, 1, pl.stam); this.luta = damp(this.luta, 0, 2.2, dt); const Q = this.quem[0];
+    pl.preso = true; this.K += dt * (PE.anel[lv] + 0.12 * (n - 1)) * lerp(1.2, 1, pl.stam); this.luta = damp(this.luta, 0, 2.2, dt); const Q = this.quem[0];
     if (g.n ? g.n.accao('solta-policia', 'Solta-te!', { d: -1, sempre: true }) : I.pressed('KeyE')) { this.K -= 0.1 * lerp(0.6, 1, pl.stam) / (1 + 0.36 * (n - 1)); pl.stam = Math.max(0, pl.stam - 0.012); this.luta = Math.min(1, this.luta + 0.4); this.pulso = 1; pl.cam.shake = Math.max(pl.cam.shake, 0.3); this.som('vento', 0.5, pl.pos); }
     // Um empurrão a sério larga um deles, mas gasta fôlego e é resistir à autoridade
     if (I.hit.M0 && t > this.empT && pl.stam > 0.2 && pl.st === 'foot' && this.combate) { this.empT = t + 0.9; pl.stam -= 0.16; I.hit.M0 = 0; this.combate.bate(pl, 'empurrao', Q, { derruba: 0.1, cola: 0.05 }); } if (this.empT - t > 0.4) pl.yaw = dampAngle(pl.yaw, Math.atan2(Q.pos.x - pl.pos.x, Q.pos.z - pl.pos.z), 16, dt);
@@ -110,20 +119,25 @@ export class Agentes {
   pensa(e, dt) {
     const g = this.g, pl = g.player, a = e.ag, q = this.q, C = this.combate, t = g.time, lv = this.pol.level, S = a.pose; q.tx = q.tz = q.sp = 0; q.yaw = undefined; q.k = 9; a.t += dt; a.fora = null;
     if (e.lu && C) { const s = C.sofre(e, dt); if (s) { this.larga(e); a.salto = null; if (a.modo === 'bate') this.muda(a, 'corre'); a.agT = a.prepT = 0; if (e.lu.ko && a.modo !== 'volta') this.muda(a, 'volta'); return s; } if (e.lu.ko && a.modo !== 'volta') { this.larga(e); this.muda(a, 'volta'); } }
-    S.speed = e.sp; S.agarra = S.guarda = S.carga = 0; S.bloqueio = e.lu && t < e.lu.guardaAte ? 1 : 0; S.olha = undefined; if (a.salto) return this.noAr(e, dt); if (a.modo === 'segura') return this.segura(e, dt); const T = g.n?.dentro ? g.focus : pl.pos, dx = T.x - e.pos.x, dz = T.z - e.pos.z, D = Math.hypot(dx, dz) || 1e-3, yT = Math.atan2(dx, dz); if (this.fim || g.cut) { q.yaw = yT; return q; }
-    if (a.modo === 'ronda') return this.ronda(e, dt); if (a.modo === 'volta') return this.volta(e, dt); if (lv <= 0) { this.muda(a, 'volta'); return q; } if (a.modo === 'sai') { if (a.t < 0.45) return q; this.muda(a, 'corre'); this.apito(e); this.falaT = 0; this.diz(e, pl.car ? FALA.carro : FALA.avisa); }
+    S.speed = e.sp; S.agarra = S.guarda = S.carga = 0; S.bloqueio = e.lu && t < e.lu.guardaAte ? 1 : 0; S.olha = undefined; if (a.salto) return this.noAr(e, dt); if (a.modo === 'segura') return this.segura(e, dt); /* sem o ver, só sabe onde o viram pela última vez */ const vem = a.ve || this.pol.sees, T = g.n?.dentro ? g.focus : vem || a.modo === 'volta' || a.modo === 'ronda' || this.fim ? pl.pos : this.pol.ult, dx = T.x - e.pos.x, dz = T.z - e.pos.z, D = Math.hypot(dx, dz) || 1e-3, yT = Math.atan2(dx, dz); if (this.fim || g.cut) { q.yaw = yT; return q; }
+    if (a.modo === 'ronda') return this.ronda(e, dt); if (a.modo === 'volta') return this.volta(e, dt); if (lv <= 0) { this.muda(a, 'volta'); return q; } if (a.modo === 'sai') { if (a.t < 0.45) return q; this.muda(a, 'corre'); a.olhaT = 0; this.avisoAte ||= t + PE.aviso[lv]; this.apito(e); this.falaT = 0; this.diz(e, pl.car ? FALA.carro : FALA.avisa); }
     const arm = !this.quem.length && g.n?.m?.armas?.agente?.(e, dt, lv); if (arm) return arm; // gancho para as armas de fogo: devolve { tx, tz, sp, yaw } enquanto quiser mandar neste agente
-    const alto = T.y - e.pos.y, ux = dx / D, uz = dz / D, corre = e.sp > 4.5; a.folgo = clamp(a.folgo + (corre ? -dt / 17 : dt / 7), 0, 1); S.cansaco = clamp(0.7 - a.folgo, 0, 0.6); if (corre && a.folgo < 0.12 && !a.arfa) { a.arfa = true; this.diz(e, FALA.cansa, 0.6); } else if (a.folgo > 0.5) a.arfa = false;
+    const alto = T.y - e.pos.y, ux = dx / D, uz = dz / D, corre = e.sp > 4.5; a.folgo = clamp(a.folgo + (corre ? -dt / PE.folgo[lv] : dt / 7), 0, 1); S.cansaco = clamp(0.7 - a.folgo, 0, 0.6); if (corre && a.folgo < 0.12 && !a.arfa) { a.arfa = true; this.diz(e, FALA.cansa, 0.6); } else if (a.folgo > 0.5) a.arfa = false;
     // Perdeu-o de vista, ou ele arrancou de carro: volta ao seu
-    if ((!a.ve && t - a.viuT > (a.u ? 5 : 9)) || D > 70 || (pl.car && pl.car.speed > 5 && D > 16)) { this.muda(a, 'volta'); this.diz(e, FALA.perdeu, 0.4); return q; }
-    if (g.n?.dentro) { if (D > 2.6) { q.tx = dx; q.tz = dz; q.sp = 3; } else { q.yaw = yT; this.diz(e, FALA.casa, dt * 0.12); } return q; } if (pl.car) return this.noCarro(e, pl.car, D, dt); if (a.modo === 'porta') this.larga(e); a.portaT = 0;
-    const vel = lerp(4.4, 6, smooth(0, 0.45, a.folgo)) * a.forte * (1 + lv * 0.012) * (t < a.lentoT ? 0.35 : 1), vai = (x, z, v) => { q.tx = x; q.tz = z; q.sp = v; return q; }, espera = () => { q.yaw = yT; return q; };
+    if (!vem && !g.n?.dentro && D < 2.4) { /* chegou ao sítio e não há ninguém: olha para os lados e desiste */ a.olhaT = (a.olhaT || 0) + dt; if (a.olhaT < 2.6) { q.yaw = e.yaw + Math.sin(a.olhaT * 3.2) * 0.9; q.k = 4; return q; } } else if (vem) a.olhaT = 0; if ((!vem && (t - a.viuT > (lv < 3 ? 7 : 10) + (a.vai || 0) || a.olhaT >= 2.6)) || D > 70 || (pl.car && pl.car.speed > 5 && D > 16)) { this.muda(a, 'volta'); this.diz(e, FALA.perdeu, 0.4); return q; }
+    if (g.n?.dentro) { if (!(this.pol.casaT > 0)) { this.muda(a, 'volta'); this.falaT = 0; this.diz(e, FALA.casa, 0.7); return q; } if (D > 2.6) { q.tx = dx; q.tz = dz; q.sp = 3; } else { q.yaw = yT; this.diz(e, FALA.casa, dt * 0.12); } return q; } if (pl.car) return this.noCarro(e, pl.car, D, dt); if (a.modo === 'porta') this.larga(e); a.portaT = 0;
+    const vel = lerp(PE.cansa[lv], PE.corre[lv], smooth(0, 0.45, a.folgo)) * a.forte * (t < a.lentoT ? 0.35 : 1), vai = (x, z, v) => { q.tx = x; q.tz = z; q.sp = v; return q; }, espera = () => { q.yaw = yT; return q; };
     if ((pl.swim && D < 14) || this.agua(e, ux, uz)) { this.diz(e, FALA.agua, dt * 0.4); return espera(); }
     // Em cima de alguma coisa: manda descer e, se não obedece, puxa-lhe o pé
     if (alto > 1.25 && D < 2.2) { S.olha = t1.copy(T).setY(T.y + 1); this.diz(e, FALA.alto, dt * 0.6); if (D < 1.75 && alto < 2.6 && pl.st === 'foot') a.altoT += dt; if (a.altoT > 2.8 && !g.dying) { a.altoT = 0; e.b.toca('empurrao', { cola: 0.08 }); pl.ragdoll(V(-ux * 2.6, 0.9, -uz * 2.6), V(-ux * 0.7, 0.2, -uz * 0.7), { zona: 'pernas', tensao: 0.95, min: 0.8 }); this.som('empurra', 0.8, T); } return D > 1.2 && !this.tapado(e, ux, uz) ? vai(dx, dz, 2) : espera(); } a.altoT = 0;
     // Caído no chão: chega-se, ajuda a levantar e segura
     if (pl.st === 'rag') { if (D < 1.35 && Math.abs(alto) < 1.4) { S.agarra = 0.5; if ((pl.b.ragStill || 0) > 0.3 && pl.ragT > 0.8 && !g.dying && t > this.livreT) { this.falaT = 0; this.diz(e, FALA.caido); pl.levanta(1.05); this.agarra(e, 0.45); } return espera(); } return vai(dx, dz, D < 3 ? 2.4 : vel); } if (pl.st !== 'foot' && pl.st !== 'ergue') return D < 1.6 ? espera() : vai(dx, dz, vel);
     if (a.modo === 'bate') { const r = a.r; if (r && e.b.acao === r.a) { q.k = 12; S.guarda = 'bastao'; if (!r.feito && D > 1.05) C.desliza(e, ux * 1.6 * dt, uz * 1.6 * dt); return espera(); } this.muda(a, 'corre'); }
+    // Primeiro avisa: vem devagar, de braço no ar, e não agarra ninguém. Quem pára e espera, fala; quem foge ganha avanço. Bater num agente acaba com a paciência
+    if (this.calmo(lv) && vem) {
+      if (this.quietoT > 0.9 && t > this.livreT && Math.abs(alto) < 1.3) { if (D < 1.9) { this.aborda(e, lv); return espera(); } if (!this.L.some(o => o !== e && o.ag.modo === 'corre' && o.pos.distanceToSquared(T) < D * D)) return vai(dx, dz, D < 4 ? 1.7 : 2.6); return D > 4 ? vai(dx, dz, 2.2) : espera(); }
+      if (t < this.avisoAte) { if (D < 5.5) { if (t > (a.manT || 0)) { a.manT = t + 2.4; e.gesto?.(POSE.manda, 1.5); } return D < 3.4 ? espera() : vai(dx, dz, 1.7); } return vai(dx, dz, D > 12 ? Math.min(vel, 4) : 2.8); }
+    }
     // Bastão: só com duas estrelas ou mais, contra quem está a bater nos agentes, ou já a três
     const zanga = C && lv >= 2 && (t - this.agrT < 14 || lv >= 3), so = !this.quem.length; if (C) C.oponente(e, !!zanga && so && D < 7); if (zanga && so && D < 4) { this.bastao(e); S.guarda = 'bastao'; }
     if (zanga && so && D < 1.85 && D > 0.6 && t > a.batT && t > this.livreT - 0.6 && pl.st === 'foot' && Math.abs(alto) < 1.2 && !this.L.some(o => o !== e && (o.ag.modo === 'bate' || o.ag.prepT > 0))) { a.prepT += dt; S.carga = 0.6; q.k = 12; C.vemGolpe = t; if (a.prepT > 0.34) { a.prepT = 0; a.batT = t + rnd(2, 3.8); a.r = C.bate(e, 'bastonada', pl, { vel: 0.92 }); this.muda(a, 'bate'); this.diz(e, FALA.bate, 0.4); } return espera(); } a.prepT = 0;
@@ -169,7 +183,7 @@ export class Agentes {
     if (this.ladoV !== v || t > this.ladoT) { this.ladoV = v; this.ladoT = t + 1.5; this.ladoS = this.ladoPorta(v); } const outro = this.L.some(o => o !== e && o.ag.modo === 'porta'), s = this.ladoS, l = v.local(e.pos, t2), W = v.S.W / 2, F = v.S.L / 2, zp = 0.15, dono = !outro || a.modo === 'porta'; a.fora = v.body;
     // Dá a volta ao carro sem o atravessar: primeiro a ponta, depois a porta
     let lx = s * (W + (dono ? 0.42 : 1.5)), lz = dono ? zp : -F * 0.6; if (l.x * s < W * 0.6) { if (Math.abs(l.z) < F + 0.45) { lx = Math.sign(l.x || 1) * (W + 0.7); lz = (l.z > zp ? 1 : -1) * (F + 0.8); } else { lx = s * (W + 0.8); lz = Math.sign(l.z) * (F + 0.8); } } const p = v.world(t1.set(lx, 0, lz), t1), dx = p.x - e.pos.x, dz = p.z - e.pos.z, d = Math.hypot(dx, dz);
-    if (a.modo !== 'porta') { if (d > 0.42 || !dono || Math.abs(l.z - zp) > 0.7 || t < this.livreT || t < a.espT || this.parado < 0.3) { if (D < 9) this.diz(e, FALA.carro, dt * 0.5); if (d < 0.35) { q.yaw = yC; return q; } return vai(dx, dz, d > 4 ? 5.4 : d > 1 ? 3 : 1.8); } this.muda(a, 'porta'); a.portaT = 0; this.falaT = 0; this.diz(e, FALA.carro); this.som('chapa', 0.3, e.pos); g.n?.ensina('preso'); }
+    if (a.modo !== 'porta') { if (d > 0.42 || !dono || Math.abs(l.z - zp) > 0.7 || t < this.livreT || t < a.espT || this.parado < 0.3) { if (D < 9) this.diz(e, FALA.carro, dt * 0.5); if (d < 0.35) { q.yaw = yC; return q; } return vai(dx, dz, d > 4 ? 5.4 : d > 1 ? 3 : 1.8); } if (this.calmo(this.pol.level)) { if (this.quietoT > 1.2) this.aborda(e, this.pol.level); q.yaw = yC; return q; } this.muda(a, 'porta'); a.portaT = 0; this.falaT = 0; this.diz(e, FALA.carro); this.som('chapa', 0.3, e.pos); g.n?.ensina('preso'); }
     // Encostado à porta
     const u0 = a.portaT, pl = g.player; a.portaT += dt; q.yaw = yC; q.k = 12; S.agarra = 1; if (u0 < 0.45 && a.portaT >= 0.45) { if (anima(v) && v.asp.tem(nomePorta(s))) v.porta(nomePorta(s), PORTA + 0.4); else g.audio.porta?.('carro'); this.som('chapa', 0.45, e.pos); pl.cam.shake = Math.max(pl.cam.shake, 0.5); } const H = a.mao, f = smooth(0.4, PORTA, a.portaT), wx = s * (W * (1 + f * 0.25)); v.world(t1.set(wx, 0.86, zp + 0.1), H.E); v.world(t1.set(wx, 0.95, zp - 0.22), H.D); e.b.segura('E', H.E); e.b.segura('D', H.D); if (a.portaT > 0.6) { const w = v.world(t1.set(s * (W + 0.42 + f * 0.75), 0, zp), t1), k = 1 - Math.exp(-9 * dt); e.pos.x += (w.x - e.pos.x) * k; e.pos.z += (w.z - e.pos.z) * k; } if (a.portaT < PORTA) return q;
     this.larga(e); a.portaT = 0; const B = pl.b, vivo = anima(v) && B.sent?.v === v, de = vivo && foto(B, v), eF = vivo && B.sent.e; if (vivo && B.pas) B.pas = null; pl.exit(vivo ? { s, x: W + 0.55, z: zp - 0.3, yaw: s * 1.2 } : undefined); if (vivo && pl.st === 'foot') new Passagem(B, v, { s, de, eF, dentro: false, dur: 0.55, dobra: 0.8 }); pl.speed = 0; const yaw = Math.atan2(e.pos.x - pl.pos.x, e.pos.z - pl.pos.z); pl.yaw = yaw; pl.b.toca('puxado', { cola: 0.05 }); if (this.agarra(e, 0.4)) { this.deCarro = true; pl.agarrado.vx = Math.sin(yaw) * 1.4; pl.agarrado.vz = Math.cos(yaw) * 1.4; } return q;

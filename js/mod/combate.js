@@ -65,7 +65,9 @@ export default class Combate {
     D('luta', 'Lutar', '<b>Rato esquerdo</b> bate; segura para carregar. <b>X</b> é pontapé.', '<b>Bater</b> encadeia; segura para carregar. <b>Pontapé</b> muda com a direcção.', () => this.perto > 0);
     D('guarda', 'Guarda e esquiva', '<b>Rato direito</b> protege. Mesmo a tempo, abre a guarda do outro. <b>Z</b> esquiva.', 'Segura <b>Guarda</b>. Mesmo a tempo, abre a guarda do outro.', () => this.vemGolpe > this.g.time - 1);
     D('agarrar', 'Adversário tonto', 'Encosta-te: <b>E</b> agarra e deita abaixo. É bassula!', 'Encosta-te e toca em Agarrar. É bassula!', () => !!this.agarravel(3));
-    D('preso', 'Agente a pé', 'Só te detêm se te agarrarem. Corre! Se te apanharem, <b>E</b> depressa.', 'Só te detêm se te agarrarem. Corre! Se te apanharem, toca no aro.', g => g.police.level > 0 && !g.player.car && g.peds.list.some(e => e.officer && e.pos.distanceTo(g.player.pos) < 16), 'Polícia');
+    D('preso', 'Agente a pé', 'Só te detêm se te agarrarem. Corre! Se te apanharem, <b>E</b> depressa.', 'Só te detêm se te agarrarem. Corre! Se te apanharem, toca no aro.', g => g.police.level > 2 && !g.player.car && g.peds.list.some(e => e.officer && e.pos.distanceTo(g.player.pos) < 16), 'Polícia');
+    D('avisam', 'A polícia manda parar', 'Pára e fala com o agente, ou foge já: nos primeiros segundos não te agarra.', 'Pára e fala com o agente, ou foge já: nos primeiros segundos não te agarra.', g => g.police.level > 0 && g.police.level < 3 && g.police.sees && g.police.ag.L.some(e => e.pos.distanceTo(g.player.pos) < 24), 'Polícia');
+    D('sumir', 'Perderam-te de vista', 'Sai do círculo vermelho do mapa e não te deixes ver. Quando o aro esvazia, desistem.', 'Sai do círculo vermelho do mapa e não te deixes ver. Quando o aro esvazia, desistem.', g => g.police.viu && !!g.police.zona, 'Polícia');
     D('trepar', 'Subir e transpor', '<b>Espaço</b> em frente a um muro baixo ou a um capô: passas por cima.', '<b>Saltar</b> em frente a um muro baixo ou a um capô: passas por cima.', null, 'Primeiros passos');
   }
 

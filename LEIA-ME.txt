@@ -34,7 +34,7 @@ QUEM ESTÁ NA CIDADE E O QUE ACONTECE
 K mostra quem está contigo na cidade: a figura, o nome, a banda e o que cada pessoa anda a
 fazer. No telemóvel, toca no número de pessoas, em cima.
 A hora, o dia da semana, a chuva e as faltas de luz são iguais para todos e ao mesmo tempo.
-De hora a hora há três acontecimentos, anunciados em cima, no canto direito:
+De hora a hora há três acontecimentos, anunciados em letras grandes no cimo do ecrã:
   Caça ao kumbu    caem maços de dinheiro à volta de um largo; quem apanhar mais ganha
   Festa de rua     dança na roda: quantos mais dançarem, mais se ganha
   Ganhos a dobrar  missões, biscates e danças pagam o dobro enquanto durar
@@ -45,12 +45,14 @@ De hora a hora há três acontecimentos, anunciados em cima, no canto direito:
   Carrinha furada  uma carrinha de valores anda às voltas de portas abertas e perde maços. No
                    mapa é um ponto que se mexe
   Malas perdidas   cinco malas escondidas numa zona. O telefone apita mais depressa quando
-                   estás perto; G abre a mala
-  Penáltis na rua  cinco remates contra o guarda-redes: primeiro o lado, depois a altura
+                   estás perto; G abre a mala, e quem estiver ali a ajudar também recebe
+  Penáltis na rua  cinco remates contra o guarda-redes: primeiro o lado, depois a altura. Com
+                   muita gente, a vez é por ordem de chegada
   Modo especial    durante uns minutos a cidade muda de regras: carros malucos, cabeças
                    grandes, super-salto, saldos na banda e outros
 Na mesma lista, «Ir já para lá» leva-te ao sítio do acontecimento, e «Regras de agora» diz o
-que mudou na cidade.
+que mudou na cidade. Os recados de quem gere o jogo também aparecem no cimo do ecrã e ficam
+guardados no telemóvel, em Mensagens.
 
 A gravação fica no navegador de cada pessoa, e a do sítio é separada da deste computador.
 
@@ -128,11 +130,18 @@ Para mudares de banda: Pausa > Perfil > espelho > Quem és > A tua banda. A joga
 pessoas, o botão da banda está na entrada da cidade; também podes começar na Marginal, onde
 se junta toda a gente.
 
+COMO CHEGAR A UMA MISSÃO
+Segue as setas cor de laranja no chão: levam-te ao que falta fazer, a pé ou de carro. O sinal
+redondo no ecrã diz a que distância fica e para que lado, e no sítio há uma luz que se vê de
+longe. O que há para fazer está sempre escrito no cimo do ecrã. Se não te apetecer a viagem,
+carrega em «Ir já para lá», no mapa grande ou em B > O que fazer.
+
 O MAPA
-M abre o mapa (no telemóvel, toca no mapa pequeno). A roda do rato, ou dois dedos, aproximam
-e afastam; arrasta para andar. Toca num desenho, ou em qualquer sítio, para marcar o destino:
-o caminho aparece a azul, também no mapa pequeno. Os botões de cima escolhem o que se vê:
-missões, lojas e comida, casas, carros, transportes, noite e cidade.
+M abre o mapa (no telemóvel, toca no mapa pequeno). Abre já com o teu destino à vista. A roda
+do rato, ou dois dedos, aproximam e afastam; arrasta para andar. Toca num desenho, ou em
+qualquer sítio, para marcar um destino teu: esse fica a azul, no mapa e nas setas. «Tirar»
+volta ao caminho das missões. Os botões de baixo escolhem o que se vê: missões, lojas e
+comida, casas, carros, transportes, noite e cidade.
 
 AS FALAS
 Cada fala fica no ecrã o tempo de se ler, e a seguinte espera por ela. J, ou um toque no
@@ -155,7 +164,8 @@ A pé
   Ctrl           trancar e soltar a câmara: trancada, a personagem fica virada para
                  onde olhas e anda de lado
   Shift          correr
-  Espaço         saltar (na água, vir ao de cima)
+  Espaço         saltar e trepar (na água, vir ao de cima). Os degraus sobem-se sozinhos e,
+                 a correr, os muros baixos também
   Botão esq.     murro; seguro, murro carregado
   Botão dir.     guarda; com uma arma na mão, apontar
   Tab            roda das armas
@@ -211,8 +221,9 @@ No telemóvel
                  carregado e o manípulo para trás, recua a fundo
   Sair do carro  um toque quando está parado; em andamento, segura o botão para saltar
   Três pontos    o resto: rádio, luzes, buzina, vista, música, mapa, gestos, o que levas
-  Mensagens      só aparece o essencial, curto, ao lado do mapa. O alvo pequeno abre o que
-                 falta fazer. Para ver tudo: Pausa > Definições > Mensagens no ecrã
+  Mensagens      só aparece o essencial, curto, ao lado do mapa. A linha do cimo diz o que
+                 falta fazer; toca nela para a leres inteira. Para ver tudo: Pausa >
+                 Definições > Mensagens no ecrã
   Mapa pequeno   tocar nele abre o mapa grande; toca num sítio para marcar o destino
   Telefone       fecha com o X do canto, com um toque fora dele ou com o «voltar» do
                  aparelho; a seta recua uma página
@@ -227,8 +238,8 @@ outra tecla.
 A TUA VIDA
 Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa. São cinco caminhos:
 missões, casa, trabalho, amor e família, e os teus pais. Cada um diz o que já fizeste, o que
-falta e quanto se ganha. Escolhe um: o passo seguinte fica escrito no cimo do ecrã e marcado
-no mapa. Para o esconder, desliga «Mostrar no ecrã o passo seguinte» em Pausa > Definições.
+falta e quanto se ganha. Escolhe um: o passo seguinte fica escrito no cimo do ecrã, com setas
+no chão até lá. Para o esconder, desliga «Mostrar no ecrã o passo seguinte» em Pausa > Definições.
 
 O TELEMÓVEL (B)
 «O que fazer» também mostra os sítios da cidade, com a distância: toca numa linha e o
@@ -239,8 +250,8 @@ com ele. Ao pé de alguém, E abre as mesmas coisas e deixa silenciar essa pesso
 mensagens passam pela sala toda e não ficam gravadas: não escrevas lá nada privado.
 
 A HISTÓRIA
-O primeiro acto tem seis capítulos (letra M no mapa). O segundo chama-se «Luz no bairro»
-(letra L amarela) e já tem quatro: a saída do Dom Falcato do tribunal, a primeira noite numa
+O primeiro acto tem seis capítulos. O segundo chama-se «Luz no bairro» (o raio amarelo no
+mapa) e já tem quatro: a saída do Dom Falcato do tribunal, a primeira noite numa
 casa tua, o parto às escuras no posto de saúde do Rangel e uma noite de dança no Clube
 Maresia, atrás de quem sabe das contas. Continua. Se quiseres ir já para o segundo acto,
 abre Pausa > Histórias e escolhe «Começar já o segundo acto».
@@ -253,8 +264,12 @@ minuto. L acende a lanterna do telemóvel (no telemóvel, o botão Lanterna, em 
 A LEI
 As estrelas vão de uma a cinco e só vêm de coisas sérias: ferir gente, roubar à
 frente de quem denuncia, bater em polícias. Até duas estrelas passam com o tempo.
+Com uma ou duas, os agentes avisam pelo altifalante e vêm falar contigo: explica-te, dá uma
+micha ou foge. O círculo vermelho no mapa pequeno mostra onde te procuram; sai dele e ficas
+livre. Quanto mais estrelas, mais carros e mais depressa; de quatro para cima vem o
+helicóptero.
 A polícia e os agentes de trânsito mandam parar e pedem carta e documentos. A carta
-tira-se na escola de condução (letra E no mapa). Sem papéis há sempre conversa: uma
+tira-se na escola de condução (o volante no mapa). Sem papéis há sempre conversa: uma
 micha ou a multa; sem kumbu, o carro vai para o parque (P) até o ires buscar.
 Só és detido quando te apanham mesmo, e também aí se conversa.
 
@@ -275,7 +290,7 @@ Quem vê grita «gatuno» e corre atrás de ti; devolver o kumbu acalma-os. Estu
 pessoal de saúde, igrejas, escolas e hospitais ficam de fora.
 
 ARMAS
-A Casa Savana (letra S no mapa, ao pé da Mutamba) vende armas a quem tem licença. O
+A Casa Savana (o alvo no mapa, ao pé da Mutamba) vende armas a quem tem licença. O
 exame é lá dentro: 7 alvos em 10. Também vende coletes; a blindagem do carro faz-se
 no Tio Beto. Quem dispara na rua assusta toda a gente e traz a polícia. Se tens uma arma
 na mão, os agentes sacam da deles e mandam largá-la antes de disparar; das quatro
@@ -300,9 +315,10 @@ O MAR
 À superfície nadas muito tempo: cansas-te devagar e boiar (largar os comandos) descansa.
 Debaixo de água o ar dá para uns três quartos de minuto; sem ar perdes saúde até subires.
 Bolhas à superfície querem dizer que há qualquer coisa perdida lá em baixo. São dez.
+Se o teu barco ficar encalhado ou preso, G solta-o; a pé, ao lado dele, empurras.
 
 COMPRAR CARRO
-O Stand Mô Kota (letra T no mapa) fica ao lado da Mutamba, com 26 modelos de marcas
+O Stand Mô Kota (a etiqueta no mapa) fica ao lado da Mutamba, com 26 modelos de marcas
 inventadas. Chega-te a um carro ou fala com o Kota Firmino: escolhe-se a cor, regateia-se
 o preço e dá-se uma volta de ensaio. Paga-se a pronto, a prestações ou com um carro à
 troca; mandado vir de navio sai mais barato e levanta-se no porto. Assinas o contrato com
@@ -337,7 +353,7 @@ força a porta; os donos podem voltar a meio e chamar-te gatuno. Para sair, anda
 
 AS LOJAS
 Há mais de novecentas abertas na cidade. Entra a andar, ou com E; se estiver fechada, o aviso
-diz a que horas abre. Seis cantinas têm Lj no mapa, e em «O que fazer», no telemóvel, está a
+diz a que horas abre. Seis cantinas têm um saco no mapa, e em «O que fazer», no telemóvel, está a
 loja mais próxima de cada género.
   Restaurantes   escolhes na ementa e comes à mesa; no bar, ao balcão
   Farmácia       tratam as feridas, vendem pensos e medem a tensão
@@ -362,11 +378,11 @@ depois de saldar a conta.
 A CIDADE DECIDE
 De sete em sete dias escolhe-se quem governa a Câmara da Baía. Tudo é inventado: a
 câmara, as três listas e as pessoas. A semana do jogo começa numa sexta-feira.
-De segunda a sexta há campanha: cada lista tem a sua banca (1, 2 e 3 no mapa), onde se
+De segunda a sexta há campanha: cada lista tem a sua banca (as bandeiras no mapa), onde se
 ouve o que promete e se ganha algum a colar cartazes, a dar panfletos ou a conduzir o
 carro de som. Há comício às 16h, de segunda a quinta, e debate à sexta, às 17h, no Largo
 da Independência. Dá para fazer perguntas, e as respostas mexem na sondagem.
-Regista-te numa das cinco assembleias de voto (✓ azul no mapa), em qualquer dia das 7h às
+Regista-te numa das cinco assembleias de voto (a urna no mapa), em qualquer dia das 7h às
 18h. Ao domingo recebes o boletim na mesa, fazes uma cruz na cabine, dobras a folha,
 metes na urna e molhas o dedo na tinta. Quem se engana pede outro boletim. O jogo só
 guarda totais: nunca fica escrito em quem votaste.
@@ -376,13 +392,13 @@ e comida de rua mais barata (lista 2), catamarã de graça e melhor preço no ma
 No telemóvel, em Eleições, vês a sondagem e podes saltar para o dia de voto.
 
 CASA
-As casas livres estão no mapa com a letra V: um quarto no Rangel, um T1 no Prenda, um
+As casas livres estão no mapa com uma chave verde: um quarto no Rangel, um T1 no Prenda, um
 T3 no Kilamba e uma cobertura na Marginal. Fala com quem está à porta para ver a casa,
 regatear, arrendar ou comprar. Lá dentro dorme-se, cozinha-se, vê-se televisão, muda-se
 de roupa, guarda-se kumbu e carros, e compram-se móveis. A renda paga-se à semana.
 
 OS TEUS PAIS
-Vivem na tua banda, na casa com a letra P no mapa, e abrem-te a porta a qualquer hora. Dão
+Vivem na tua banda, na casa azul do mapa, e abrem-te a porta a qualquer hora. Dão
 de comer, conselhos e histórias. Quem estiver sem kumbu leva uma ajuda, uma vez por dia.
 
 NAMORAR, CASAR E TER FILHOS
@@ -406,8 +422,8 @@ recupera a saúde e o fôlego mais depressa e pode usar o telemóvel. Andar ou s
 O DIA E A NOITE
 O jogo começa às 7h. Um dia dura 50 minutos, e 35 são de dia claro, das 8h às 18h; o sol
 põe-se às 18h42 e a noite passa em 7 ou 8. A meio de uma missão ou dentro da discoteca a
-noite anda mais devagar. Em casa podes dormir para saltar horas. Na cidade da internet a hora é a mesma para
-toda a gente: dormir descansa-te, mas não faz passar o tempo.
+noite anda mais devagar. Em casa podes dormir para saltar horas. Na cidade da internet a hora é
+a mesma para toda a gente: dormir descansa-te, mas não faz passar o tempo.
 
 SE ESTIVER LENTO
 Pausa > Definições > Qualidade: baixa. A imagem também se ajusta sozinha ao que o aparelho

@@ -50,7 +50,7 @@ export default class {
 
   // ---------- O quadro do canto (computador) ----------
   pinta() {
-    const g = this.g, R = g.rede, q = this.q; if (!q) return; const L = R.on && g.opt.quadro !== false ? this.lista() : [], on = L.length > 0; if (q.hidden === on) q.hidden = !on; if (!on) { if (this.R.size) { this.R.clear(); this.ol.textContent = ''; } return; }
+    const g = this.g, R = g.rede, q = this.q; if (!q) return; const L = R.on && g.opt.quadro !== false && !(g.player.guia && g.n.act) ? this.lista() : [] /* a dançar, a chutar ou a trabalhar, o ecrã é para isso */, on = L.length > 0; if (q.hidden === on) q.hidden = !on; if (!on) { if (this.R.size) { this.R.clear(); this.ol.textContent = ''; } return; }
     const Q = innerHeight > 900 ? 8 : innerHeight > 700 ? 6 : 4, F = g.n.m.perfil; /* a ordem só se revê de vez em quando: linhas a saltar não se lêem */ if (g.time > this.to || this.ordem.length !== min(Q, L.length) || this.ordem.some(i => !R.amigos.has(i))) { this.to = g.time + 4; this.ordem = L.slice(0, Q).map(p => p.a.id); }
     const por = new Map(L.map(p => [p.a.id, p])), quer = ['eu', ...this.ordem]; for (const [i, l] of this.R) if (!quer.includes(i)) { l.remove(); this.R.delete(i); }
     quer.forEach((i, k) => {

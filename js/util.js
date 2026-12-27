@@ -59,3 +59,5 @@ export function sampleSpline(pts, step) {
   return out;
 }
 export const fmtKz = n => Math.round(n).toLocaleString('pt-PT').replace(/\u00a0/g, ' ') + ' Kz';
+// Quem trava até parar e continua a carregar não quer recuar logo: segundos parado antes da marcha atrás, em todos os transportes
+export const ESPERA = 0.42;

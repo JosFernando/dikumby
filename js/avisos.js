@@ -4,6 +4,7 @@
 import { clamp } from './util.js';
 import { icone } from './icones.js';
 import { el, rico } from './nucleo.js';
+import { Anuncio } from './anuncio.js';
 const $ = s => document.querySelector(s);
 export const agora = () => performance.now(), classe = (e, c, on) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); };
 // Que recado passa à frente de qual, e que desenho leva
@@ -16,7 +17,7 @@ const SOLTOS = new Set(['dica', 'radio', 'fone']);
 export class Avisos {
   constructor(g) {
     const n = g.n; this.g = g; this.H = g.hud; this.B = document.body; this.Q = []; this.A = null; this.pausaR = 0; this.tt = agora(); this.modelos = new Set(); this.faixa = $('#banner'); this.ob = $('#obj'); this.topo = $('#top'); this.passo = 0; this.dT = 0; this.calmaAte = 0;
-    const E = this.E = el('button'); E.id = 'recado'; E.type = 'button'; E.hidden = true; E.setAttribute('role', 'status'); E.dataset.semcheio = 1; E.onclick = () => { const o = this.A; this.tira(); o?.toca?.(); }; this.B.append(E);
+    const E = this.E = el('button'); E.id = 'recado'; E.type = 'button'; E.hidden = true; E.setAttribute('role', 'status'); E.dataset.semcheio = 1; E.onclick = () => { const o = this.A; this.tira(); o?.toca?.(); }; this.B.append(E); this.anuncio = new Anuncio(this);
     // Dicas: poucas, curtas e só com calma
     const en = n.ensina.bind(n), vd = n.veDicas.bind(n); n.ensina = id => { const r = en(id); if (r) { const o = n.dicas.get(id); o.so = !!this.auto; o.desde = g.time; if (id.startsWith('t:')) n.fila = n.fila.filter(q => q === o || !q.id.startsWith('t:')); } return r; }; n.veDicas = () => { if (this.calado || this.passo || n.fila.length || agora() < this.calmaAte) return; this.auto = true; try { vd(); } finally { this.auto = false; } }; n.mostraDica = dt => this.dicas(dt); n.cartao.hidden = true;
     n.ouve('comeca', () => { this.passo = (g.stats.tut ||= {}).passos ? 0 : 1; this.ps = null; this.modelos.clear(); this.Q.length = 0; this.dT = 0; this.calmaAte = agora() + (this.passo ? 75000 : 30000); if (this.A) this.tira(0); this.chega?.(); });
@@ -45,10 +46,10 @@ export class Avisos {
   }
   tira(ms = 350) { this.A = null; this.E.hidden = true; this.pausaR = agora() + ms; }
   // Há agora coisa mais importante no ecrã?
-  tapa(o) { const g = this.g; return !!(g.cut || g.dying) || (!!g.menuOpen && !o.me) || (o.p < 1 && !o.fala && g.hud.leg.aLer) || (o.p < 3 && (!this.faixa.hidden || !!g.n.falando?.vira || (!!this.passo && !g.menuOpen) || !!this.gav || ((this.mo ??= $('#mostrador')) && this.mo.classList.contains('on')))); }
+  tapa(o) { const g = this.g; return !!(g.cut || g.dying) || (o.p < 3 && !!this.anuncio.a && this.anuncio.vis) || (o.p < 3 && (this.fr ??= $('#frases'))?.hidden === false) || (!!g.menuOpen && !o.me) || (o.p < 1 && !o.fala && g.hud.leg.aLer) || (o.p < 3 && (!this.faixa.hidden || !!g.n.falando?.vira || (!!this.passo && !g.menuOpen) || !!this.gav || ((this.mo ??= $('#mostrador')) && this.mo.classList.contains('on')))); }
   // Corre em tempo real, também em pausa e nos menus
   passa() {
-    const g = this.g, T = agora(), dt = T - this.tt, play = g.state === 'play', me = play && !!g.menuOpen; this.tt = T; classe(this.B, 'menu', me); classe(this.E, 'menu', me); this.corre?.(T, dt, play, me); if (!play) { this.Q.length = 0; if (this.A) this.tira(0); return; }
+    const g = this.g, T = agora(), dt = T - this.tt, play = g.state === 'play', me = play && !!g.menuOpen; this.tt = T; classe(this.B, 'menu', me); classe(this.E, 'menu', me); this.corre?.(T, dt, play, me); this.anuncio.corre(dt / 1000); if (!play) { this.Q.length = 0; if (this.A) this.tira(0); return; }
     const h = this.topo.offsetHeight, rt = h > 4 ? h + 6 : 0; if (rt !== this.rt) { this.rt = rt; this.B.style.setProperty('--rt', rt + 'px'); } if (this.obF && T > this.obF) { this.obF = 0; classe(this.ob, 'novo', false); }
     const A = this.A; if (A) { const tapa = this.tapa(A); if (tapa) A.fim += dt; this.E.style.visibility = tapa ? 'hidden' : ''; if (T > A.fim) this.tira(); return; } if (T < this.pausaR || !this.Q.length) return;
     this.Q = this.Q.filter(q => T - q.n < (q.p >= 2 ? 25000 : 9000) && (q.gr !== 'carro' || g.player.car)); let o = null; for (const q of this.Q) if ((!o || q.p > o.p) && !this.tapa(q)) o = q; if (!o) return; this.Q.splice(this.Q.indexOf(o), 1); this.mostra(o);

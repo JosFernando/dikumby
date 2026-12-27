@@ -15,8 +15,9 @@ const PARTIDA = {
   Zango: [1472.9, -154, 0, 1476.5, -147], Cacuaco: [814, -841.9, 1.571, 821, -845.5], Mulenvos: [1082, -725.9, 1.571, 1089, -729.5], Bita: [1336, 1073.1, 1.571, 1343, 1069.5],
 };
 export const MARGINAL = 'Marginal';
-// Do Mussulo não se sai de carro: há uma chata no pontão, e o cais da Corimba fica em frente
-const CHATA = [266.6, 1254.9, -2.57], CORIMBA = [410, 1111];
+// Do Mussulo não se sai de carro: há uma chata ao lado do pontão, de proa para a baía (na ponta não pode ser, que é lá que atraca o catamarã), e o
+// cais da Corimba fica em frente
+const CHATA = [264.3, 1262.3, 0.571], CORIMBA = [410, 1111];
 
 // Tudo o que é preciso para começar numa banda. Nada, se o nome não existir
 export function ondeE(nome, c) {

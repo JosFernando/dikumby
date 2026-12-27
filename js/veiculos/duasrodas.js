@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { R, G } from '../physics.js';
 import { SURF } from '../vehicle.js';
-import { clamp, lerp, damp, smooth, wrapAngle } from '../util.js';
+import { clamp, lerp, damp, smooth, wrapAngle, ESPERA } from '../util.js';
 import { VeiculoBase, V, F, T, sombra } from './base.js';
 import { modeloMota, RAKE, capaceteGeo } from './modmotas.js';
 import { prepara, braco, agarra, perna, pega } from './maos.js';
@@ -11,11 +11,11 @@ import { prepara, braco, agarra, perna, pega } from './maos.js';
 const X = V(1, 0, 0), Y = V(0, 1, 0), t = V(), t2 = V(), q = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
 // potencia W, forca N, vmax m/s, ar N/(m/s)², eixo [frente, trás], inc = inclinação máxima, agil = rapidez a deitar
 // banco/atras = [altura do assento, z]; punho e pousa em coordenadas do veículo; tronco = quanto se debruça
-const BASE = { chamado: 'Mota', som: 'mota', W: 0.76, sill: 0.3, roof: [[0.35, 1.4]], back: { pipes: [-0.13] }, travao: 7.6, mu: 1.02, curso: 0.09 };
+const BASE = { chamado: 'Mota', som: 'mota', W: 0.76, sill: 0.3, roof: [[0.35, 1.4]], back: { pipes: [-0.13] }, travao: 12.8, solta: 2.1, mu: 1.14, curso: 0.09 };
 export const S_MOTAS = {
-  mota: { ...BASE, kind: 'mota', nome: 'Kissonde 150', L: 2, H: 1.5, cam: 1.35, mass: 215, red: 9000, in: 60, front: { h: [0, 0, 0.89, 0.89] }, potencia: 10200, forca: 960, vmax: 31, ar: 0.42, eixo: [0.63, -0.6], inc: 0.7, agil: 46, marchas: [8, 14, 20, 26, 34], banco: [0.862, -0.2], atras: [0.9, -0.53], punho: [0.315, 1.038, 0.225], pousa: [0.18, 0.345, 0.09], pousaTras: [0.17, 0.41, -0.33], tronco: 0.1, capacete: true },
-  rapida: { ...BASE, kind: 'rapida', nome: 'Onça RR', som: 'mota', L: 2.05, H: 1.35, cam: 1.5, mass: 262, red: 13500, in: 72, front: { h: [0, 0.08, 0.84, 0.84] }, potencia: 78000, forca: 2050, vmax: 54, ar: 0.4, travao: 9, mu: 1.16, eixo: [0.715, -0.69], inc: 0.86, agil: 60, marchas: [16, 25, 34, 43, 56], banco: [0.805, -0.27], atras: [0.925, -0.6], punho: [0.262, 0.905, 0.39], pousa: [0.18, 0.375, -0.2], pousaTras: [0.16, 0.45, -0.42], tronco: 0.62, capacete: true, agudo: 1.5 },
-  bicicleta: { ...BASE, kind: 'bicicleta', nome: 'Kinga da Praia', chamado: 'Bicicleta', som: 'bicicleta', L: 1.85, W: 0.6, H: 1.45, cam: 1.3, mass: 92, red: 100, in: 26, front: { h: [0, 0, 0.8, 0.8] }, back: { pipes: [] }, potencia: 190, forca: 175, vmax: 17, ar: 0.3, travao: 5.6, mu: 0.95, eixo: [0.56, -0.5], inc: 0.52, agil: 70, banco: [0.985, -0.24], atras: [0.8, -0.52], punho: [0.278, 1.02, 0.145], tronco: 0.3, pedal: true },
+  mota: { ...BASE, kind: 'mota', nome: 'Kissonde 150', L: 2, H: 1.5, cam: 1.35, mass: 215, red: 9000, in: 60, front: { h: [0, 0, 0.89, 0.89] }, potencia: 10200, forca: 960, vmax: 31, ar: 0.42, eixo: [0.63, -0.6], inc: 0.78, agil: 110, marchas: [8, 14, 20, 26, 34], banco: [0.862, -0.2], atras: [0.9, -0.53], punho: [0.315, 1.038, 0.225], pousa: [0.18, 0.345, 0.09], pousaTras: [0.17, 0.41, -0.33], tronco: 0.1, capacete: true },
+  rapida: { ...BASE, kind: 'rapida', nome: 'Onça RR', som: 'mota', L: 2.05, H: 1.35, cam: 1.5, mass: 262, red: 13500, in: 72, front: { h: [0, 0.08, 0.84, 0.84] }, potencia: 78000, forca: 2050, vmax: 54, ar: 0.4, travao: 15, solta: 2.6, mu: 1.3, eixo: [0.715, -0.69], inc: 0.93, agil: 130, marchas: [16, 25, 34, 43, 56], banco: [0.805, -0.27], atras: [0.925, -0.6], punho: [0.262, 0.905, 0.39], pousa: [0.18, 0.375, -0.2], pousaTras: [0.16, 0.45, -0.42], tronco: 0.62, capacete: true, agudo: 1.5 },
+  bicicleta: { ...BASE, kind: 'bicicleta', nome: 'Kinga da Praia', chamado: 'Bicicleta', som: 'bicicleta', L: 1.85, W: 0.6, H: 1.45, cam: 1.3, mass: 92, red: 100, in: 26, front: { h: [0, 0, 0.8, 0.8] }, back: { pipes: [] }, potencia: 190, forca: 175, vmax: 17, ar: 0.3, travao: 8.6, solta: 0.7, mu: 1.05, eixo: [0.56, -0.5], inc: 0.58, agil: 125, banco: [0.985, -0.24], atras: [0.8, -0.52], punho: [0.278, 1.02, 0.145], tronco: 0.3, pedal: true },
 };
 const POSE_GUIA = { sit: true, guia: true }, POSE_TRAS = { sit: true, hold: true };
 
@@ -44,8 +44,8 @@ export class DuasRodas extends VeiculoBase {
     if (chao) {
       if (noAr > 0.12) this.aterra(noAr, rampa); this.incl = damp(this.incl, rampa, 15, dt); this.inclV = 0;
       // Motor ou pernas, travões, ar, subidas e descidas
-      let a = 0, puxa = 0; if (on) { const nit = c.nitro && c.throttle > 0; puxa = nit && this.nitro > 0.01 ? 1 : 0; const fo = this.driver === 'player' ? this.game.mundo.forca : 1, P = S.pedal ? S.potencia * (puxa ? 3.3 : 2.3 - 1.3 * smooth(1.5, 5, vf)) * this.pernas : S.potencia * (puxa ? 1.3 : 1) * fo, Fm = S.pedal ? S.forca * (puxa ? 1.7 : 1) * this.pernas : S.forca * (puxa ? 1.34 : 1) * (1 + 0.3 * (fo - 1)); if (c.throttle > 0 && vf > -0.6) a = Math.min(Fm, P / Math.max(vf, 1)) * c.throttle * clamp(((puxa ? 1.1 : 1) * (S.pedal ? 1 : 1 + 0.22 * (fo - 1)) * S.vmax - vf) / 2, 0, 1) / m; if (c.brake > 0 && c.semRe) a -= clamp(vf * 2, -1, 1) * c.brake * S.travao; /* só travar, nunca recuar */ else if (c.brake > 0) a -= vf > 0.4 ? c.brake * S.travao : c.brake * 1.7 * clamp(1 + vf / 1.7, 0, 1); }
-      const mao = c.hand ? 1 : 0; if (mao) a -= Math.sign(vf) * (on ? 4.6 : 5) * clamp(av * 1.4, 0, 1); if (!on && !mao) a -= vf * 0.35; a -= vf * av * S.ar / m + Math.sign(vf) * (res * 9.81 * (S.pedal ? 0.55 : 1) + (areia ? 0.5 : 0.05)) * clamp(av, 0, 1); a = clamp(a, -mu * 9.81, mu * 9.81); const aM = a; a += 9.81 * Math.sin(rampa) * (av < 0.3 && !on ? 0 : 1); F.addScaledVector(this.fwd, a * m);
+      let a = 0, puxa = 0; if (on) { const nit = c.nitro && c.throttle > 0; puxa = nit && this.nitro > 0.01 ? 1 : 0; const fo = this.driver === 'player' ? this.game.mundo.forca : 1, P = S.pedal ? S.potencia * (puxa ? 3.3 : 2.3 - 1.3 * smooth(1.5, 5, vf)) * this.pernas : S.potencia * (puxa ? 1.3 : 1) * fo, Fm = S.pedal ? S.forca * (puxa ? 1.7 : 1) * this.pernas : S.forca * (puxa ? 1.34 : 1) * (1 + 0.3 * (fo - 1)); if (c.throttle > 0 && vf > -0.6) a = Math.min(Fm, P / Math.max(vf, 1)) * c.throttle * clamp(((puxa ? 1.1 : 1) * (S.pedal ? 1 : 1 + 0.22 * (fo - 1)) * S.vmax - vf) / 2, 0, 1) / m; const parada = this.paraRe(dt, vf); if (c.brake > 0 && (c.semRe || parada && vf < 0.4)) a -= clamp(vf * 4, -1, 1) * c.brake * S.travao; /* só travar, nunca recuar */ else if (c.brake > 0) a -= vf > 0.4 ? c.brake * S.travao : c.brake * 1.7 * clamp(1 + vf / 1.7, 0, 1); /* sem acelerar, o motor segura a mota */ else if (c.throttle < 0.05 && this.driver === 'player') a -= clamp(vf * 0.8, -1, 1) * S.solta; }
+      const mao = c.hand ? 1 : 0; if (mao) a -= Math.sign(vf) * (on ? 4.6 : 5) * clamp(av * 1.4, 0, 1); if (!on && !mao) a -= vf * 0.35; a -= vf * av * S.ar / m + Math.sign(vf) * (res * 9.81 * (S.pedal ? 0.55 : 1) + (areia ? 0.5 : 0.05)) * clamp(av, 0, 1); a = clamp(a, -mu * 13.4, mu * 9.81); const aM = a; a += 9.81 * Math.sin(rampa) * (av < 0.3 && !on ? 0 : 1); F.addScaledVector(this.fwd, a * m);
       // Aderência de lado: com o travão de trás preso a roda foge
       const foge = mao && av > 4 ? 0.4 : 1; F.addScaledVector(this.lf, clamp(-vl * m * 11, -mu * m * 9.81 * 1.12 * foge, mu * m * 9.81 * 1.12 * foge)); this.slip = clamp(Math.max(foge < 1 ? 0.35 + Math.abs(vl) * 0.12 : 0, Math.abs(vl) * 0.16 - 0.15, c.brake > 0.9 && av > 9 && !areia ? 0.16 : 0), 0, 1);
       // Virar: devagar pelo guiador, depressa pela inclinação
@@ -62,6 +62,8 @@ export class DuasRodas extends VeiculoBase {
     }
     this.roda += vf / 0.3 * dt; if (!(c.hand && av > 2 && chao)) this.rodaT += (chao ? vf : Math.max(vf, c.throttle * 14)) / 0.3 * dt; this.motor(dt, on, vf, av); this.pancadas(on); this.aplica();
   }
+  // Travar até parar não é recuar: com o travão ainda em baixo, a mota fica parada um bocado antes de andar para trás
+  paraRe(dt, vf) { const c = this.ctl; this.espera = c.brake < 0.1 ? 0 : vf > 1.4 ? ESPERA : Math.max(0, (this.espera || 0) - dt); return this.espera > 0; }
   // Rotações, mudanças e fôlego
   motor(dt, on, vf, av) {
     const S = this.S, c = this.ctl; this.load = on ? c.throttle : 0;

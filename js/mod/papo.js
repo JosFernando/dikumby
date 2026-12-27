@@ -20,7 +20,7 @@ const CSS = `
 #papo-e{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:8;display:flex;gap:6px;width:min(620px,92vw);padding:8px;border-radius:14px;background:rgba(14,28,38,.95);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #papo-e input{flex:1;min-height:44px;border:0;border-radius:8px;padding:6px 14px;background:#0a3040;font-weight:600;-webkit-user-select:text;user-select:text}#papo-e button{min-height:44px;padding:4px 16px;border-radius:8px;font-size:18px}
 #frases .gestos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;grid-column:1/-1}#frases .gestos button{padding:4px 8px;font-size:16px;text-align:center}#frases button:not([data-n])::before{display:none}
-.toque #papo-e{bottom:auto;top:8px}`;
+.toque #papo-e{bottom:auto;top:calc(8px + var(--topo,0px))}`;
 
 export default class Papo {
   constructor(g) {

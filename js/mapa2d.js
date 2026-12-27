@@ -56,8 +56,8 @@ export class Pedaco {
 // Passa para g a parte da folha inteira que cai na janela J
 export function recorta(g, city, J) { const K = city.mapK, x0 = clamp(J.x0, OX, OX + LADO - 1), z0 = clamp(J.z0, OZ, OZ + LADO - 1), x1 = clamp(J.x1, x0 + 0.5, OX + LADO), z1 = clamp(J.z1, z0 + 0.5, OZ + LADO); g.imageSmoothingQuality = 'high'; g.drawImage(city.map, (x0 - OX) * K, (z0 - OZ) * K, (x1 - x0) * K, (z1 - z0) * K, x0, z0, x1 - x0, z1 - z0); }
 
-// ---------- O caminho: azul com borda branca, que se vê em cima de qualquer rua ----------
-export function rota(g, pts, k, larg = 6) { if (!(pts?.length > 1)) return; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const p of pts) g.lineTo(p[0], p[1]); g.strokeStyle = '#fff'; g.lineWidth = (larg + 4) / k; g.stroke(); g.strokeStyle = COR.rota; g.lineWidth = larg / k; g.stroke(); }
+// ---------- O caminho: da cor das setas (js/rumo.js), com borda branca, que se vê em cima de qualquer rua ----------
+export function rota(g, pts, k, larg = 6, cor = COR.rota) { if (!(pts?.length > 1)) return; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const p of pts) g.lineTo(p[0], p[1]); g.strokeStyle = '#fff'; g.lineWidth = (larg + 4) / k; g.stroke(); g.strokeStyle = cor; g.lineWidth = larg / k; g.stroke(); }
 
 // ---------- Símbolos: quadro de 24 por 24, cheios ----------
 const SIMB = {

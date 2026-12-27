@@ -1,5 +1,7 @@
 // Perfil: quem se é, como se anda vestido e o que já se fez.
 // Para os outros módulos (n.m.perfil): nome, av, abre(), roupas, tem(id), da(id), veste(id), foto(canvas, id); ver o fim da classe.
+import { BARCOS } from '../barco.js';
+import { perto as aguaPerto } from '../veiculos/agua.js';
 import { lookDe, preparaGente, primeiraFornada } from '../people.js';
 import { el } from '../nucleo.js';
 import { fmtKz } from '../util.js';
@@ -66,7 +68,7 @@ export default class Perfil {
   carrega(o) { const r = this.novo; this.novo = null; this.le(o); this.primeira = true; if (!r) return; if (!r.sala || !this.g.saved) this.define(r); else { if (r.av !== this.av) { this.av = r.av; this.guardaPecas(r.av); } if (r.ficha.bairro) this.bairro = r.ficha.bairro; } }
   guardaPecas(av) { for (const id of pecasDe(le(av))) if (!temPeca(this.minhas, id)) this.minhas.add(id); this.veRoupa(); }
   define({ av, ficha: f }) { this.av = av; this.nome = f.nome; this.alcunha = f.alcunha; this.bairro = f.bairro; this.frase = f.frase; this.trato = f.trato; this.guardaPecas(av); }
-  comeca() { const g = this.g; this.vem = null; if (!this.bd && this.partida()) { this.bd = 1; if (g.saved && !this.fresco) g.hud.toast(`Agora começas na tua banda, ${this.bairro}. Para mudar, abre o Perfil.`); } this.fresco = false; const B = this.partida(); if (B) g.n.daqui(0.1, () => { if (B.chata && (!this.chata || this.chata.removed)) { const v = this.chata = g.n.m.transportes?.cria('chata', { ...B.chata, cor: '#2f7f46' }); if (v) v.keep = v.owned = true; } if (Math.hypot(g.focus.x - B.x, g.focus.z - B.z) < 40) g.n.m.frota?.aPorta(B.carro); }); this.t0 = g.time; this.hora = g.sky.hour; this.stA = g.player.st; this.poeCorpo(); }
+  comeca() { const g = this.g; this.vem = null; if (!this.bd && this.partida()) { this.bd = 1; if (g.saved && !this.fresco) g.hud.toast(`Agora começas na tua banda, ${this.bairro}. Para mudar, abre o Perfil.`); } this.fresco = false; const B = this.partida(); if (B) g.n.daqui(0.1, () => { if (B.chata && (!this.chata || this.chata.removed)) { /* na cidade de todos pode lá estar o barco de outra pessoa: põe-se o nosso ao lado */ const S = g.n.m.transportes, q = S && aguaPerto(g, 'chata', BARCOS.chata, B.chata.x, B.chata.z, B.chata.yaw, { raio: 38, sai: 6 }), v = this.chata = S?.cria('chata', { ...B.chata, ...q, cor: '#2f7f46' }); if (v) { v.keep = v.owned = true; v.amarra = { x: v.pos.x, z: v.pos.z, yaw: q?.yaw ?? B.chata.yaw, folga: 0.6 }; } } if (Math.hypot(g.focus.x - B.x, g.focus.z - B.z) < 40) g.n.m.frota?.aPorta(B.carro); }); this.t0 = g.time; this.hora = g.sky.hour; this.stA = g.player.st; this.poeCorpo(); }
   // Veste o jogador com o aspecto de agora (sem avatar, fica a figura de sempre)
   poeCorpo() { const p = this.g.player, l = this.av ? lookDe(this.av) : this.g.state === 'play' ? 'kiala' : 'base'; if (p.st === 'rag') { this.falta = true; return; } this.falta = false; if ((p.look || 'base') === l) return; p.vestir(0, l); }
 

@@ -18,7 +18,7 @@ const casa = g => { for (const r of [24, 80, 260]) { const q = g.city.portas?.pe
 export const COISAS = [
   { g: 'Ganhar kumbu', d: 'Táxi, mota, pesca e ofícios de rua', L: [
     { t: 'Fazer de candongueiro', d: 'Ao volante de um táxi azul e branco, aceita o serviço e leva gente.', onde: paragem },
-    { t: 'Trabalhar de piloto', d: 'Fala com quem manda nas praças de motas, letra K.', onde: marca('tr:praca') },
+    { t: 'Trabalhar de piloto', d: 'Fala com quem manda nas praças de motas.', onde: marca('tr:praca') },
     { t: 'Pescar na baía', d: 'Pede a cana a quem está a pescar. De manhã e ao fim da tarde picam melhor.', onde: P('marginal') },
     { t: 'Dar uma mão', d: 'Quem precisa de ajuda acena. No mapa é um ponto de interrogação.', onde: marca('favor:') },
     { t: 'Ofícios de rua', d: 'Engraxar, lavar carros, bater o pilão: fala com quem trabalha.' },
@@ -41,8 +41,8 @@ export const COISAS = [
   ] },
   { g: 'Papéis, casa e compras', d: 'Carta de condução, cubico, carro e oficina', L: [
     { t: 'Tirar a carta de condução', d: 'Sem carta, cada operação stop é uma conversa. A escola é na Mutamba.', onde: marca('escola-conducao'), ok: (g, n) => !!n.m.lei?.carta },
-    { t: 'Arranjar um cubico', d: 'Quatro casas livres, com a letra V. O preço regateia-se.', onde: marca('casa:'), ok: (g, n) => !!n.m.casas?.minhas.length },
-    { t: 'Comprar um carro', d: 'Stand Mô Kota, letra T, ao lado da Mutamba.', onde: marca('stand'), ok: (g, n) => (g.stats.stands || 0) > 0 },
+    { t: 'Arranjar um cubico', d: 'Quatro casas livres: no mapa são chaves verdes. O preço regateia-se.', onde: marca('casa:'), ok: (g, n) => !!n.m.casas?.minhas.length },
+    { t: 'Comprar um carro', d: 'Stand Mô Kota, ao lado da Mutamba.', onde: marca('stand'), ok: (g, n) => (g.stats.stands || 0) > 0 },
     { t: 'Oficina do Tio Beto', d: 'Arranjos, pintura, afinação, nitro e blindagem.', onde: P('oficina') },
     { t: 'Casa Savana', d: 'Licença, armas e coletes. O exame pede sete alvos em dez.', onde: marca('savana'), ok: (g, n) => !!n.m.armas?.lic },
     { t: 'Mercado das Ingombotas', d: 'Fruta, peixe, panos e muita conversa.', onde: P('mercado') },
@@ -89,7 +89,7 @@ export const COISAS = [
 
 // O próximo passo, conforme o que já foi feito
 export function proximo(g) {
-  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.list?.[M.done]; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.done + 1} da história. Está no mapa com a letra M.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
+  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.list?.[M.done]; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.done + 1} da história.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
   for (const { q } of h?.disp || []) { const s = h.onde(q); L.push({ t: q.t, d: `Falar com ${q.quem} · ${h.zonaDe(q)}`, onde: () => ({ x: s.x, z: s.z }) }); }
   return L.slice(0, 5);
 }
