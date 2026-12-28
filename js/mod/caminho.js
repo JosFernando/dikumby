@@ -34,7 +34,7 @@ export default class Caminho {
 
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 1.6; const g = this.g, A = g.avisos; if (g.state !== 'play') return; let L = null, q = null;
-    if (this.id && !this.so && !g.missions.run && !this.n.act && !g.missions.taxi) { const v = this.ver(this.id), p = v && this.passo(v); if (p?.o) L = { t: p.o + (p.v && /^\d+ de/.test(p.v) ? ` (${p.v})` : ''), p: `A tua vida · ${v.c.nome}`, nome: p.nome || p.t, passo: p }; /* com a polícia atrás ou no meio de um evento, não se manda ninguém para outro lado */ if (p?.onde && !g.police.level && !this.n.m.eventos?.J) q = this.firme(p); }
+    if (this.id && !this.so && !g.missions.run && !this.n.act && !g.missions.taxi) { const v = this.ver(this.id), p = v && this.passo(v); if (p?.o) L = { t: p.o + (p.v && /^\d+ de/.test(p.v) ? ` (${p.v})` : ''), p: `A tua vida · ${v.c.nome}`, nome: p.nome || p.t, passo: p }; /* as setas ficam sempre, também com a polícia atrás ou com um evento a decorrer: só saem numa corrida com linha própria e nos segundos da contagem da passagem de ano */ if (p?.onde && !g.linha && !(performance.now() < (A.silencio || 0))) q = this.firme(p); }
     g.guiaGoal(q); if ((L?.t || '') !== (this.linha?.t || '')) { this.linha = L; if (!A.obQ) A.objectivo(''); } else if (L) this.linha.passo = L.passo;
   }
   // Quando o passo é «a porta mais perto», a mais perto muda a cada esquina: só se troca de alvo se o novo ficar mesmo mais à mão
