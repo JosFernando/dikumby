@@ -24,6 +24,8 @@ export const LISTA = {
   prenda: { nome: 'T1 no Prenda', curto: 'Prenda', planta: 't1', renda: 2200, preco: 48000, garagem: 1, luz: 9, base: [1, 0, 0, 0, 0, 1, 0], quem: 'tino', txt: 'Sala, quarto e lugar para um carro. A água sobe quando quer.' },
   kilamba: { nome: 'T3 no Kilamba', curto: 'Kilamba', planta: 't3', renda: 4800, preco: 120000, garagem: 2, luz: 0, base: [1, 1, 1, 0, 1, 1, 0], quem: 'zeferino', txt: 'Três quartos, cozinha à parte e lugar para dois carros.' },
   marginal: { nome: 'Cobertura na Marginal', curto: 'Marginal', planta: 'cobertura', renda: 12000, preco: 350000, garagem: 3, luz: 0, base: [2, 2, 1, 1, 2, 2, 1], quem: 'yara', txt: 'O último andar, com a baía na janela, bar e garagem para três carros.' },
+  // O quarto no quintal do Sô Adão, perto da banda de cada um: só se arrenda, e só aparece depois do primeiro capítulo (js/trilhos/banda.js)
+  banda: { nome: 'Quarto no quintal', curto: 'Quintal', planta: 'quarto', renda: 600, preco: 0, garagem: 0, luz: 7, base: [0, 0, 0, 0, 0, 0, 0], quem: 'adao', solta: 1, txt: 'Um quarto no quintal do Sô Adão. Pequeno, mas a chave é tua.' },
 };
 const MOVEIS = {
   cama: ['Cama', ['Colchão no chão', 'Cama de casal', 'Cama king com cabeceira'], [0, 6000, 28000]], sofa: ['Sofá', ['Duas cadeiras de plástico', 'Sofá e mesa de centro', 'Sofá de canto'], [0, 5500, 32000]],
@@ -49,6 +51,9 @@ const MICH = {
   yara: { nome: 'Yara Panorama', curto: 'A Yara', look: 'func5', teima: 0.85, incha: 1.1, calma: 3, pose: [POSE.telefona, POSE.mostra],
     ola: ['Muito boa tarde. Esta cobertura não se mostra a todos.', 'A baía de ponta a ponta e gerador próprio. Quer subir?'], volta: 'Que bom ver quem volta. O elevador espera.', preco: 'Para um último andar na Marginal, é isto:', desce: ['O proprietário vai chorar, mas aceito.', 'Combinado. Ponho no contrato.'], nao: ['Por esse valor, só a varanda.', 'Só a vista vale mais do que isso.'], chega: 'É a última palavra do proprietário.', fecho: 'As chaves, o comando da garagem e o código do elevador.', adeus: 'Fico cá em baixo. A baía não foge.',
     ve: { cama: 'Daqui vêem-se os navios a entrar no porto.', cozinha: 'Ilha, forno e pedra clara. É só convidar gente.', banho: 'Casa de banho privativa, com espelho de parede.', janela: 'A Marginal, a Ilha, a Fortaleza. Tudo da sala.', sofa: 'O salão pede festa. É só escolher a música.' } },
+  adao: { nome: 'Sô Adão', curto: 'O Sô Adão', look: 'kotal', teima: 0.85, incha: 1.1, calma: 2, pose: [POSE.conversa, POSE.trabalha],
+    ola: ['Procuras quarto? Tenho um livre, e o muro já não cai.', 'Só arrendo. Vender, só em sonhos.'], volta: 'Outra vez por aqui? O quarto está livre.', preco: 'A renda é ao sábado e não ao domingo:', desce: ['Está bem. Mas varres o quintal.', 'Fica assim. E baixas o rádio às dez.'], nao: ['Com isso nem a porta te arrendo.', 'Aka! O cimento já custa mais.'], chega: 'Já desci o que havia a descer.', fecho: 'Toma a chave. Se a perderes, dormes no banco.', adeus: 'O banco do quintal é de graça. O quarto não.',
+    ve: { cama: 'O colchão é teu. As pulgas foram com o outro.', cozinha: 'Fogareiro ali. E abre a janela, se faz favor.', banho: 'O tambor é de todos. Quem gasta enche.', janela: 'Vê-se o quintal todo. Eu também te vejo.' } },
 };
 const SONHOS = ['Sonhei que o Dom Falcato me pedia dinheiro.', 'Dormi que nem pedra. Bom dia, Luanda!', 'Hoje o dia é meu.', 'Cama própria… até o sono é outro.', 'O sol nasceu e ainda ninguém me ligou. Milagre!', 'Kota sono, obrigado pela visita.'];
 
@@ -62,17 +67,23 @@ export function constroi(c) {
 
 export default class Casas {
   constructor(g) {
-    this.g = g; const n = g.n, C = g.city.casas || {}; this.F = {}; this.o = {}; this.q = {}; this.c = {}; this.h0 = null; this.t = 0; this.tt = 0; this.tj = 0; this.olho = new Olho(g); this.vis = null; this.luzT = 0; this.semLuz = 0;
+    this.g = g; const n = g.n, C = g.city.casas || {}; this.F = {}; this.o = {}; this.q = {}; this.c = { banda: this.nova('banda') }; this.h0 = null; this.t = 0; this.tt = 0; this.tj = 0; this.olho = new Olho(g); this.vis = null; this.luzT = 0; this.semLuz = 0;
     for (const id in LISTA) if (C[id]) { this.F[id] = C[id]; this.monta(id); }
     this.dicas(n); n.ouve('comeca', s => this.comeca(s)); n.ouve('saiu', id => { if (this.vis && id === 'casa:' + this.vis.id) this.vis = null; this.volta(); });
     n.app?.({ id: 'casas', nome: 'Cubico', letra: 'K', cor: '#2f8f6b', ordem: 40, abre: (c, h) => { for (const i of this.linhas()) c.append(n.linha(i, h)); } });
   }
   tem(id) { return !!this.c[id]?.t; }
   get minhas() { return Object.keys(this.c).filter(id => this.tem(id)); }
+  // As que contam como casa própria: o quarto do Sô Adão é só para começar
+  get proprias() { return this.minhas.filter(id => !LISTA[id].solta); }
+  // O quarto do Sô Adão abre no quintal desta banda, na porta p (0, 1 ou 2)
+  poeBanda(nome, p = 2) {
+    const q = this.g.n.m.quintal?.Q[nome]; if (!q) return false; p = [0, 1, 2].includes(p) ? p : 2; const f = q.porta(p), c = this.c.banda, n = this.g.n; c.q = nome; c.p = p; if (this.F.banda) { Object.assign(this.F.banda, f); for (const l of n.lugares) if (/^(porta:casa|garagem|guardar):banda$/.test(l.id)) Object.assign(l, { x: f.x, z: f.z, y: f.y, yaw: f.yaw }); const m = this.g.marcas.get('casa:banda'); if (m) { m.x = f.x; m.z = f.z; } const s = this.sala('banda'); if (s) { Object.assign(s.def.porta, { x: f.x, z: f.z, y: f.y, yaw: f.yaw }); if (s.montada && n.dentro !== s) s.desmonta(); } } else { this.F.banda = { ...f }; this.monta('banda'); this.c.banda = c; } return true;
+  }
   sala(id) { return this.g.n.salas.get('casa:' + id); }
   onde(id) { const s = this.g.n.dentro; return s && s.id === 'casa:' + id ? s : null; }
   get aqui() { const s = this.g.n.dentro; return s?.id.startsWith('casa:') ? s.id.slice(5) : null; }
-  nova(id) { const b = LISTA[id].base; return { t: '', renda: LISTA[id].renda, pago: 0, divida: 0, cofre: 0, tinta: ({ rangel: 0, prenda: 1, kilamba: 4, marginal: 4 })[id], fora: false, ganho: 0, gar: [], niv: Object.fromEntries(CHAVES.map((k, i) => [k, b[i]])) }; }
+  nova(id) { const b = LISTA[id].base; return { t: '', renda: LISTA[id].renda, pago: 0, divida: 0, cofre: 0, tinta: ({ banda: 2, rangel: 0, prenda: 1, kilamba: 4, marginal: 4 })[id], fora: false, ganho: 0, gar: [], niv: Object.fromEntries(CHAVES.map((k, i) => [k, b[i]])) }; }
 
   // ---------- Portas, placas e marcas no mapa ----------
   monta(id) {
@@ -82,6 +93,7 @@ export default class Casas {
     n.lugar({ id: 'garagem:' + id, x: F.x, z: F.z, y: F.y, r: 2.4, tecla: 'T', texto: () => `Garagem · ${this.c[id].gar.length} de ${L.garagem}`, quando: () => this.tem(id) && this.c[id].gar.length > 0, faz: () => this.garagem(id) });
     n.lugar({ id: 'guardar:' + id, x: F.x, z: F.z, r: 13, tecla: 'T', modo: 'carro', texto: () => this.c[id].gar.length < L.garagem ? 'Guardar na garagem' : 'Garagem cheia', quando: () => L.garagem > 0 && this.tem(id) && !g.missions.run && !g.police.level, faz: () => this.guarda1(id) });
     n.marca('casa:' + id, { x: F.x, z: F.z, get longe() { return eu.tem(id) || !eu.minhas.length ? undefined : 170; }, get letra() { return eu.tem(id) ? 'K' : 'V'; }, get cor() { return eu.tem(id) ? '#2f8f6b' : '#8a6a3f'; }, get nome() { return eu.tem(id) ? 'A tua casa · ' + L.curto : 'Casa para arrendar · ' + L.curto; } });
+    if (L.solta) return; // o Sô Adão já tem a sua placa no muro
     // Placa na parede, ao lado da porta, enquanto a casa estiver livre
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176; const x = cv.getContext('2d'); x.fillStyle = '#f3ecd8'; x.fillRect(0, 0, 256, 176); x.strokeStyle = '#b3261a'; x.lineWidth = 9; x.strokeRect(7, 7, 242, 162); x.fillStyle = '#b3261a'; x.textAlign = 'center'; x.font = '400 39px "Lilita One","Arial Black",sans-serif'; x.fillText('ARRENDA-SE', 128, 58, 224); x.fillText('VENDE-SE', 128, 102, 224); x.fillStyle = '#2a211a'; x.font = '700 21px Arial'; x.fillText('Trata: ' + MICH[L.quem].curto.replace(/^(O|A) /, ''), 128, 143, 224);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const m = this.q[id] = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.66), g.M.quadro(tx)); m.position.set(F.px + F.nz * 1.62 + F.nx * 0.14, F.y + 1.62, F.pz - F.nx * 1.62 + F.nz * 0.14); m.rotation.y = F.yaw; m.updateMatrixWorld(); m.matrixAutoUpdate = false; g.scene.add(m);
@@ -128,16 +140,17 @@ export default class Casas {
   // Regateio: três propostas, e quem pede de mais perde a paciência do outro lado
   async negoceia(id, e) {
     const g = this.g, n = g.n, L = LISTA[id], M = MICH[L.quem], c = this.c[id], B = c.neg ||= { f: M.incha, calma: M.calma, min: M.teima + Math.random() * 0.08 }, diz = (t, op, seg = 25) => n.conversa(M.nome, t, op, { corpo: e, seg }), renda = () => cem(L.renda * B.f), preco = () => cem(L.preco * B.f), entrada = () => renda() * 3, total = () => cem(preco() * 1.05);
-    let t = `${M.preco} ${fmtKz(renda())} por semana, ou ${fmtKz(preco())} e a casa é tua.`; for (;;) {
-      const r = await diz(t, [{ t: `Arrendar: duas semanas e a comissão, ${fmtKz(entrada())}`, v: 'renda', ok: n.tem(entrada()) }, { t: `Comprar, com papéis e comissão: ${fmtKz(total())}`, v: 'compra', ok: n.tem(total()) }, { t: 'Pedir um desconto', v: 'menos', ok: B.calma > 0 }, { t: 'Vou pensar', v: 'nada' }]);
+    let t = `${M.preco} ${fmtKz(renda())} por semana${L.preco ? `, ou ${fmtKz(preco())} e a casa é tua` : ''}.`; for (;;) {
+      const r = await diz(t, [{ t: `Arrendar: duas semanas e a comissão, ${fmtKz(entrada())}`, v: 'renda', ok: n.tem(entrada()) }, ...(L.preco ? [{ t: `Comprar, com papéis e comissão: ${fmtKz(total())}`, v: 'compra', ok: n.tem(total()) }] : []), { t: 'Pedir um desconto', v: 'menos', ok: B.calma > 0 }, { t: 'Vou pensar', v: 'nada' }]);
       if (r === 'renda' || r === 'compra') { const v = r === 'renda' ? entrada() : total(); if (!n.paga(v, r === 'renda' ? 'Duas semanas e comissão' : 'Casa, papéis e comissão')) return; e?.gesto?.(POSE.mostra, 2); await diz(M.fecho); return this.assina(id, r, renda()); }
       if (r !== 'menos') { if (r === 'nada') await diz(M.adeus); return; }
       const d = await n.conversa(M.nome, 'E quanto tinhas em mente?', [{ t: 'Só um bocadinho: menos 10%', v: 0.1 }, { t: 'Um preço de vizinho: menos 20%', v: 0.2 }, { t: 'Metade é que era: menos 35%', v: 0.35 }], { corpo: e }); if (!d) return; const f = B.f * (1 - d); B.calma--;
-      if (f >= B.min) { B.f = f; e?.gesto?.(POSE.conversa, 2); t = `${pick(M.desce)} Fica ${fmtKz(renda())} por semana, ou ${fmtKz(preco())} de vez.`; } else { e?.gesto?.(POSE.discute, 2); t = B.calma > 0 ? pick(M.nao) : M.chega; }
+      if (f >= B.min) { B.f = f; e?.gesto?.(POSE.conversa, 2); t = `${pick(M.desce)} Fica ${fmtKz(renda())} por semana${L.preco ? `, ou ${fmtKz(preco())} de vez` : ''}.`; } else { e?.gesto?.(POSE.discute, 2); t = B.calma > 0 ? pick(M.nao) : M.chega; }
     }
   }
-  async assina(id, modo, renda) {
-    const g = this.g, n = g.n, c = this.c[id], L = LISTA[id], s = this.sala(id), cavalgou = c.t; c.t = modo; c.renda = renda || c.renda; c.divida = 0; c.fora = false; if (modo === 'renda') c.pago = SEMANA * 2; c.neg = null; this.morada = id; g.stats.casas = (g.stats.casas || 0) + (cavalgou ? 0 : 1); this.volta(); this.tiraMicheiro(id, !this.vis); g.audio.success(); g.hud.banner('Chaves na mão', `${L.nome} · ${modo === 'renda' ? 'arrendado por ' + fmtKz(c.renda) + ' à semana' : 'é teu, com papel passado'}`, 'bom'); n.m.missoes?.publica?.('Mais uma casa com luz acesa', `${n.nome()} mora agora em ${L.nome}. Quando é a festa?`); n.avisa('casa', id, modo); g.save(); this.vis = null; if (s.montada) { await s.refaz(); if (n.dentro === s) this.chegou(id, s); } }
+  // calado: as chaves foram entregues dentro de uma missão, que já diz o que há a dizer
+  async assina(id, modo, renda, calado) {
+    const g = this.g, n = g.n, c = this.c[id], L = LISTA[id], s = this.sala(id), cavalgou = c.t; c.t = modo; c.renda = renda || c.renda; c.divida = 0; c.fora = false; if (modo === 'renda') c.pago = SEMANA * 2; c.neg = null; this.morada = id; g.stats.casas = (g.stats.casas || 0) + (cavalgou ? 0 : 1); this.volta(); this.tiraMicheiro(id, !this.vis); if (!calado) { g.audio.success(); g.hud.banner('Chaves na mão', `${L.nome} · ${modo === 'renda' ? 'arrendado por ' + fmtKz(c.renda) + ' à semana' : 'é teu, com papel passado'}`, 'bom'); n.m.missoes?.publica?.('Mais uma casa com luz acesa', `${n.nome()} mora agora em ${L.nome}. Quando é a festa?`); } n.avisa('casa', id, modo); g.save(); this.vis = null; if (s.montada) { await s.refaz(); if (n.dentro === s) this.chegou(id, s); } }
 
   // ---------- Dormir ----------
   async ate(f, seg) { const n = this.g.n, t = this.g.time + seg; while (!f() && this.g.time < t) await n.espera(0.04); return !!f(); }
@@ -190,7 +203,7 @@ export default class Casas {
   // Para o telemóvel: as casas todas, as tuas e as livres
   linhas() { const g = this.g; return Object.keys(this.F).map(id => { const L = LISTA[id], F = this.F[id], c = this.c[id]; return { nome: L.nome, desc: c.t ? this.estado(id) : `${L.txt} Desde ${fmtKz(L.renda)} por semana.`, valor: c.fora ? 'Recuperar' : 'Ir lá', faz: () => { if (c.fora) { c.fora = false; g.hud.toast(`${L.nome}: o inquilino saiu, a casa é tua outra vez`); g.save(); return; } g.setRoute?.(F.x, F.z); g.hud.toast(`Caminho marcado para ${L.curto}`); } }; }); }
   async deixa(id, valor, titulo) {
-    const g = this.g, n = g.n, c = this.c[id], M = n.m.frota, s = this.sala(id); if (this.onde(id)) { if (this.cena) { this.cena.fim(); await this.ate(() => !this.cena, 4); } await this.ate(() => !g.cut && !n.falando && !n.act, 9); await n.sai(); } if (c.cofre) n.recebe(c.cofre, 'O que estava no cofre'); if (valor) n.recebe(valor, titulo); for (const f of c.gar) if (f.meu && M && M.minhas.length < 12) { const L = M.lugarLivre(SPECS[f.t], this.F[id], 3, 90), e = { f: { ...f, x: L.x, z: L.z, y: L.yaw }, v: null }; delete e.f.meu; M.minhas.push(e); M.assinala(e); } s.desmonta(); this.c[id] = this.nova(id); if (this.morada === id) this.morada = this.minhas[0]; this.volta(); g.hud.banner(titulo, LISTA[id].nome, valor ? 'bom' : undefined); n.avisa('semCasa', id); g.save(); }
+    const g = this.g, n = g.n, c = this.c[id], M = n.m.frota, s = this.sala(id); if (this.onde(id)) { if (this.cena) { this.cena.fim(); await this.ate(() => !this.cena, 4); } await this.ate(() => !g.cut && !n.falando && !n.act, 9); await n.sai(); } if (c.cofre) n.recebe(c.cofre, 'O que estava no cofre'); if (valor) n.recebe(valor, titulo); for (const f of c.gar) if (f.meu && M && M.minhas.length < 12) { const L = M.lugarLivre(SPECS[f.t], this.F[id], 3, 90), e = { f: { ...f, x: L.x, z: L.z, y: L.yaw }, v: null }; delete e.f.meu; M.minhas.push(e); M.assinala(e); } s.desmonta(); this.c[id] = Object.assign(this.nova(id), LISTA[id].solta && { q: c.q, p: c.p }); if (this.morada === id) this.morada = this.minhas[0]; this.volta(); g.hud.banner(titulo, LISTA[id].nome, valor ? 'bom' : undefined); n.avisa('semCasa', id); g.save(); }
 
   // ---------- Garagem ----------
   async guarda1(id) {
@@ -210,10 +223,10 @@ export default class Casas {
   depois(dt) { this.olho.depois(dt); }
 
   // ---------- Começar em casa, gravar ----------
-  comeca(s) { const g = this.g, n = g.n, id = this.morada; this.h0 = g.sky.hour; this.volta(); if (g.rede.on || !s || !id || !this.tem(id) || this.c[id].fora || !g.missions.done && !g.stats.noites) return; const F = this.F[id]; g.player.place(F.x, F.y + 0.05, F.z, F.yaw); g.focus.copy(g.player.pos); n.daqui(0.05, () => n.entra('casa:' + id)); }
+  comeca(s) { const g = this.g, n = g.n, id = this.morada, E = n.m.missoes?.esc || {}; if (E.quintal && !this.F.banda) this.poeBanda(E.quintal, E.porta); this.h0 = g.sky.hour; this.volta(); if (g.rede.on || !s || !id || !this.tem(id) || this.c[id].fora || !g.missions.done && !g.stats.noites) return; const F = this.F[id]; g.player.place(F.x, F.y + 0.05, F.z, F.yaw); g.focus.copy(g.player.pos); n.daqui(0.05, () => n.entra('casa:' + id)); }
   guarda() { const o = {}; for (const id of this.minhas) { const { neg, sai, ...c } = this.c[id]; o[id] = { ...c, pago: round(c.pago * 10) / 10, divida: round(c.divida * 10) / 10, ganho: round((c.ganho || 0) * 10) / 10 }; } return { c: o, m: this.morada }; }
   carrega(o) {
-    this.h0 = null; for (const id in this.F) { const s = this.sala(id), e = o?.c?.[id], c = this.c[id] = this.nova(id); if (s.montada && this.g.n.dentro !== s) s.desmonta(); if (e?.t !== 'renda' && e?.t !== 'compra') continue; c.t = e.t; c.renda = num(e.renda, 50, 1e6, c.renda); c.pago = num(e.pago, 0, 1e5, SEMANA); c.divida = num(e.divida, 0, PRAZO, 0); c.cofre = round(num(e.cofre, 0, 1e9, 0)); c.tinta = floor(num(e.tinta, 0, TINTAS.length - 1, c.tinta)); c.fora = !!e.fora; c.ganho = num(e.ganho, 0, SEMANA, 0); c.gasto = num(e.gasto, 0, 1e7, 0); for (const k of CHAVES) c.niv[k] = floor(num(e.niv?.[k], 0, 2, c.niv[k])); if (Array.isArray(e.gar)) c.gar = e.gar.filter(f => f && typeof f === 'object' && Object.hasOwn(SPECS, f.t)).slice(0, LISTA[id].garagem); }
+    this.h0 = null; const B = o?.c?.banda; if (B?.t === 'renda' && typeof B.q === 'string') this.poeBanda(B.q, B.p); for (const id in this.F) { const s = this.sala(id), e = o?.c?.[id], c = this.c[id] = Object.assign(this.nova(id), LISTA[id].solta && { q: this.c[id].q, p: this.c[id].p }); if (s.montada && this.g.n.dentro !== s) s.desmonta(); if (e?.t !== 'renda' && e?.t !== 'compra') continue; c.t = e.t; c.renda = num(e.renda, 50, 1e6, c.renda); c.pago = num(e.pago, 0, 1e5, SEMANA); c.divida = num(e.divida, 0, PRAZO, 0); c.cofre = round(num(e.cofre, 0, 1e9, 0)); c.tinta = floor(num(e.tinta, 0, TINTAS.length - 1, c.tinta)); c.fora = !!e.fora; c.ganho = num(e.ganho, 0, SEMANA, 0); c.gasto = num(e.gasto, 0, 1e7, 0); for (const k of CHAVES) c.niv[k] = floor(num(e.niv?.[k], 0, 2, c.niv[k])); if (Array.isArray(e.gar)) c.gar = e.gar.filter(f => f && typeof f === 'object' && Object.hasOwn(SPECS, f.t)).slice(0, LISTA[id].garagem); }
     this.morada = o?.m && this.F[o.m] && this.tem(o.m) ? o.m : this.minhas[0]; this.volta();
   }
 }

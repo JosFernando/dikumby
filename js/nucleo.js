@@ -128,7 +128,7 @@ export class Nucleo {
   nome() { return this.m.perfil?.nome || 'Kiala'; }
   // Preço já com as medidas de quem governa a Câmara ('oficina', 'comida', 'catamara', 'mar', 'stop') e com os saldos que houver na cidade. A
   // multa da operação stop e o que se recebe pelo peixe não têm saldo
-  preco(tipo, v) { const x = this.m.civica?.preco?.(tipo, v) ?? v, k = this.g.mundo.precos; return k === 1 || tipo === 'stop' || tipo === 'mar' || !(x > 0) ? x : Math.max(10, Math.round(x * k / 10) * 10); }
+  preco(tipo, v) { v = this.m.fama?.preco(tipo, v) ?? v; const x = this.m.civica?.preco?.(tipo, v) ?? v, k = this.g.mundo.precos; return k === 1 || tipo === 'stop' || tipo === 'mar' || !(x > 0) ? x : Math.max(10, Math.round(x * k / 10) * 10); }
   // ---------- Dinheiro ----------
   tem(v) { return this.g.player.money >= v; }
   // calado: pagamento sem ninguém à frente (telefone, apostas entre jogadores)

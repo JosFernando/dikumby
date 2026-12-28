@@ -282,13 +282,24 @@ A dormir recuperas a vida e o fôlego. A jogar só, a noite passa à tua frente 
 tirar-te uns kwanzas do bolso; se tiveres o teu cão contigo, ele não deixa.
 
 A TUA VIDA
-A história principal chama-se «Formar família» e tem dez capítulos: o assalto, a fuga, o primeiro
-trabalho, um tecto, alguém especial, o pedido, o casamento, a casa, os filhos e uma manhã no
-Farol da Ilha. Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa: lá estão
-os capítulos e mais cinco caminhos (missões, casa, trabalho, amor e família, e os teus pais).
-Cada um diz o que já fizeste, o que falta e quanto se ganha. Escolhe um: o passo seguinte fica
-escrito no cimo do ecrã, com setas no chão até lá. Para o esconder, desliga «Mostrar no ecrã o
-passo seguinte» em Pausa > Definições.
+A história principal chama-se «Formar família». Tem um prólogo (o assalto e a fuga, que podes
+deixar para depois) e nove capítulos: chegar à banda, primeiro dinheiro, alguém especial, namorar,
+casa própria, alambamento, casamento, filhos e família completa.
+Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa: lá estão os capítulos e
+mais cinco caminhos (missões, casa, trabalho, amor e família, e os teus pais). Cada um diz o que
+já fizeste, o que falta e quanto se ganha. Escolhe um: o passo seguinte fica escrito no cimo do
+ecrã, com setas no chão até lá. Para o esconder, desliga «Mostrar no ecrã o passo seguinte» em
+Pausa > Definições.
+
+TRÊS CAMINHOS
+Os capítulos 1, 2 e 3 já se podem fazer de três maneiras. HONESTO: trabalhar, juntar e pedir
+ajuda; é mais lento e dá confiança. ESPERTO: favores, contactos e informação. FORA DA LEI: rende
+depressa, mas traz custos e gente atrás de ti. Antes de escolheres vês o tempo, o ganho e o risco.
+Podes mudar a meio: B > O que fazer > Mudar de caminho. Se falhares, repetes só a última etapa.
+Nenhum caminho é o certo, e todos lá chegam.
+A banda lembra-se do que fazes. O respeito (0 a 100) sobe com trabalho, palavra cumprida e ajuda.
+A suspeita (0 a 100) sobe com crimes e desce com o tempo. Os contactos são quem te conhece e te
+deve favores. Mexem nos preços, nas conversas e na polícia. Vês tudo em B > O que fazer.
 
 NÍVEIS E KUMBU À VISTA
 Missões, trabalho, família e passeios dão pontos, e com eles sobes de nível, do 1 ao 30. Passar

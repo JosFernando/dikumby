@@ -10,6 +10,7 @@ import { lugar, lugarPara } from '../carros/sentado.js';
 import { tempo } from '../legendas.js';
 import { gesto, gestoDe } from '../gente/gestos.js';
 import { Carga, nasCostas, segura, semAlca } from '../gente/carga.js';
+import { Muda } from '../mod/trilhos.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hyp = (a, b) => Math.sqrt(a * a + b * b), suave = t => t * t * (3 - 2 * t);
 const T = Math.PI * 2;
 // Cilindro em pé com tampas: base em y, altura h
@@ -37,6 +38,7 @@ export const COISAS = {
   figura: g => { cil(g, 0, 0, 0, 0.1, 0.3, col('#7b5233'), 10); g.sphere(0, 0.38, 0, 0.075, 0.08, 0.075, col('#5b3a22'), null, 9, 7); g.box(-0.11, 0.12, -0.02, 0.11, 0.2, 0.12, col('#e6dcc3')); },
 };
 
+const SEMNOME = /^(Guarda|Passageir|Client|Homem|Mulher|Senhora?|Vizinh|Jovem|Rapaz|Moça|Pol[ií]c|Agente|Patrão|Comprador|Estudante|Médic|Enfermeir)/;
 export class Guiao {
   constructor(mod, L, q) { this.mod = mod; this.g = mod.g; this.n = mod.g.n; this.M = mod.g.missions; this.L = L; this.q = q; this.d = {}; this.sais = []; this.malhas = []; this.comp = []; this.fim = false; this.passo = 0; this.bonus = 0; this.fl = 0; }
   // Ouve um acontecimento do jogo só enquanto a missão dura
@@ -51,6 +53,12 @@ export class Guiao {
   noFim(f) { this.sais.push(f); return f; }
   vivo() { if (this.fim) throw this.M.novaFalha(''); }
   falha(txt) { throw this.M.novaFalha(txt); }
+  // Largar este caminho e entrar noutro ('honesto', 'esperto' ou 'lei'), na etapa i (js/mod/trilhos.js)
+  muda(c, i = 0) { throw new Muda(c, i); }
+  // Dinheiro recebido a meio de um caminho: conta uma vez só, mesmo que se repita a etapa
+  ganha(chave, kz, motivo) { const T = this.n.m.trilhos; return T ? T.paga(this.q, chave, kz, motivo) : 0; }
+  // Respeito, suspeita e contactos: m.fama({ r: 3, s: -2, c: ['zeca'] })
+  fama(o) { this.n.m.fama?.muda(o); }
   // ---------- Esperar ----------
   espera(f) { return this.fim ? Promise.reject(this.M.novaFalha('')) : this.M.wait(f); }
   dorme(s) { const t = this.g.time + s; return this.espera(() => this.g.time > t); }
@@ -138,7 +146,7 @@ export class Guiao {
   async entrega(a, texto = 'Entregar', o = {}) { if (this.peso?.c) { const { seg, gesto: _, ...r } = o, q = { r: 2.2, ...r, texto }; if (a._b) await this.da(a, q); else this.tiraCoisa(await this.poe(a, q)); return; } await this.usa(a, texto, o.seg ?? 0.5, { r: 2.2, gesto: 'da', ...o }); this.largaPeso(); }
   // ---------- Pessoas ----------
   // o: { nome, st, fixo, amigo, vida, set }
-  pessoa(look, x, z, yaw = 0, o = {}) { const g = this.g, e = g.peds.spawn({ pos: V(x, o.y ?? this.chao(x, z), z), look, set: { keep: true, friend: o.amigo !== false, st: o.st || 'idle', yaw, face: o.face !== false, wt: 1e9, ...(o.y !== undefined && { chao: o.y }), ...o.set } }); if (!e) return null; e.yaw = yaw; e.nomeM = o.nome; this.M.temp.push({ ped: e }); return e; }
+  pessoa(look, x, z, yaw = 0, o = {}) { const g = this.g, e = g.peds.spawn({ pos: V(x, o.y ?? this.chao(x, z), z), look, set: { keep: true, friend: o.amigo !== false, st: o.st || 'idle', yaw, face: o.face !== false, wt: 1e9, /* quem tem nome próprio tem sempre a mesma cara e a mesma roupa */ ...(o.nome && !SEMNOME.test(o.nome) && { variante: 0, escala: 1 }), ...(o.y !== undefined && { chao: o.y }), ...o.set } }); if (!e) return null; e.yaw = yaw; e.nomeM = o.nome; this.M.temp.push({ ped: e }); return e; }
   some(e) { if (e && !e.gone) this.g.peds.remove(e); }
   olha(e, a) { const q = a?.pos || a || this.p.pos; e.face = !a; e.yaw = Math.atan2(q.x - e.pos.x, q.z - e.pos.z); }
   // Vai a pé até um ponto (contorna paredes e gente). Longe da vista, ou preso num canto, adianta caminho

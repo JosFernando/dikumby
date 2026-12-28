@@ -11,7 +11,7 @@ import { banda, diz, tira } from './golpe.js';
 import { Cable } from '../vehicle.js';
 import { POSE } from '../gente/poses.js';
 import { gesto } from '../gente/gestos.js';
-import { servicos } from '../vida/capitulos.js';
+import { servicos } from '../vida/caminhos.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const { PI, atan2, hypot, max, min, random, sin, cos } = Math, COB = 'Cobrador', LUE = 'Lueji', MIUDOS = m => m.n.m.familia.s.F;
 // Os miúdos, a Kiesse, o Nzinga…

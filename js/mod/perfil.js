@@ -1,5 +1,6 @@
 // Perfil: quem se é, como se anda vestido e o que já se fez.
 // Para os outros módulos (n.m.perfil): nome, av, abre(), roupas, tem(id), da(id), veste(id), foto(canvas, id); ver o fim da classe.
+import { TOTAL, migra, quantos } from '../vida/capitulos.js';
 import { BARCOS } from '../barco.js';
 import { perto as aguaPerto } from '../veiculos/agua.js';
 import { lookDe, preparaGente, primeiraFornada } from '../people.js';
@@ -73,7 +74,7 @@ export default class Perfil {
   poeCorpo() { const p = this.g.player, l = this.av ? lookDe(this.av) : this.g.state === 'play' ? 'kiala' : 'base'; if (p.st === 'rag') { this.falta = true; return; } this.falta = false; if ((p.look || 'base') === l) return; p.vestir(0, l); }
 
   // ---------- Menu inicial, jogo novo e sala dos amigos ----------
-  menu() { const s = this.g.saved; if (!s) return; this.le(s.mod?.perfil); if (this.bairro) this.prepara(this.bairro); const c = $('#cont'); if (c) { c.textContent = 'Jogar só'; const d = Array.isArray(s.mod?.historia) ? s.mod.historia.length : 0; c.append(el('small', '', `${this.nome} · ${d > 9 ? 'história completa' : `${d} de 10 capítulos`} · ${fmtKz(s.money ?? 1500)}`)); } }
+  menu() { const s = this.g.saved; if (!s) return; this.le(s.mod?.perfil); if (this.bairro) this.prepara(this.bairro); const c = $('#cont'); if (c) { c.textContent = 'Jogar só'; const d = quantos(migra(s.mod?.historia)); c.append(el('small', '', `${this.nome} · ${d >= TOTAL ? 'história completa' : `${d} de ${TOTAL} capítulos`} · ${fmtKz(s.money ?? 1500)}`)); } }
   novoJogo() {
     const g = this.g, s = g.saved, m = MODELOS[0]; if (this.est.on) return; g.audio.start?.(); this.est.abre({ modo: 'novo', a: le(m[2]), ficha: { nome: 'Kiala', alcunha: '', bairro: 'Sambizanga', frase: '', trato: 'ela', deModelo: true }, aviso: s ? `Já há um jogo gravado (${this.nome}, ${fmtKz(s.money ?? 1500)}). Ao entrar, este fica no lugar dele.` : '', banda: v => this.prepara(v), pronto: r => { g.toque(); g.quando(() => { this.novo = r; this.vai = this.fresco = true; g.fadeV = 1; g.fade(0); g.begin(false); g.save(); }); } });
   }

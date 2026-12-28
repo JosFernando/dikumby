@@ -15,7 +15,7 @@ function veste(a0, corte) {
 }
 const base = (look, v = 0) => { const L = LOOKS[look]; return L?.a ? acerta({ ...L.a, ...(L.v?.[v % L.v.length] || {}) }) : null; };
 // Quem joga: devolve { look, av }. av vai para a rede, para os outros verem a mesma roupa
-export function deQuemJoga(n, corte) { const t = n.m.perfil?.av, a0 = t ? le(t) : LOOKS.kiala?.a || le(MODELOS[0][2]); const av = escreve(veste(a0, corte)); return { look: lookDe(av), av }; }
+export function deQuemJoga(n, corte) { const t = n.m.perfil?.av, a0 = t ? le(t) : { ...le(MODELOS[0][2]), cabelo: le(faz({ corpo: 'f', cabelo: 'afro' })).cabelo }; /* quem não escolheu figura joga com a Kiala da capa, de cabelo afro */ const av = escreve(veste(a0, corte)); return { look: lookDe(av), av }; }
 export const cortesDe = n => { const t = n.m.perfil?.av; return FEM(le(t || MODELOS[0][2])) ? ['vestido', 'fato', 'samakaka'] : ['fato', 'samakaka']; };
 // A pessoa com quem se casa: de vestido comprido ou de fato, e de samakaka se quem joga for de samakaka
 export function dePar(p, corte, chapeu) { const a0 = base(p.look, p.v); if (!a0) return { look: p.look, v: p.v || 0 }; const k = corte === 'samakaka' ? corte : FEM(a0) ? 'vestido' : 'fato', a = veste(a0, k); if (chapeu) a.chapeu = a0.chapeu; const look = 'boda' + escreve(a); LOOKS[look] ||= { a, t: [[null, null]], perto: 1 }; return { look, v: 0 }; }

@@ -22,6 +22,7 @@ const CAP = [
 export const artigo = nome => (/^(Tio|Kota (?!Domingas|Filó)|Mestre|Dedé|Nelo|Beto|Sô )/.test(nome) ? 'o' : 'a');
 const FAZ = {
   golpe: 'O banco ficou com o dinheiro da kixikila. Entra, abre o cofre e sai com a caixa 17.', fuga: 'A Lueji foi presa por te ajudar. Leva-lhe calulu à visita e tira-a de lá à noite.',
+  banda: 'Arranja um quarto no quintal do Sô Adão: a trabalhar, a trocar favores ou à socapa.', kumbu: 'Junta 10 000 Kz para entrar na kixikila. Escolhes tu como.', alguem: 'Há festa no quintal. Conhece alguém e ganha a sua confiança.',
   saida: 'O Falcato sai do tribunal. Não vai correr como pensas.', paredes: 'Recebe o dinheiro da renda, arranja casa e passa lá a primeira noite.', luzfoi: 'Falta a luz no posto do Rangel. Põe o gerador a trabalhar.', batida: 'Dança no Clube Maresia e faz três perguntas a quem trata das contas.',
   casamento: 'Escolhe a roupa, vai em cortejo até à Ilha e diz que sim antes de o sol se pôr.', aurora: 'A Mamã Joaquina fica com os miúdos. Vai ver o sol nascer a dois.',
   caderno: 'Descobre quanto deve cada freguês da Mana Zita. Nem todos dizem a verdade.', trabalho: 'Fotografa cinco sítios de Luanda e ouve o que diz o guia.',
@@ -43,7 +44,7 @@ export function missoes(g) {
 
 // ---------- Casa ----------
 export function casa(g) {
-  const n = g.n, C = n.m.casas, F = C?.F || {}, ids = Object.keys(F).sort((a, b) => LISTA[a].renda - LISTA[b].renda), minhas = C?.minhas || [], tem = minhas.length > 0, kz = g.player.money, cem = v => round(v / 100) * 100, entrada = id => cem(LISTA[id].renda) * 3, barata = ids[0], alvo = tem ? null : ids.filter(id => entrada(id) <= kz).pop() || barata, pt = id => (F[id] ? { x: F[id].x, z: F[id].z } : null), eu = C?.morada && minhas.includes(C.morada) ? C.morada : minhas[0], c = eu && C.c[eu]; if (!barata) return { estado: '', passos: [], mais: [] };
+  const n = g.n, C = n.m.casas, F = C?.F || {}, ids = Object.keys(F).filter(id => !LISTA[id].solta).sort((a, b) => LISTA[a].renda - LISTA[b].renda), minhas = C?.proprias || [], tem = minhas.length > 0, kz = g.player.money, cem = v => round(v / 100) * 100, entrada = id => cem(LISTA[id].renda) * 3, barata = ids[0], alvo = tem ? null : ids.filter(id => entrada(id) <= kz).pop() || barata, pt = id => (F[id] ? { x: F[id].x, z: F[id].z } : null), eu = C?.morada && minhas.includes(C.morada) ? C.morada : minhas[0], c = eu && C.c[eu]; if (!barata) return { estado: '', passos: [], mais: [] };
   const L = LISTA[alvo || barata]; return {
     estado: tem ? `${LISTA[eu].nome} · ${(t => t[0].toLowerCase() + t.slice(1))(C.estado(eu))}` : 'Ainda não tens casa', passos: [
       { t: `Juntar ${fmtKz(entrada(barata))}`, d: 'É o que custa entrar na casa mais barata: duas semanas de renda e a comissão.', ok: tem || kz >= entrada(barata), v: `Tens ${fmtKz(kz)}`, o: `Junta ${fmtKz(entrada(barata))} para arrendar casa`, vai: 'trabalho' },
@@ -75,6 +76,7 @@ export const OFICIOS = [
   { t: 'Ajudar numa campanha', paga: 'Paga ao fim do serviço', d: 'Cartazes, panfletos ou carro de som, de segunda a sexta.', k: ['campanha'], onde: g => marca(g, 'banca:') },
 ];
 export const feitos = (g, o) => o.k.reduce((a, k) => a + (S(g)[k] || 0), 0);
+export const servicos = g => OFICIOS.reduce((a, o) => a + feitos(g, o), 0);
 export function trabalho(g) {
   const T = OFICIOS.reduce((a, o) => a + feitos(g, o), 0), D = OFICIOS.filter(o => feitos(g, o) > 0).length, kz = g.player.money, r = OFICIOS.filter(o => o.o && !feitos(g, o))[0] || OFICIOS[1], p = o => { const q = o.onde?.(g); return q ? { x: q.x, z: q.z } : null; };
   return { estado: T ? `${T} ${T === 1 ? 'serviço feito' : 'serviços feitos'}` : 'Ainda não ganhaste nada a trabalhar', passos: [

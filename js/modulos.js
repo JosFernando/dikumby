@@ -42,7 +42,10 @@ export const NOMES = [
   'conta', // A conta de quem joga: criar, entrar, recuperar a senha e escolher entre dois jogos
   'objectos', // Pegar em caixotes, cadeiras, bolas e outras coisas da rua: levar, pousar e atirar
   'nivel', // Níveis: o que já se fez conta, e o kumbu de cada pessoa à vista
-  'historia', // «Formar família», a história principal: toma nota dos dez capítulos e passa ao seguinte
+  'fama', // O que a banda sabe de ti: respeito, suspeita e contactos
+  'trilhos', // Os três caminhos de cada capítulo: escolher, mudar a meio, guardar a etapa
+  'historia', // «Formar família», a história principal: toma nota dos capítulos e passa ao seguinte
+  'quintal', // O quintal do Sô Adão ao pé de cada banda: três quartos, muro por acabar e mesa de dominó
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

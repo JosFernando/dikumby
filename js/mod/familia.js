@@ -60,7 +60,7 @@ export default class Familia {
     return this.juntos ? [{ t: 'Vamos para casa', v: S => { S.txt = this.l(['Bora. Estou a sonhar com o sofá.', 'Vamos. Hoje há sobras!']); S.fim = true; S.depois = () => { if (this.n.m.amores.sai(a, null, 'ja', S.e)) this.leva(this.s.casa); }; } }] : null;
   }
   // Uma casa nossa onde se possa entrar
-  livre1() { const C = this.casas; if (!C) return null; const L = C.minhas.filter(id => !C.c[id].fora); return L.includes(C.morada) ? C.morada : L[0] || null; }
+  livre1() { const C = this.casas; if (!C) return null; const L = C.proprias.filter(id => !C.c[id].fora); return L.includes(C.morada) ? C.morada : L[0] || null; }
   leva(id) { const F = this.casas?.F[id]; if (F) { this.g.userGoal(F.x, F.z); this.g.hud.toast(`Caminho marcado: ${LISTA[id].curto}`); } }
   // Com casa, vai-se lá à espera da mala; sem casa, mostra-se a mais barata que esteja livre
   combina(id) { if (id) { this.s.vem = 1; this.leva(id); } else { const v = Object.keys(this.casas?.F || {}).sort((a, b) => LISTA[a].renda - LISTA[b].renda)[0]; if (v) this.leva(v); } this.g.save(); }
@@ -99,7 +99,7 @@ export default class Familia {
   app(c, h) {
     const F = this.n.m.telemovel, A = this.n.m.amores, S = this.s, a = this.a, p = this.passo(); const d = el('div', 'fam-passo'); d.append(el('b', '', p.t), el('small', '', p.d)); c.append(d); if (p.onde) c.append(F.linha({ t: 'Levar-me lá', classe: 'curto' }, () => F.leva(p.onde, p.t))); else if (p.fio) c.append(F.linha({ t: 'Escrever', d: p.fio.p.nome, classe: 'curto' }, () => F.verFio('am:' + p.fio.id)));
     if (a?.fase === 3 && S.ped) { c.append(el('h3', '', 'A lista do pedido')); for (const i of this.pedido.lista()) c.append(F.linha({ t: i.t, d: i.d, v: i.ok ? '✓' : '', classe: 'curto' + (i.ok ? ' feito' : '') }, !i.ok && this.pedido.onde(i.k) ? () => F.leva(this.pedido.onde(i.k), i.t) : null)); }
-    if (S.casa) { const [, nome] = T.HUMOR.find(x => S.humor >= x[0]); c.append(el('h3', '', this.juntos ? nome : 'A tua casa')); if (this.juntos) { const b = el('div', 'fam-barra'), i = el('i'); i.style.width = round(S.humor) + '%'; b.append(i); c.append(b); } c.append(F.linha({ t: LISTA[S.casa].nome, d: `Na caixa da casa: ${fmtKz(S.caixa)}`, classe: 'curto' }, () => F.leva(this.casas.F[S.casa], LISTA[S.casa].curto))); const o = this.casas.minhas.filter(id => id !== S.casa && !this.casas.c[id].fora); for (const id of o) c.append(F.linha({ t: `Mudar a família para ${LISTA[id].curto}`, classe: 'curto' }, () => { if (this.n.dentro?.id === 'casa:' + S.casa) { this.g.hud.toast('Sai primeiro de casa'); return; } this.mora(id); h.refaz(); })); this.filhos.app(c, F); }
+    if (S.casa) { const [, nome] = T.HUMOR.find(x => S.humor >= x[0]); c.append(el('h3', '', this.juntos ? nome : 'A tua casa')); if (this.juntos) { const b = el('div', 'fam-barra'), i = el('i'); i.style.width = round(S.humor) + '%'; b.append(i); c.append(b); } c.append(F.linha({ t: LISTA[S.casa].nome, d: `Na caixa da casa: ${fmtKz(S.caixa)}`, classe: 'curto' }, () => F.leva(this.casas.F[S.casa], LISTA[S.casa].curto))); const o = this.casas.proprias.filter(id => id !== S.casa && !this.casas.c[id].fora); for (const id of o) c.append(F.linha({ t: `Mudar a família para ${LISTA[id].curto}`, classe: 'curto' }, () => { if (this.n.dentro?.id === 'casa:' + S.casa) { this.g.hud.toast('Sai primeiro de casa'); return; } this.mora(id); h.refaz(); })); this.filhos.app(c, F); }
     c.append(el('h3', '', 'Quem conheces')); A.app(c, h);
   }
 
