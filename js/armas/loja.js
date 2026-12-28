@@ -1,5 +1,5 @@
 // Casa Savana: caça, pesca e segurança. Armas só com licença, e a licença tira-se na carreira de tiro, nas traseiras da loja.
-// O que a casa não vende aparece à noite, com quem não dá o nome. A blindagem dos carros é na oficina do Tio Beto (js/hud.js).
+// O que a casa não vende tem o Faísca, no Sambizanga, a qualquer hora e sem licença. A blindagem dos carros é na oficina do Tio Beto (js/hud.js).
 import * as THREE from 'three';
 import { el } from '../nucleo.js';
 import { GB, col } from '../geo.js';
@@ -31,12 +31,11 @@ export class Loja {
     const g = this.g = A.g, n = g.n, F = g.city.savana; this.A = A; this.alvos = []; this.meu = null; this.ronda = null; this.rec = 0; this.sabe = 0; this.chumbou = 0; this.ganhou = 0; this.t = 0; this.fe = null; n.estilo('armaria', CSS);
     [[-3.3, -2.6], [0, -3.4], [3.3, -2.6], [-1.7, -7], [1.8, -7.4], [-3.6, -8], [3.7, -11.6], [0.2, -11.9], [-2.6, -11.8]].forEach(([x, z], i) => this.alvos.push(new Alvo(this, x, z, i < 3 ? 0 : i < 6 ? 1 : 2)));
     if (F) { n.interior({ id: SALA, nome: 'Casa Savana', legenda: 'Caça, pesca e segurança', semMissao: true, porta: { x: F.x, z: F.z, y: F.y, yaw: F.yaw, semPolicia: true, quando: () => !g.missions.run, anel: '#b98a3a' }, tam: [11, 27, 3.3], saida: [-2.6, 13.5], cores: { chao: '#7d6a52', parede: '#c9bd9f', tecto: '#d8d2c2' }, pisos: { chao: 'mosaico', parede: 'liso' }, luz: [0.3, 0.28, 0.25], constroi: (k, s) => this.ergue(k, s), entra: s => this.chega(s), saiu: () => this.larga(), update: (s, dt) => this.dentro(s, dt) }); n.marca('savana', { x: F.x, z: F.z, letra: 'S', cor: '#8a6a2f', nome: 'Casa Savana · armas e coletes', longe: 170 }); n.dica({ id: 'savana', grupo: 'Armas', titulo: 'Casa Savana', txt: 'Vende armas a quem tem <b>licença</b>. O exame é lá dentro: sete acertos em dez.', x: F.x, z: F.z, r: 14 }); }
-    const c = g.city, q = c.acha?.(612, -640, 1.4, 60, 0.8) || { x: 612, z: -640 }; this.fp = { x: q.x ?? q[0], z: q.z ?? q[1] }; n.lugar({ id: 'faisca', x: this.fp.x, z: this.fp.z, r: 2.6, texto: `Falar com ${CONTACTO}`, quando: () => !!this.fe && !this.fe.gone && this.fe.st !== 'rag' && !g.police.level, faz: () => this.candonga() }); n.marca('faisca', { x: this.fp.x, z: this.fp.z, letra: 'F', cor: '#6a2f4a', nome: 'Contacto da noite', longe: 260, quando: () => !!this.sabe && this.noite() });
+    const c = g.city, q = c.acha?.(612, -640, 1.4, 60, 0.8) || { x: 612, z: -640 }; this.fp = { x: q.x ?? q[0], z: q.z ?? q[1] }; n.lugar({ id: 'faisca', x: this.fp.x, z: this.fp.z, r: 2.6, texto: `Falar com ${CONTACTO}`, quando: () => !!this.fe && !this.fe.gone && this.fe.st !== 'rag' && !g.police.level, faz: () => this.candonga() }); n.marca('faisca', { x: this.fp.x, z: this.fp.z, letra: 'F', cor: '#6a2f4a', nome: 'Faísca · armas sem licença', longe: 260 });
     n.ouve('morto', () => this.larga()); n.ouve('detido', () => this.larga());
   }
-  noite() { const h = this.g.sky.hour; return h >= 20 || h < 5; }
   guarda() { return this.sabe || this.rec || this.chumbou || this.ganhou ? [this.sabe, this.rec, this.chumbou, this.ganhou] : undefined; }
-  carrega(o) { this.larga(); const q = Array.isArray(o) ? o : []; this.sabe = q[0] ? 1 : 0; this.rec = clamp(q[1] | 0, 0, 9999); this.chumbou = q[2] ? 1 : 0; this.ganhou = q[3] ? 1 : 0; }
+  carrega(o) { this.larga(); const q = Array.isArray(o) ? o : []; this.sabe = q[0] ? 1 : 0; /* já se perguntou pelas pesadas */ this.rec = clamp(q[1] | 0, 0, 9999); this.chumbou = q[2] ? 1 : 0; this.ganhou = q[3] ? 1 : 0; }
   // Só para lá da parede das armas é que se pode ter uma na mão
   get naCarreira() { const s = this.g.n.dentro; return s?.id === SALA && this.g.player.pos.z - s.O.z < 7.2; }
 
@@ -96,11 +95,11 @@ export class Loja {
   // ---------- Balcão e candonga ----------
   async balcao(e) {
     const g = this.g, n = g.n, A = this.A, h = g.sky.hour, oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; const r = await n.conversa(DONA, A.lic ? pick([`${oi}! O que vai ser hoje?`, 'Entre, entre. Chegou material novo.', `${oi}. Colete ou munição?`]) : [`${oi}. Canas, coletes, catanas: é escolher.`, 'Armas de fogo, só com licença. Fala com o Mestre Simões.'], [{ t: 'Ver o que há', v: 1 }, !this.sabe && { t: 'E coisas mais pesadas?', v: 2 }, { t: 'Só estou a ver', v: 0 }].filter(Boolean), { corpo: e });
-    if (r === 1) this.montra({ titulo: 'Casa Savana', sub: () => A.lic ? 'Com licença, está tudo à venda' : 'Sem licença só levas o que não dispara', L: LISTA.filter(a => a.preco && !a.noite), mun: ['curta', 'grossa', 'cartucho'], col: [1, 2] }); else if (r === 2) { const t = await n.conversa(DONA, ['Isso não se vende, e eu não ouvi a pergunta.', 'Dizem que à noite, no Sambizanga, há quem atenda por Faísca.'], null, { corpo: e }); if (t) { this.sabe = 1; g.hud.toast('Contacto da noite: no mapa é um olho, das 20h às 5h', 'bom'); g.save(); } }
+    if (r === 1) this.montra({ titulo: 'Casa Savana', sub: () => A.lic ? 'Com licença, está tudo à venda' : 'Sem licença só levas o que não dispara', L: LISTA.filter(a => a.preco && !a.noite), mun: ['curta', 'grossa', 'cartucho'], col: [1, 2] }); else if (r === 2) { const t = await n.conversa(DONA, ['Isso não se vende, e eu não ouvi a pergunta.', 'Dizem que no Sambizanga há quem atenda por Faísca.'], null, { corpo: e }); if (t) { this.sabe = 1; g.hud.toast('O Faísca está no mapa: é um olho, no Sambizanga', 'bom'); g.save(); } }
   }
   async candonga() {
     const g = this.g, n = g.n, e = this.fe; const r = await n.conversa(CONTACTO, pick([['Fala baixo.', 'Mostra o kumbu primeiro.'], ['Tu não me conheces, eu não te conheço.', 'O que é que precisas?'], ['Rápido, que a patrulha passa daqui a pouco.']]), [{ t: 'Ver o que há', v: 1 }, { t: 'Enganei-me', v: 0 }], { corpo: e }); if (r !== 1) return; this.comprou = 0;
-    const h = this.montra({ titulo: 'Da mala do carro', sub: 'Sem licença, sem papel e sem troca', L: LISTA.filter(a => a.mun || a.noite), mun: ['curta', 'grossa', 'cartucho', 'longa'], col: [2, 3], caro: 1.3, livre: true }); await h.espera; if (!this.comprou) return; if (Math.random() < 0.16 && g.time > (this.rusgaT || 0)) { this.rusgaT = g.time + 900; g.vida?.fala?.diz?.(e, 'Rusga! Foge!', 2.4); n.daqui(0.6, () => g.police.crime(0.55, 'Compra de armas na candonga', true)); } else g.vida?.fala?.diz?.(e, pick(['Nunca me viste.', 'Vai pela sombra.', 'Boa noite e juízo.']), 2.4);
+    const h = this.montra({ titulo: 'Da mala do carro', sub: 'Sem licença, sem papel e sem troca', L: LISTA.filter(a => a.mun || a.noite), mun: ['curta', 'grossa', 'cartucho', 'longa'], col: [2, 3], caro: 1.3, livre: true }); await h.espera; if (!this.comprou) return; if (Math.random() < 0.16 && g.time > (this.rusgaT || 0)) { this.rusgaT = g.time + 900; g.vida?.fala?.diz?.(e, 'Polícia! Foge!', 2.4); n.daqui(0.6, () => g.police.crime(0.55, 'Compra de armas na candonga', true)); } else g.vida?.fala?.diz?.(e, pick(['Nunca me viste.', 'Vai pela sombra.', 'Boa noite e juízo.']), 2.4);
   }
   // Painel com o desenho de cada coisa. livre: não pede licença; caro: quanto se paga a mais por isso
   montra({ titulo, sub, L, mun, col: cs, caro = 1, livre }) {
@@ -118,9 +117,9 @@ export class Loja {
   }
   copia(id) { const o = icone(id), c = document.createElement('canvas'); c.width = o.width; c.height = o.height; c.getContext('2d')?.drawImage(o, 0, 0); return c; }
 
-  // ---------- O contacto só está lá de noite ----------
+  // ---------- O contacto aparece quando alguém chega perto ----------
   update(dt) {
-    if ((this.t -= dt) > 0) return; this.t = 0.5; const g = this.g, P = g.player.pos, d = Math.hypot(P.x - this.fp.x, P.z - this.fp.z), ha = this.fe && !this.fe.gone; if (ha) { if (d > 130 || (!this.noite() && d > 40)) { g.peds.remove(this.fe); this.fe = null; } return; } this.fe = null; if (!this.sabe || !this.noite() || d > 95 || g.n.dentro || g.missions.run) return;
+    if ((this.t -= dt) > 0) return; this.t = 0.5; const g = this.g, P = g.player.pos, d = Math.hypot(P.x - this.fp.x, P.z - this.fp.z), ha = this.fe && !this.fe.gone; if (ha) { if (d > 130) { g.peds.remove(this.fe); this.fe = null; } return; } this.fe = null; if (d > 95 || g.n.dentro || g.missions.run) return;
     const y = g.city.ground(this.fp.x, this.fp.z), e = g.peds.spawn({ pos: V(this.fp.x, y, this.fp.z), look: 'noite2', set: { keep: true, friend: true, st: 'idle' } }); if (e) { e.yaw = Math.atan2(P.x - this.fp.x, P.z - this.fp.z); e.face = true; this.fe = e; }
   }
 }

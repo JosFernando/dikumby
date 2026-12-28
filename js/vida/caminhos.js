@@ -1,5 +1,5 @@
-// «A tua vida»: cinco caminhos (missões, casa, trabalho, amor e família, pais), cada um com os seus passos por ordem. Serve o telemóvel e a linha
-// do que falta fazer (js/mod/caminho.js). Só dados: cada caminho recebe o jogo e devolve
+// «A tua vida»: os caminhos da cidade (missões, casa, trabalho, amor e família, pais), cada um com os seus passos por ordem. Serve o telemóvel e a linha
+// do que falta fazer (js/mod/caminho.js). A história principal, que passa por todos, está em capitulos.js. Só dados: cada caminho recebe o jogo e devolve
 // { estado: uma linha, passos: [{ t, d o que se faz, ok, o frase curta para o ecrã, onde: { x, z }, v valor, fio: conversa, vai: outro caminho }], mais: [{ titulo } | { t, d, v, onde, feito }] }
 import { PLACES } from '../city.js';
 import { LISTA } from '../mod/casas.js';
@@ -19,20 +19,26 @@ const CAP = [
   ['Nádia Relâmpago', 'Corrida até ao farol contra três carros. Leva um carro teu.', 9000, 'Vai de carro ter com a Nádia à Marginal'], ['Tio Beto', 'Tira o jipe preto do porto, despista a polícia e leva os papéis à Fortaleza.', 12000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'O Dom Falcato vai fugir. Bate-lhe no carro até ele parar.', 40000, 'Vai ter com o Tio Beto à Fortaleza'],
 ];
 // Quem é «o» e quem é «a»
-export const artigo = nome => (/^(Tio|Kota|Mestre|Dedé|Sô )/.test(nome) ? 'o' : 'a');
+export const artigo = nome => (/^(Tio|Kota (?!Domingas|Filó)|Mestre|Dedé|Nelo|Beto|Sô )/.test(nome) ? 'o' : 'a');
 const FAZ = {
   golpe: 'O banco ficou com o dinheiro da kixikila. Entra, abre o cofre e sai com a caixa 17.', fuga: 'A Lueji foi presa por te ajudar. Leva-lhe calulu à visita e tira-a de lá à noite.',
   saida: 'O Falcato sai do tribunal. Não vai correr como pensas.', paredes: 'Recebe o dinheiro da renda, arranja casa e passa lá a primeira noite.', luzfoi: 'Falta a luz no posto do Rangel. Põe o gerador a trabalhar.', batida: 'Dança no Clube Maresia e faz três perguntas a quem trata das contas.',
+  casamento: 'Escolhe a roupa, vai em cortejo até à Ilha e diz que sim antes de o sol se pôr.', aurora: 'A Mamã Joaquina fica com os miúdos. Vai ver o sol nascer a dois.',
   caderno: 'Descobre quanto deve cada freguês da Mana Zita. Nem todos dizem a verdade.', trabalho: 'Fotografa cinco sítios de Luanda e ouve o que diz o guia.',
 };
+// Uma missão das linhas, contada como passo: quem a dá, onde e a que horas
+export function daMissao(g, id) {
+  const H = g.n.m.missoes, q = LINHAS.flatMap(L => L.missoes).find(q => q.id === id); if (!q || !H) return null; const s = H.disp.some(d => d.q.id === id) && H.onde(q);
+  return { t: q.t, nome: q.t, d: FAZ[id] || '', quem: q.quem, ok: !!H.feitas[id], o: `Vai falar com ${artigo(q.quem)} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 };
+}
 export function missoes(g) {
-  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = [], K = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: `Capítulo ${M.numero(i)}: ${c.t}`, nome: c.t, d: M.fechado ? 'Abre depois da fuga da Comarca.' : d, quem, ok: M.done > i, o, onde: M.fechado ? null : { x: c.at[0], z: c.at[1] }, kz }); });
-  const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; let k = M.numero(M.list.length - 1); for (const L of LINHAS) for (const q of L.missoes) {
-    if (L.principal) { const s = disp.has(q.id) && H.onde(q), Z = L.id === 'golpe' ? K : P; Z.push({ t: `Capítulo ${Z === K ? K.length + 1 : ++k}: ${q.t}`, nome: q.t, d: FAZ[q.id] || '', quem: q.quem, ok: !!feitas[q.id], o: `Vai falar com ${artigo(q.quem)} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 }); continue; }
+  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: c.t, nome: c.t, d: M.fechado ? 'Abre depois da fuga da Comarca.' : d, quem, ok: M.done > i, o, onde: M.fechado ? null : { x: c.at[0], z: c.at[1] }, kz }); });
+  const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; for (const L of LINHAS) for (const q of L.historia ? [] : L.missoes) {
+    if (L.principal) { P.push(daMissao(g, q.id)); continue; }
     if (!disp.has(q.id)) continue; if (!mais.length) mais.push({ titulo: 'Quem também te chama' }); const s = H.onde(q); mais.push({ t: q.t, d: `${q.quem} · ${bairro(s)}. ${FAZ[q.id] || ''}`, onde: { x: s.x, z: s.z }, feito: !!feitas[q.id] });
   }
   for (const [id, q] of g.marcas) if (id.startsWith('favor:') && (!q.quando || q.quando(g))) { mais.push({ titulo: 'Gente a pedir ajuda' }, { t: 'Dar uma mão', d: 'Quem acena precisa de ajuda. No mapa é um ponto de interrogação.', onde: { x: q.x, z: q.z } }); break; }
-  P.unshift(...K); const f = P.filter(p => p.ok).length; return { estado: f === P.length ? 'Todas as que há, por agora' : `${f} de ${P.length} capítulos`, passos: P, mais, tapa: true };
+  const f = P.filter(p => p.ok).length; return { estado: f === P.length ? 'Todas as que há, por agora' : `${f} de ${P.length} missões`, passos: P, mais, tapa: true };
 }
 
 // ---------- Casa ----------
@@ -68,7 +74,7 @@ export const OFICIOS = [
   { t: 'Dar uma mão', paga: 'Conforme o favor', d: 'Quem acena precisa de ajuda. No mapa é um ponto de interrogação.', k: ['favores'], onde: g => marca(g, 'favor:') },
   { t: 'Ajudar numa campanha', paga: 'Paga ao fim do serviço', d: 'Cartazes, panfletos ou carro de som, de segunda a sexta.', k: ['campanha'], onde: g => marca(g, 'banca:') },
 ];
-const feitos = (g, o) => o.k.reduce((a, k) => a + (S(g)[k] || 0), 0);
+export const feitos = (g, o) => o.k.reduce((a, k) => a + (S(g)[k] || 0), 0);
 export function trabalho(g) {
   const T = OFICIOS.reduce((a, o) => a + feitos(g, o), 0), D = OFICIOS.filter(o => feitos(g, o) > 0).length, kz = g.player.money, r = OFICIOS.filter(o => o.o && !feitos(g, o))[0] || OFICIOS[1], p = o => { const q = o.onde?.(g); return q ? { x: q.x, z: q.z } : null; };
   return { estado: T ? `${T} ${T === 1 ? 'serviço feito' : 'serviços feitos'}` : 'Ainda não ganhaste nada a trabalhar', passos: [
@@ -83,10 +89,10 @@ export function amor(g) {
   const n = g.n, A = n.m.amores, M = n.m.familia; if (!A || !M) return { estado: '', passos: [], mais: [] }; const a = A.namoro, L = [...A.L.values()].filter(x => !x.so), T = f => L.some(f), F = M.s.F.length, N = a?.p.nome, q = M.passo();
   const P = [
     { t: 'Conhecer alguém', d: 'Os corações no mapa são de quem gosta de conversar. Ouve e pede o número.', ok: !!a || T(x => x.num), o: 'Conhece alguém: procura os corações no mapa' }, { t: 'Sair juntos', d: 'Combina pelo telemóvel: Marginal, jantar, praia, miradouro ou dança. Leva uma prenda.', ok: !!a || T(x => x.num && x.enc >= 2 && x.af >= 50), o: 'Combina um encontro pelo telemóvel' },
-    { t: 'Namorar', d: 'Depois de dois encontros, pergunta na conversa.', ok: !!a, o: 'Pergunta se querem namorar' }, { t: 'Pedir a mão', d: 'Carta, pano, três gasosas e o envelope. Depois bate-se à porta da família.', ok: a?.fase >= 4, o: 'Prepara o pedido à família' },
+    { t: 'Namorar', d: 'Depois de dois encontros, pergunta na conversa.', ok: !!a, o: 'Pergunta se querem namorar' }, { t: 'Pedir a mão', d: 'Carta, pano, três gasosas e o envelope. Depois bate-se à porta da família.', ok: a?.fase >= 4, o: 'Prepara o pedido à família' }, { t: 'Casar', d: 'A Kota Domingas trata dos papéis e da festa, à beira-mar.', ok: !!M.s.cas, o: 'Vai falar com a Kota Domingas' },
     { t: 'Viver juntos', d: 'É preciso uma casa. A mala chega no mesmo dia.', ok: a?.fase === 5 && !!M.s.casa, o: 'Arranja casa para os dois' }, { t: 'Ter filhos', d: 'Falem disso em casa. Nascem no posto do Rangel ou vêm por adopção.', ok: F > 0, o: 'Falem de filhos, em casa' },
-  ], c = P.find(p => !p.ok); if (c) { Object.assign(c, { d: q.d, onde: q.onde, fio: q.fio }); if (!q.t.startsWith(c.t)) c.d = `${q.t}. ${q.d}`; } const O = A.proximo(); if (!P[0].ok) P[0].onde = O;
-  return { estado: a ? `${M.ele(['', '', '', 'Namoro', 'Noivado', 'A viver {juntos}'][a.fase])} com ${N}${F ? ` · ${F} ${F === 1 ? 'filho' : 'filhos'}` : ''}` : T(x => x.num) ? 'A conhecer gente' : 'Ainda sem ninguém', passos: P, mais: [], app: 'familia' };
+  ], c = P.find(p => !p.ok); if (c?.t === 'Casar') { const { d, quem, o, onde, hora } = daMissao(g, 'casamento') || c; Object.assign(c, { d, quem, o, onde, hora }); } else if (c) { Object.assign(c, { d: q.d, onde: q.onde, fio: q.fio }); if (!q.t.startsWith(c.t)) c.d = `${q.t}. ${q.d}`; } const O = A.proximo(); if (!P[0].ok) P[0].onde = O;
+  return { estado: a ? `${M.s.cas ? 'Casamento' : M.ele(['', '', '', 'Namoro', 'Noivado', 'A viver {juntos}'][a.fase])} com ${N}${F ? ` · ${F} ${F === 1 ? 'filho' : 'filhos'}` : ''}` : T(x => x.num) ? 'A conhecer gente' : 'Ainda sem ninguém', passos: P, mais: [], app: 'familia' };
 }
 
 // ---------- Pais ----------

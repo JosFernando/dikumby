@@ -28,7 +28,8 @@ export const COMO = {
   bidao: { no: 'no bidão', cy: 0.2, r: 0.16, h: 0.2, uma: 1, p: [-0.29, 0.64, 0.03], pe: 0.4, m: [0, 0.235, 0], y: 0.44, baixa: 0.72, dobra: 0.16, lento: 0.86, ao: 0.05, vira: 1, v: 6.5, sobe: 0.24, dano: 16, forca: 0.8, derruba: 0.45, t: [0.3, 0.44], som: 'plast' },
   fruit: { no: 'na fruta', cy: 0, r: 0.083, h: 0.083, uma: 1, palma: 1, p: [-0.19, 1.16, 0.33], pe: 0.34, m: [0, -0.085, 0], y: 0.08, baixa: 1, dobra: 0, lento: 1, solta: 1, v: 15, sobe: 0.16, dano: 4, forca: 0.3, derruba: 0, t: [0.27, 0.36], som: 'mole' },
 };
-const eixos = y => { F.set(sin(y), 0, cos(y)); L.set(cos(y), 0, -sin(y)); }, eixo = v => { const a = abs(v.x), b = abs(v.y), c = abs(v.z); if (a >= b && a >= c) v.set(Math.sign(v.x) || 1, 0, 0); else if (b >= c) v.set(0, Math.sign(v.y) || 1, 0); else v.set(0, 0, Math.sign(v.z) || 1); return v; };
+export const eixos = y => { F.set(sin(y), 0, cos(y)); L.set(cos(y), 0, -sin(y)); };
+const eixo = v => { const a = abs(v.x), b = abs(v.y), c = abs(v.z); if (a >= b && a >= c) v.set(Math.sign(v.x) || 1, 0, 0); else if (b >= c) v.set(0, Math.sign(v.y) || 1, 0); else v.set(0, 0, Math.sign(v.z) || 1); return v; };
 // Como a coisa vai virada nas mãos, vista de quem a leva: o jeito mais perto daquele em que estava
 function jeito(K, o, yaw, out) {
   const r = o.body.rotation(); q1.setFromAxisAngle(CIMA, -yaw).multiply(Q.set(r.x, r.y, r.z, r.w)); if (K.solta) return out.copy(q1);
@@ -41,6 +42,9 @@ function aoPeito(b, K, rel, dt) {
   const bal = K.ao ? a.amp * cos(b.ph - 0.15) * K.ao : 0, px = (K.p[0] + dx * 0.8) * s, py = (K.p[1] + dy) * s, pz = (K.p[2] + dz * (K.uma && !K.palma ? 0.3 : 0.9) + bal) * s; QY.setFromAxisAngle(CIMA, y); QA.copy(QY); if (bal) QA.multiply(q1.setFromAxisAngle(X.set(1, 0, 0), -bal * 1.1)); QA.multiply(rel);
   C.copy(r.position).addScaledVector(L, px).addScaledVector(F, pz); C.y += py; PA.copy(C).sub(t1.set(0, K.cy, 0).applyQuaternion(QA));
 }
+
+// O mesmo para as coisas das missões (js/gente/carga.js): devolve o centro e a rotação
+export function noPeito(b, K, rel, dt, c, q) { aoPeito(b, K, rel, dt); c.copy(C); q.copy(QA); }
 
 export default class Objectos {
   constructor(g) {
@@ -106,7 +110,7 @@ export default class Objectos {
 
   // ---------- Antes de o jogador se mexer: fases, comandos e o jeito do corpo ----------
   antes(dt) {
-    const g = this.g, n = this.n, pl = g.player, I = g.input, q = this.q; if (!q) { this.procura(dt); return; } const K = q.K, preso = pl.preso || pl.agarrado || pl.guia || pl.emb || pl.car || pl.swim || pl.danca || g.cut || g.dying || g.cable || n.dentro;
+    if (this.carga) { this.carga.antes(dt); return; } const g = this.g, n = this.n, pl = g.player, I = g.input, q = this.q; if (!q) { this.procura(dt); return; } const K = q.K, preso = pl.preso || pl.agarrado || pl.guia || pl.emb || pl.car || pl.swim || pl.danca || g.cut || g.dying || g.cable || n.dentro;
     if (preso || (pl.st !== 'foot' && !pl.man?.passo) || pl.rolaT > 0 || pl.aposPose !== this.gancho || (n.m.armas && n.m.armas.id !== 'maos') || q.o.presa !== pl) { this.cai(); return; }
     q.t += dt; const t = q.t, [T1, T2] = K.t, pose = q.pose; let w = 0; pose.olha = undefined;
     if (q.fase === 'chega') {
@@ -175,7 +179,7 @@ export default class Objectos {
 
   // ---------- Depois: o que voa e o que os outros levam ----------
   update(dt) {
-    const g = this.g, n = this.n, q = this.q, pl = g.player; if (q && !this.feito) this.corpo(pl.b, dt); this.feito = false; for (const p of [...this.voam]) this.segue(p, dt);
+    this.carga?.depois(dt); const g = this.g, n = this.n, q = this.q, pl = g.player; if (q && !this.feito) this.corpo(pl.b, dt); this.feito = false; for (const p of [...this.voam]) this.segue(p, dt);
     if (q?.leva && g.input.aim) { this.tiro(q, P, VEL); n.m.armas?.T?.arco(true, P, VEL); } if (this.obT && g.time > this.obT) { this.obT = 0; n.poe('ob', null); }
     if (g.rede?.on) for (const a of g.rede.amigos.values()) { const l = a.leva; if (!l) continue; if (!l.feito) { eixos(a.yaw); const K = l.K; Q.setFromAxisAngle(CIMA, a.yaw).multiply(l.rel); P.set(a.pos.x + L.x * K.p[0] + F.x * K.p[2], a.pos.y + K.p[1], a.pos.z + L.z * K.p[0] + F.z * K.p[2]).sub(t1.set(0, K.cy, 0).applyQuaternion(Q)); this.poe(l.o, P, Q); } l.feito = false; if (a.v || a.b?.rag) this.largaDe(a); }
   }

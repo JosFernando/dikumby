@@ -7,9 +7,10 @@ import { clamp, damp } from '../util.js';
 import { VeiculoBase, V, F, T, sombra } from './base.js';
 import { modeloMota, RAKE } from './modmotas.js';
 import { DuasRodas } from './duasrodas.js';
+import { prepara, empunha, perna } from './maos.js';
 
 const X = V(1, 0, 0), t = V(), P = V(), r = V(), pv = V(), f = V(), dir = V(), lat = V(), com = V(), q = new THREE.Quaternion();
-export const S_TRES = { kind: 'tresrodas', nome: 'Jimbo 250', chamado: 'Três rodas', som: 'mota', L: 3.25, W: 1.32, H: 1.55, cam: 2.6, mass: 430, red: 7200, in: 260, sill: 0.3, roof: [[0.35, 1.4]], front: { h: [0, 0, 0.91, 0.91] }, back: { pipes: [-0.18] }, potencia: 11500, forca: 1750, vmax: 15.3, ar: 0.9, travao: 11, solta: 2.2, mu: 1.16, curso: 0.07, com: [0.5, -0.32], marchas: [4, 7.5, 11.5, 17], banco: [0.907, 0.08], atras: [0.66, -0.72], punho: [0.315, 1.058, 0.625], pousa: [0.33, 0.37, 0.42], tronco: 0.06, capacete: true, grave: 1 };
+export const S_TRES = { kind: 'tresrodas', nome: 'Jimbo 250', chamado: 'Três rodas', som: 'mota', L: 3.25, W: 1.32, H: 1.55, cam: 2.6, mass: 430, red: 7200, in: 260, sill: 0.3, roof: [[0.35, 1.4]], front: { h: [0, 0, 0.91, 0.91] }, back: { pipes: [-0.18] }, potencia: 11500, forca: 1750, vmax: 15.3, ar: 0.9, travao: 11, solta: 2.2, mu: 1.16, curso: 0.07, com: [0.5, -0.32], marchas: [4, 7.5, 11.5, 17], banco: [0.907, 0.08], atras: [0.62, -1.02], punho: [0.315, 1.058, 0.625], pousa: [0.33, 0.37, 0.42], tronco: 0.06, capacete: true, grave: 1 };
 
 export class Triciclo extends VeiculoBase {
   get contacts() { return 0; } set contacts(v) { /* sem lista de rodas para fx.js */ }
@@ -40,7 +41,7 @@ export class Triciclo extends VeiculoBase {
   teleport(...a) { super.teleport(...a); this.cair = null; if (this.rodas) for (const w of this.rodas) w.comp = 0; }
   render(a, dt) {
     super.render(a, dt); const g = this.game, S = this.S, L = this.uL, c = this.ctl; this.vp = this.vp || V(); if (this.pancada < 1) this.vp.copy(this.vel); if (this.remoto) { for (const w of this.rodas) { w.giro += this.fwdSpeed / 0.29 * dt; w.comp = S.curso; } this.guiador = damp(this.guiador, clamp(this.body.angvel().y * this.wb / Math.max(2, this.speed), -0.6, 0.6), 8, dt); this.som.rot = clamp((this.rpm || 0) / S.red, 0, 1); this.som.carga = c.throttle; this.chao = 3; }
-    this.detalhe(g.Q.cars > 11 ? 48 : 34); this.garfo.rotation.y = this.guiador; for (const w of this.rodas) { w.m.rotation.x = w.giro; const d = damp(w.d || 0, clamp(w.comp - S.curso, -0.06, 0.05), 20, dt); w.d = d; w.m.position.y = (w.i ? w.y : this.cubo) + d; }
+    this.detalhe(g.Q.cars > 11 ? 48 : 34); this.garfo.rotation.y = this.guiador; this.arrasta(); for (const w of this.rodas) { w.m.rotation.x = w.giro; const d = damp(w.d || 0, clamp(w.comp - S.curso, -0.06, 0.05), 20, dt); w.d = d; w.m.position.y = (w.i ? w.y : this.cubo) + d; }
     const on = !!this.driver && !this.dead; this.lightsOn = on && (g.sky.night > 0.25 || g.sky.rain > 0.4); L[1] = damp(L[1], this.lightsOn ? 1 : 0, 12, dt); L[2] = damp(L[2], on && (c.brake > 0.05 && this.gear > 0 || c.hand) ? 1 : L[1] * 0.28, 18, dt); L[7] = L[1];
     if (this.dCam < 70 && this.speed > 3) for (const w of this.rodas) if (w.hit && w.i) this.rasto(w, dt); if (this.cair && !this.remoto) { const v = this.cair; this.cair = null; t.copy(v).multiplyScalar(0.7); t.y = Math.max(0, t.y) + 1.8; this.ejecta(t); this.caiu = g.time; g.n?.m.transportes?.caiu?.(this); }
   }
@@ -48,7 +49,7 @@ export class Triciclo extends VeiculoBase {
   sombra() { if (this.dCam < 70 && this.up.y > 0.4) sombra(this.game, this.rp.x - this.fwd.x * 0.3, this.pos.y, this.rp.z - this.fwd.z * 0.3, Math.atan2(this.fwd.x, this.fwd.z), this.S.W * 1.15, this.S.L * 1.0); }
 }
 // Quem conduz senta-se, agarra o guiador e apoia os pés tal como numa mota
-for (const k of ['lugares', 'senta', 'aposPose', 'punho', 'poseGuia']) Triciclo.prototype[k] = DuasRodas.prototype[k];
+for (const k of ['lugares', 'senta', 'aposPose', 'punho', 'poseGuia', 'marca', 'arrasta']) Triciclo.prototype[k] = DuasRodas.prototype[k];
 Object.defineProperty(Triciclo.prototype, 'pose', Object.getOwnPropertyDescriptor(DuasRodas.prototype, 'pose'));
-// À pendura vai-se sentado na caixa, de lado para o condutor, com as mãos no taipal
-Triciclo.prototype.poseTras = function (b) { const B = b.bones; B[1].rotation.x = -0.08; B[4].rotation.y = Math.sin(this.game.time * 0.7) * 0.4; };
+// À pendura vai-se sentado no chão da caixa, de joelhos para cima e agarrado aos taipais
+Triciclo.prototype.poseTras = function (b) { const B = b.bones, z = this.S.atras[1]; B[0].rotation.x = -0.12; B[1].rotation.x = 0.1; B[4].rotation.y = Math.sin(this.game.time * 0.7) * 0.4; prepara(b); for (const s of [1, -1]) { empunha(b, s, this.ponto(s * 0.62, 0.965, z + 0.2, t), this.rq, 0.1, 0.05, 0.9); perna(b, s, this.ponto(s * 0.17, 0.69, z + 0.56, t), 0.16, 0); } };

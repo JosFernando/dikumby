@@ -29,6 +29,8 @@ class Baloes {
     const g = this.g, T = g.time; let b = this.e.find(b => b.t > 0 && b.alvo === alvo); if (!tipo && !g.n?.act && g.tel?.calado) { const o = this.e.find(q => q.t > 0 && q !== b); if ((o && (vago || !o.vago)) || T - (this.ja.get(texto) ?? -99) < 45) return false; if (o) o.t = 0; if (this.ja.size > 80) this.ja.clear(); this.ja.set(texto, T); }
     b ||= this.e.find(b => b.t <= 0); if (!b) return false; b.vago = vago; b.alvo = alvo; b.t = Math.max(seg, tempo(this.g, texto, 1, 2) * 0.85); b.alt = alt; b.d.textContent = texto; b.d.className = tipo; return true;
   }
+  // Quem está a falar já tem o balão por cima da cabeça
+  ocupa(a) { return this.e.some(b => b.t > 0 && b.alvo === a); }
   // O que se diz na rua sem ser para o jogador. No telemóvel é raro: uma de cada vez, só a pé, de quem está mesmo perto, e nunca por cima de outra coisa para ler
   solta(alvo, texto, seg, alt) {
     const g = this.g; if (g.tel?.calado) { const p = alvo.pos || alvo, J = g.player; if (J.car || g.missions.run || g.hud.leg.L || g.avisos.A || this.e.some(b => b.t > 0) || g.time < (this.ts || 0) || texto.length > 52 || Math.hypot(p.x - J.pos.x, p.z - J.pos.z) > 9) return false; this.ts = g.time + rnd(16, 28); }

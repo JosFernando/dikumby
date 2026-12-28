@@ -282,10 +282,21 @@ A dormir recuperas a vida e o fôlego. A jogar só, a noite passa à tua frente 
 tirar-te uns kwanzas do bolso; se tiveres o teu cão contigo, ele não deixa.
 
 A TUA VIDA
-Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa. São cinco caminhos:
-missões, casa, trabalho, amor e família, e os teus pais. Cada um diz o que já fizeste, o que
-falta e quanto se ganha. Escolhe um: o passo seguinte fica escrito no cimo do ecrã, com setas
-no chão até lá. Para o esconder, desliga «Mostrar no ecrã o passo seguinte» em Pausa > Definições.
+A história principal chama-se «Formar família» e tem dez capítulos: o assalto, a fuga, o primeiro
+trabalho, um tecto, alguém especial, o pedido, o casamento, a casa, os filhos e uma manhã no
+Farol da Ilha. Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa: lá estão
+os capítulos e mais cinco caminhos (missões, casa, trabalho, amor e família, e os teus pais).
+Cada um diz o que já fizeste, o que falta e quanto se ganha. Escolhe um: o passo seguinte fica
+escrito no cimo do ecrã, com setas no chão até lá. Para o esconder, desliga «Mostrar no ecrã o
+passo seguinte» em Pausa > Definições.
+
+NÍVEIS E KUMBU À VISTA
+Missões, trabalho, família e passeios dão pontos, e com eles sobes de nível, do 1 ao 30. Passar
+do nível 3 para o 4 custa 300 pontos, do 10 para o 11 custa 1 000. Cada nível dá um prémio e mais
+1% no que ganhas a trabalhar. O nível não dá vantagem contra outros jogadores.
+Ao lado do nome de cada jogador vês o nível e o kumbu que traz. Para esconderes o teu, desliga
+«Mostrar o meu kumbu aos outros jogadores» em Pausa > Definições. Ao pé de uma pessoa da rua vês
+também quanto ela leva no bolso.
 
 O TELEMÓVEL (B)
 «O que fazer» também mostra os sítios da cidade, com a distância: toca numa linha e o
@@ -299,13 +310,14 @@ A HISTÓRIA
 O jogo começa com «A kixikila» (a letra A no mapa): o assalto ao Banco da Baía e, depois, a
 fuga da Comarca, para tirar a Lueji da prisão. Ser apanhado às escondidas nunca acaba a
 missão: voltas uns metros atrás e tentas outra vez. O que dizes à Lueji no banco decide se
-ficam amigos ou se começam a namorar.
-A seguir vêm os seis capítulos da oficina do Tio Beto. Para passares já a eles, abre Pausa >
-Histórias. O segundo acto chama-se «Luz no bairro» (o raio amarelo no
-mapa) e já tem quatro: a saída do Dom Falcato do tribunal, a primeira noite numa
-casa tua, o parto às escuras no posto de saúde do Rangel e uma noite de dança no Clube
-Maresia, atrás de quem sabe das contas. Continua. Se quiseres ir já para o segundo acto,
-abre Pausa > Histórias e escolhe «Começar já o segundo acto».
+ficam amigos ou se começam a namorar. Se preferires começar pelo trabalho, abre B >
+O que fazer e escolhe «Deixar o assalto para depois».
+As seis missões da oficina do Tio Beto abrem a seguir à fuga, e fazem-se quando quiseres. O
+segundo acto chama-se «Luz no bairro» (o raio amarelo no mapa) e já tem quatro: a saída do Dom
+Falcato do tribunal, a primeira noite numa casa tua, o parto às escuras no posto de saúde do
+Rangel e uma noite de dança no Clube Maresia, atrás de quem sabe das contas. Continua. Se
+quiseres ir já para o segundo acto, abre Pausa > Histórias e escolhe «Começar já o segundo
+acto».
 Quando uma missão corre mal, podes recomeçar na parte em que estavas.
 
 SE A LUZ FOR ABAIXO
@@ -341,12 +353,16 @@ Quem vê grita «gatuno» e corre atrás de ti; devolver o kumbu acalma-os. Estu
 pessoal de saúde, igrejas, escolas e hospitais ficam de fora.
 
 ARMAS
+Há 31 caixas de armas escondidas em becos, uma em cada zona: no mapa são as pistolas verdes.
+Carrega em E para as abrir. São de graça, não pedem licença e voltam a encher num quarto de hora.
 A Casa Savana (o alvo no mapa, ao pé da Mutamba) vende armas a quem tem licença. O
 exame é lá dentro: 7 alvos em 10. Também vende coletes; a blindagem do carro faz-se
-no Tio Beto. Quem dispara na rua assusta toda a gente e traz a polícia. Se tens uma arma
-na mão, os agentes sacam da deles e mandam largá-la antes de disparar; das quatro
-estrelas para cima já vêm de arma em punho. Animais, crianças, estudantes e quem está no
-chão não são alvo.
+no Tio Beto. O Faísca, no Sambizanga (o olho), vende de tudo sem licença, mas mais caro. Um
+agente que caia deixa a pistola no chão.
+Tab abre a roda das armas. Botão direito aponta, esquerdo dispara, R recarrega. Quem dispara na
+rua assusta toda a gente e traz a polícia. Se tens uma arma na mão, os agentes sacam da deles e
+mandam largá-la antes de disparar; das quatro estrelas para cima já vêm de arma em punho.
+Animais, crianças, estudantes e quem está no chão não são alvo.
 
 O CÃO
 Faz festas a um cão da rua (E ao pé dele) e ele passa a ser teu. Anda contigo a pé, no
@@ -458,7 +474,8 @@ prenda das bancas de flores e, quando houver confiança, pede-lhe o número. Dep
 encontros: um passeio na Marginal, uma mesa para dois, a praia, o Miradouro da Lua ou um
 semba. O namoro pede-se a conversar, e a resposta pode ser não.
 O pedido faz-se à moda da banda: a carta, o pano para a mãe, três gasosas e o envelope, tudo
-entregue em casa da família, das 8h às 21h30. Depois vivem juntos numa casa tua. Cada pessoa
+entregue em casa da família, das 8h às 21h30. O casamento é na praia da Ilha, com cortejo, ramo
+no ar e festa ao fim da tarde. Depois vivem juntos numa casa tua. Cada pessoa
 tem as suas horas; comem à mesa, dançam, juntam para a renda e recebem a avó ao domingo.
 Os filhos nascem ou são adoptados, conforme o casal escolher, e vão crescendo: há brincadeiras,
 trabalhos de casa, histórias à noite e escola. A aplicação Família, no telemóvel, diz sempre

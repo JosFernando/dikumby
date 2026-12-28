@@ -65,6 +65,8 @@ export default class Rua {
   pode(e) { const C = this.g.n.m.combate; return !e.assaltado && !e.gone && !e.ia && !e.keep && !e.officer && !e.sala && !e.gr && !e.friend && (e.st === 'walk' || e.st === 'idle') && !!C?.podeFerir(e) && !e.lu?.hostil; }
   alvo(r = 2.2) { const g = this.g, p = g.player, y = p.cam.trava || g.input.aim ? p.cam.yaw : p.yaw, sx = Math.sin(y), sz = Math.cos(y); let b = null, m = r; for (const e of g.peds.emRedor(p.pos.x, p.pos.z, r, [])) { const x = e.pos.x - p.pos.x, z = e.pos.z - p.pos.z, d = hypot(x, z) || 1; if (d < m && (x * sx + z * sz) / d > 0.35 && this.alveja(e)) { m = d; b = e; } } return b; }
   traz(e) { const [a, b] = { formal: [900, 4200], venda: [300, 1500], mama: [300, 1300], jovem: [200, 1100], kota: [200, 1200], desporto: [100, 500] }[e.tipo] || [150, 1300]; return cem(rnd(a, b)); }
+  // O que esta pessoa tem no bolso: decide-se uma vez, e é o que se vê por cima dela (js/mod/nivel.js) e o que sai num assalto
+  kz(e) { return e.kz ??= this.traz(e); }
   assalta(e) { const g = this.g, p = g.player; if (!g.n.m.combate || !this.pode(e) || e.senta || p.emb || p.car || p.swim || p.st !== 'foot') return Promise.resolve(); e.assaltado = true; g.stats.assaltos = (g.stats.assaltos || 0) + 1; return new Promise(r => { p.emb = new Assalto(p, e, this, r); }); }
   carteira(e) { const p = this.g.player; if (!this.pode(e) || p.emb || p.car || p.st !== 'foot') return; p.emb = new Carteira(p, e, this); }
   // Grito de alarme: quem está por perto e tem pernas corre atrás; os outros apontam; alguém liga para a polícia

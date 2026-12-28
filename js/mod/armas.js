@@ -13,6 +13,7 @@ import { Homens } from '../armas/homens.js';
 import { Atirar } from '../armas/atirar.js';
 import { Roda } from '../armas/roda.js';
 import { Loja } from '../armas/loja.js';
+import { Caixas } from '../armas/caixas.js';
 import { tela } from '../tela.js';
 const $ = s => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], t1 = V(), t2 = V(), O = V(), D = V();
 const TIPOS = Object.keys(MUNICAO), MAX = Object.fromEntries(TIPOS.map(t => [t, Math.max(...LISTA.filter(a => a.mun === t).map(a => a.max))]));
@@ -37,16 +38,16 @@ export function constroi(c) { const f = c.fachada({ perto: [-60, 250], larg: 7, 
 
 export default class Armas {
   constructor(g) {
-    const n = g.n; this.g = g; this.LISTA = LISTA; this.B = new Balas(g); this.M = g.player.mao = new NaMao(g); this.chao = []; this.naMira = null; this.alvoP = V(); this.boca = V(); this.visivel = false; this.ultTiro = this.vistoT = -99; this.zera(); this.H = new Homens(this); this.T = new Atirar(this); this.ecra(); this.roda = new Roda(this); this.loja = new Loja(this);
+    const n = g.n; this.g = g; this.LISTA = LISTA; this.B = new Balas(g); this.M = g.player.mao = new NaMao(g); this.chao = []; this.naMira = null; this.alvoP = V(); this.boca = V(); this.visivel = false; this.ultTiro = this.vistoT = -99; this.zera(); this.H = new Homens(this); this.T = new Atirar(this); this.ecra(); this.roda = new Roda(this); this.loja = new Loja(this); this.caixas = new Caixas(this);
     this.B.aoAcertar = (e, r) => this.acertou(r?.efeito === 'ko'); this.B.aoFurar = () => this.acertou(false);
     n.ouve('detido', () => { const x = this.confisca(); if (x) n.daqui(6, () => g.hud.toast('Ficaram-te com as armas na esquadra', 'alerta')); }); n.ouve('morto', () => { this.para(); this.poeColete(0); this.escolhe('maos', 1); }); n.ouve('entrou', () => { if (this.a?.mun || this.a?.assusta) this.escolhe('maos', 1); }); n.ouve('vestiu', () => this.vesteColete()); n.ouve('ko', e => this.H.cai(e));
     n.recebeDe('ar', (a, k) => this.doAmigo(a, k | 0)); n.recebeDe('ti', (a, i, x, y, z) => this.tiroAmigo(a, i | 0, +x, +y, +z), true); this.dicas(n);
   }
   zera() { this.inv = { maos: 1, chave: 1, pedra: 3 }; this.mag = {}; this.mun = Object.fromEntries(TIPOS.map(t => [t, 0])); this.col = { n: 0, v: 0 }; this.lic = 0; this.id = this.ult = 'maos'; this.a = ARMA.maos; this.R = null; this.bloom = this.coice = 0; this.querT = this.prontoT = this.proxT = this.crT = this.sussT = -9; this.miraT = false; }
-  guarda() { const q = this.loja.meu || this; return { i: q.inv, m: q.mag, u: q.mun, c: [this.col.n, Math.round(this.col.v)], l: this.lic, j: this.loja.guarda() }; }
+  guarda() { const q = this.loja.meu || this; return { i: q.inv, m: q.mag, u: q.mun, c: [this.col.n, Math.round(this.col.v)], l: this.lic, j: this.loja.guarda(), k: this.caixas.guarda() }; }
   carrega(o) {
     this.para(); this.zera(); for (const c of [...this.chao]) this.some(c); if (o && typeof o === 'object') { const N = (v, m) => clamp(Math.round(+v || 0), 0, m); this.inv = { maos: 1 }; for (const a of LISTA) { if (a.id !== 'maos' && o.i?.[a.id]) this.inv[a.id] = a.tipo === 'atira' ? N(o.i[a.id], a.max) : 1; if (a.mun && this.inv[a.id]) this.mag[a.id] = N(o.m?.[a.id], a.pente); } for (const t of TIPOS) this.mun[t] = N(o.u?.[t], MAX[t]); this.lic = N(o.l, 9); const n = N(o.c?.[0], 3); this.col = { n, v: n ? N(o.c[1], COLETES[n].aguenta) : 0 }; }
-    this.vesteColete(); this.escolhe('maos', 1); this.loja.carrega(o?.j); this.pinta(true);
+    this.vesteColete(); this.escolhe('maos', 1); this.loja.carrega(o?.j); this.caixas.carrega(o?.k); this.pinta(true);
   }
   dicas(n) {
     const D = (id, titulo, txt, toque) => n.dica({ id, titulo, txt, toque, grupo: 'Armas', primeiro: true });
@@ -110,7 +111,7 @@ export default class Armas {
 
   // ---------- Depois de o jogador se mexer ----------
   update(dt) {
-    const g = this.g, pl = g.player, C = pl.cam, t = g.time, a = this.a, v = pl.car; this.B.update(dt); this.H.update(dt); this.T.update(dt); this.loja.update?.(dt); this.bloom = damp(this.bloom, 0, t - this.ultTiro < 0.14 ? 1.2 : 5.5, dt); if (this.coice > 1e-4 && t - this.ultTiro > 0.09) { const k = this.coice * (1 - Math.exp(-6.5 * dt)); this.coice -= k; C.pitch += k; }
+    const g = this.g, pl = g.player, C = pl.cam, t = g.time, a = this.a, v = pl.car; this.B.update(dt); this.H.update(dt); this.T.update(dt); this.loja.update?.(dt); this.caixas.update(dt); this.bloom = damp(this.bloom, 0, t - this.ultTiro < 0.14 ? 1.2 : 5.5, dt); if (this.coice > 1e-4 && t - this.ultTiro > 0.09) { const k = this.coice * (1 - Math.exp(-6.5 * dt)); this.coice -= k; C.pitch += k; }
     this.recargas(dt); if (this.querT > t && t >= this.proxT && (this.naJ || (this.pronto && this.M.k > 0.6))) { if (!this.R) this.dispara(); else if (a.umAUm && this.mag[a.id] > 0) { this.para(); this.dispara(); } } const jan = this.naJ && (t < this.prontoT || g.input.aim); if (jan) { const s = D.x * v.fwd.z - D.z * v.fwd.x >= 0 ? 1 : -1; pl.miraCarro = { s, dir: (this.dJ ||= V()).copy(D), longa: a.longa }; this.H.naJanela(v, a, D); } else { pl.miraCarro = null; this.H.naJanela(null); } this.vista(dt); this.veChao(dt); this.redes(dt); this.ecraT(dt); this.corpoColete(dt);
   }
   dispara() {

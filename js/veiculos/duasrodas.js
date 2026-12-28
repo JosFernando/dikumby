@@ -6,9 +6,9 @@ import { SURF } from '../vehicle.js';
 import { clamp, lerp, damp, smooth, wrapAngle, ESPERA } from '../util.js';
 import { VeiculoBase, V, F, T, sombra } from './base.js';
 import { modeloMota, RAKE, capaceteGeo } from './modmotas.js';
-import { prepara, braco, agarra, perna, pega } from './maos.js';
+import { prepara, cintura, empunha, perna, junta, inclina } from './maos.js';
 
-const X = V(1, 0, 0), Y = V(0, 1, 0), t = V(), t2 = V(), q = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
+const X = V(1, 0, 0), Y = V(0, 1, 0), t = V(), t2 = V(), q = new THREE.Quaternion(), qg = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
 // potencia W, forca N, vmax m/s, ar N/(m/s)², eixo [frente, trás], inc = inclinação máxima, agil = rapidez a deitar
 // banco/atras = [altura do assento, z]; punho e pousa em coordenadas do veículo; tronco = quanto se debruça
 const BASE = { chamado: 'Mota', som: 'mota', W: 0.76, sill: 0.3, roof: [[0.35, 1.4]], back: { pipes: [-0.13] }, travao: 12.8, solta: 2.1, mu: 1.14, curso: 0.09 };
@@ -17,7 +17,7 @@ export const S_MOTAS = {
   rapida: { ...BASE, kind: 'rapida', nome: 'Onça RR', som: 'mota', L: 2.05, H: 1.35, cam: 1.5, mass: 262, red: 13500, in: 72, front: { h: [0, 0.08, 0.84, 0.84] }, potencia: 78000, forca: 2050, vmax: 54, ar: 0.4, travao: 15, solta: 2.6, mu: 1.3, eixo: [0.715, -0.69], inc: 0.93, agil: 130, marchas: [16, 25, 34, 43, 56], banco: [0.805, -0.27], atras: [0.925, -0.6], punho: [0.262, 0.905, 0.39], pousa: [0.18, 0.375, -0.2], pousaTras: [0.16, 0.45, -0.42], tronco: 0.62, capacete: true, agudo: 1.5 },
   bicicleta: { ...BASE, kind: 'bicicleta', nome: 'Kinga da Praia', chamado: 'Bicicleta', som: 'bicicleta', L: 1.85, W: 0.6, H: 1.45, cam: 1.3, mass: 92, red: 100, in: 26, front: { h: [0, 0, 0.8, 0.8] }, back: { pipes: [] }, potencia: 190, forca: 175, vmax: 17, ar: 0.3, travao: 8.6, solta: 0.7, mu: 1.05, eixo: [0.56, -0.5], inc: 0.58, agil: 125, banco: [0.985, -0.24], atras: [0.8, -0.52], punho: [0.278, 1.02, 0.145], tronco: 0.3, pedal: true },
 };
-const POSE_GUIA = { sit: true, guia: true }, POSE_TRAS = { sit: true, hold: true };
+const POSE_GUIA = { sit: true, guia: true, fecha: 3 }, POSE_TRAS = { sit: true, hold: true };
 
 export class DuasRodas extends VeiculoBase {
   // fx.js e a rede lêem ou escrevem contacts: numa mota não há lista de rodas, por isso é sempre 0
@@ -95,7 +95,7 @@ export class DuasRodas extends VeiculoBase {
     }
     this.vp = this.vp || V(); if (this.pancada < 1) this.vp.copy(this.vel); this.detalhe(g.Q.cars > 11 ? 48 : 34);
     this.garfo.rotation.y = this.guiador; this.rf.rotation.x = this.roda; this.rt.rotation.x = this.rodaT; if (this.crank) { const p = this.pedalada, P = this.M3.pedais; this.crank.rotation.x = p; for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; this.ped[i].position.set(s * 0.112, P[1] - Math.sin(p) * 0.17 * s, P[2] + Math.cos(p) * 0.17 * s); } }
-    this.descanso.visible = !this.driver && !this.caida;
+    this.arrasta(); this.descanso.visible = !this.driver && !this.caida;
     const on = !!this.driver && !this.dead; this.lightsOn = on && !S.pedal && (g.sky.night > 0.25 || g.sky.rain > 0.4); L[1] = damp(L[1], this.lightsOn || (on && S.pedal && g.sky.night > 0.3) ? 1 : 0, 12, dt); L[2] = damp(L[2], on && (c.brake > 0.05 && this.gear > 0 || c.hand) ? 1 : L[1] * 0.28, 18, dt); L[7] = L[1]; this.rastos(dt);
     if (this.cair && !this.remoto) { const v = this.cair; this.cair = null; this.cai(v); }
   }
@@ -112,21 +112,28 @@ export class DuasRodas extends VeiculoBase {
   // ---------- Pessoas em cima ----------
   lugares(b, tras) { const S = this.S, B = tras ? S.atras : S.banco, o = tras ? this.pendura : this.assento, k = b.root.scale.x; o[0] = 0; o[1] = B[0] + (tras ? 0.075 : 0.07) - b.hy * k + (tras ? 0 : this.esforco * 0.1); o[2] = B[1] + (tras ? 0 : this.esforco * 0.12); return o; }
   // Senta um corpo que não é o do jogador (amigo ou cliente)
-  senta(b, dt, tras) { const o = this.lugares(b, tras); b.root.visible = true; b.root.position.set(o[0], o[1], o[2]).applyQuaternion(this.rq).add(this.rp); b.root.quaternion.copy(this.rq); b.pose(dt, tras ? POSE_TRAS : POSE_GUIA); tras ? this.poseTras(b, dt) : this.poseGuia(b, dt); }
-  aposPose(b, dt) { this.lugares(b, false); b.root.position.set(...this.assento).applyQuaternion(this.rq).add(this.rp); this.poseGuia(b, dt); }
+  // O corpo faz a pose antes de a mota se desenhar: guarda-se quem lá vai, e no desenho anda o mesmo que ela
+  marca(b) { const L = this.emCima ||= [], r = this.r0 ||= { p: V(), q: new THREE.Quaternion() }; r.p.copy(this.rp); r.q.copy(this.rq); if (!L.includes(b)) L.push(b); }
+  arrasta() { const L = this.emCima, r = this.r0; if (!L?.length) return; q.copy(r.q).invert().premultiply(this.rq); for (const b of L) if (!b.rag && !b.pas && b.root.visible) { b.root.position.sub(r.p).applyQuaternion(q).add(this.rp); b.root.quaternion.premultiply(q); } L.length = 0; }
+  senta(b, dt, tras) { this.marca(b); const o = this.lugares(b, tras); b.root.visible = true; b.root.position.set(o[0], o[1], o[2]).applyQuaternion(this.rq).add(this.rp); b.root.quaternion.copy(this.rq); b.pose(dt, tras ? POSE_TRAS : POSE_GUIA); tras ? this.poseTras(b, dt) : this.poseGuia(b, dt); }
+  aposPose(b, dt) { this.marca(b); this.lugares(b, false); b.root.position.set(...this.assento).applyQuaternion(this.rq).add(this.rp); this.poseGuia(b, dt); }
   punho(s, o) { o.copy(this.gl); o.x *= s; return o.applyAxisAngle(Y, this.guiador).applyAxisAngle(X, RAKE).add(t2.set(...this.M3.cab)).applyQuaternion(this.rq).add(this.rp); }
   poseGuia(b, dt) {
     const S = this.S, B = b.bones, av = this.speed, C = this.cor ||= { tr: S.tronco, pe: 0, ol: 0 }; C.tr = damp(C.tr, S.tronco + clamp(av / S.vmax, 0, 1) * (S.pedal ? 0.12 : 0.2) + this.esforco * 0.42 - this.emp * 0.35, 4, dt); C.pe = damp(C.pe, av < 0.9 && this.chao && !this.caida && Math.abs(this.lean) < 0.3 ? 1 : 0, 7, dt); C.ol = damp(C.ol, clamp(this.guiador * 1.3 - this.lean * 0.5, -0.7, 0.7), 5, dt);
-    const bal = this.esforco * Math.cos(this.pedalada) * 0.09; B[0].rotation.set(C.tr * 0.35, 0, -bal - this.lean * 0.1); B[1].rotation.set(C.tr * 0.45, 0, bal * 0.5 - this.lean * 0.12); B[2].rotation.set(C.tr * 0.3, C.ol * 0.18, 0); B[3].rotation.x = -C.tr * 0.35; B[4].rotation.set(-C.tr * 0.6 + 0.04, C.ol, this.lean * 0.35); prepara(b);
+    const bal = this.esforco * Math.cos(this.pedalada) * 0.09; 
+    const curva = T => { B[0].rotation.set(T * 0.35, 0, -bal - this.lean * 0.1); B[1].rotation.set(T * 0.45, 0, bal * 0.5 - this.lean * 0.12); B[2].rotation.set(T * 0.3, C.ol * 0.18 + this.guiador * 0.4, 0); B[3].rotation.set(-T * 0.35, -this.guiador * 0.2, 0); B[4].rotation.set(-T * 0.6 + 0.04, C.ol - this.guiador * 0.2, this.lean * 0.35); };
+    // Cada corpo tem o seu tamanho: o tronco dobra-se o que for preciso para os braços chegarem ao guiador, com os cotovelos um nada dobrados
+    const agarra = () => { for (const s of [1, -1]) { this.punho(s, t); if (s > 0) qg.setFromAxisAngle(Y, this.guiador).premultiply(this.rq); empunha(b, s, t, qg, S.tronco > 0.5 ? 0.5 : 0.35, 0.12, S.tronco > 0.5 ? 1 : 0.75); junta(); } };
+    let al = b.alcanca ?? 0; if (b.alcanca === undefined) for (let k = 0; k < 7; k++) { curva(C.tr + al); agarra(); al = inclina(al, 0.75); } this.dobrado = C.tr + al; curva(C.tr + al); agarra(); b.alcanca = inclina(al, 0.75); prepara(b);
     for (const s of [1, -1]) {
-      this.punho(s, t); agarra(b, s, t, S.tronco > 0.5 ? 0.75 : 0.42); pega(b, s, 0.12, 0, 0);
+      
       if (S.pedal && C.pe < 0.5) { const p = this.ped[s > 0 ? 0 : 1].position; this.ponto(p.x + s * 0.012, p.y + 0.1, p.z - 0.07, t); perna(b, s, t, 0.04, 0.12 + Math.cos(this.pedalada + (s > 0 ? 0 : Math.PI)) * 0.2); continue; }
       // Parado, o pé esquerdo desce ao chão
       const P = S.pousa || [0.112, 0.3, 0.0]; this.ponto(P[0] * s, P[1] + 0.085, P[2] - 0.05, t); if (s > 0 && C.pe > 0.01) { this.ponto(0.33, 0.1, S.banco[1] + 0.2, t2); t2.y = this.ys[0] * 0.5 + this.ys[1] * 0.5 + 0.1; t.lerp(t2, C.pe); } perna(b, s, t, s > 0 ? lerp(0.16, 0.3, C.pe) : 0.16, S.pedal ? 0 : 0.12 * (1 - C.pe));
     }
   }
   poseTras(b, dt) {
-    const S = this.S, B = b.bones; B[1].rotation.x = 0.1; B[4].rotation.set(0.02, clamp(-this.lean, -0.5, 0.5), 0); prepara(b); const zc = S.banco[1] + 0.13, y = S.banco[0] + 0.27; for (const s of [1, -1]) { this.ponto(s * 0.12, y, zc, t); braco(b, s, t, 0.5); pega(b, s, -0.3, 0, 0.5); const P = S.pousaTras || [0.12, 0.34, -0.42]; this.ponto(P[0] * s, P[1] + 0.085, P[2] - 0.04, t); perna(b, s, t, 0.2, 0.1); }
+    const S = this.S, B = b.bones, D = this.dobrado || 0; B[0].rotation.x = D * 0.12; B[1].rotation.x = 0.08 + D * 0.2; B[2].rotation.x = D * 0.12; B[3].rotation.x = -D * 0.2; B[4].rotation.set(0.02 - D * 0.2, clamp(-this.lean, -0.5, 0.5), 0); prepara(b); const zc = S.banco[1] + 0.13, y = S.banco[0] + 0.27; for (const s of [1, -1]) { this.ponto(s * 0.152, y - D * 0.03, zc - 0.13 + D * 0.13, t); cintura(b, s, t, this.rq); const P = S.pousaTras || [0.12, 0.34, -0.42]; this.ponto(P[0] * s, P[1] + 0.085, P[2] - 0.04, t); perna(b, s, t, 0.2, 0.1); }
   }
 }
 // Capacete: prende-se ao osso da cabeça e tira-se quando se desce

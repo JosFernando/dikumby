@@ -70,7 +70,7 @@ export class Cena {
   // Tira a coisa da mão da vítima para a de quem rouba
   recebe() { const { p, e, g } = this; e.mao = null; this.nota = objecto(g, this.coisa); if (this.nota) p.b.bones[this.livre === 'E' ? 7 : 10].add(this.nota); this.tem = true; g.audio.burst(0.07, 2600, 1100, 0.09, 'bandpass', 0.8); }
   guardaNota() { this.nota?.removeFromParent(); this.nota = null; }
-  paga(motivo) { if (this.pago || !this.tem) return; this.pago = true; this.guardaNota(); this.g.audio.burst(0.05, 900, 420, 0.07, 'bandpass', 0.9); if (this.kz) this.g.n.recebe(this.kz, motivo); }
+  paga(motivo) { if (this.pago || !this.tem) return; this.pago = true; this.guardaNota(); this.g.audio.burst(0.05, 900, 420, 0.07, 'bandpass', 0.9); if (this.kz) this.g.n.recebe(this.kz, motivo); this.e.kz = max(0, (this.e.kz || 0) - this.kz); }
   // Mãos de quem joga: soltam-se devagar, já com quem joga a mandar
   soltaMaos() { const p = this.p, b = p.b, H = [this.mE, this.mD]; for (const h of H) h.solta(9); if (p.aposPose || b.rag) { maoLivre(b, 'E'); maoLivre(b, 'D'); return; } const f = (c, dt) => { let ainda = false; for (const h of H) { h.faz(c, dt); if (h.uso) ainda = true; } if (!ainda || c.rag || p.car || p.emb) { maoLivre(c, 'E'); maoLivre(c, 'D'); if (p.aposPose === f) p.aposPose = null; } }; p.aposPose = f; }
   acaba() { if (this.acabou) return false; this.acabou = true; const p = this.p; if (p.emb === this) p.emb = null; this.guardaNota(); this.soltaMaos(); this.bar?.fecha(); this.bar = null; if (this.disse) this.g.hud.leg.solta(); this.fim?.(); return true; }
@@ -80,7 +80,7 @@ export class Cena {
 export class Assalto extends Cena {
   constructor(p, e, rua, fim) {
     super(p, e, rua, fim); const g = this.g, W = g.n.m.armas, a = W?.visivel ? W.a : null; this.fogo = !!a?.mun; this.longa = this.fogo && (!!a.longa || /cacadeira|espingarda/.test(a.tipo)); this.lamina = a?.tipo === 'perto'; this.arma = this.fogo || this.lamina; this.livre = this.arma ? 'E' : 'D'; this.D = this.fogo ? 1.32 : this.lamina ? 1.2 : 0.84; /* a que distância se recebe o dinheiro */ this.Dt = this.arma ? 1.04 : this.D;
-    this.fone = e.mao === 'telefone'; this.coisa = this.fone ? 'telefone' : 'notas'; this.pano = /^(zunga|mama)/.test(e.look) || e.tipo === 'venda'; this.prende(); this.f = 'chega'; this.jeito = this.decide(); this.kz = rua.traz(e) + (this.fone ? 100 * (8 + ((random() * 16) | 0)) : 0);
+    this.fone = e.mao === 'telefone'; this.coisa = this.fone ? 'telefone' : 'notas'; this.pano = /^(zunga|mama)/.test(e.look) || e.tipo === 'venda'; this.prende(); this.f = 'chega'; this.jeito = this.decide(); this.kz = rua.kz(e) + (this.fone ? 100 * (8 + ((random() * 16) | 0)) : 0);
   }
   // Quem é valente luta; de vez em quando alguém arranca-se das mãos. Com uma arma à frente quase toda a gente dá
   decide() { if (manda.jeito) return manda.jeito; const lu = this.g.n.m.combate.ficha(this.e), c = lu.venda ? 0 : lu.coragem, T = this.g.stats.tut ||= {}; if (this.fogo) return c > 0.9 && random() < 0.4 ? 'escapa' : 'da'; if (c > (this.lamina ? 0.85 : 0.7)) return 'nega'; if (T.assalto && !this.lamina && random() < 0.15) return 'escapa'; T.assalto = 1; return 'da'; }
@@ -152,7 +152,7 @@ const H0 = c => (c.livre === 'E' ? c.mE : c.mD);
 // Quem joga cola-se às costas da pessoa e mete-lhe a mão no bolso. Um ponteiro vai e vem: carregar no verde tira, fora do verde é apanhado
 export class Carteira extends Cena {
   constructor(p, e, rua, fim) {
-    super(p, e, rua, fim); const w = { jovem: 0.17, formal: 0.2, venda: 0.2, desporto: 0.17, kota: 0.26, mama: 0.22 }[e.tipo] || 0.21, c = 0.3 + random() * 0.4, luz = this.g.sky.hour > 19.5 || this.g.sky.hour < 5.5 ? 0.05 : 0; this.zona = [c - w / 2 - luz / 2, c + w / 2 + luz / 2]; this.f = 'segue'; this.livre = 'D'; this.coisa = 'notas'; this.kz = 100 * max(1, Math.round(rua.traz(e) * (0.4 + random() * 0.35) / 100)); this.D = 0.6; this.lado = -0.13; this.vist = 0;
+    super(p, e, rua, fim); const w = { jovem: 0.17, formal: 0.2, venda: 0.2, desporto: 0.17, kota: 0.26, mama: 0.22 }[e.tipo] || 0.21, c = 0.3 + random() * 0.4, luz = this.g.sky.hour > 19.5 || this.g.sky.hour < 5.5 ? 0.05 : 0; this.zona = [c - w / 2 - luz / 2, c + w / 2 + luz / 2]; this.f = 'segue'; this.livre = 'D'; this.coisa = 'notas'; this.kz = 100 * max(1, Math.round(rua.kz(e) * (0.4 + random() * 0.35) / 100)); this.D = 0.6; this.lado = -0.13; this.vist = 0;
   }
   get foco() { return this.f === 'segue' && this.t < 0.12 ? null : this.e.pos; }
   get plano() { return BOLSO; }

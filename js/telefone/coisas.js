@@ -44,8 +44,12 @@ export const COISAS = [
     { t: 'Arranjar um cubico', d: 'Quatro casas livres: no mapa são chaves verdes. O preço regateia-se.', onde: marca('casa:'), ok: (g, n) => !!n.m.casas?.minhas.length },
     { t: 'Comprar um carro', d: 'Stand Mô Kota, ao lado da Mutamba.', onde: marca('stand'), ok: (g, n) => (g.stats.stands || 0) > 0 },
     { t: 'Oficina do Tio Beto', d: 'Arranjos, pintura, afinação, nitro e blindagem.', onde: P('oficina') },
-    { t: 'Casa Savana', d: 'Licença, armas e coletes. O exame pede sete alvos em dez.', onde: marca('savana'), ok: (g, n) => !!n.m.armas?.lic },
     { t: 'Mercado das Ingombotas', d: 'Fruta, peixe, panos e muita conversa.', onde: P('mercado') },
+  ] },
+  { g: 'Armas', d: 'Caixas escondidas, loja, Faísca e coletes', quando: g => !!g.n.m.armas?.caixas, L: [
+    { t: 'Caixas de armas', d: 'Há uma em cada zona, escondida num beco. É de graça e volta a encher num quarto de hora.', onde: marca('caixa:'), valor: (g, n) => `${n.m.armas.caixas.tem.size} de ${n.m.armas.caixas.total}`, ok: (g, n) => n.m.armas.caixas.tem.size >= n.m.armas.caixas.total },
+    { t: 'Casa Savana', d: 'Licença, armas, munição e coletes. O exame pede sete alvos em dez.', onde: marca('savana'), ok: (g, n) => !!n.m.armas?.lic },
+    { t: 'Faísca, no Sambizanga', d: 'Vende de tudo sem licença, mas mais caro.', onde: marca('faisca') },
   ] },
   { g: 'Terra, mar e ar', d: 'Bola, corridas, barcos, voo e mergulho', L: [
     { t: 'Entrar na pelada', d: 'Jogo no campo de terra, ao pé do Sambizanga.', onde: P('sambizanga') },
@@ -89,7 +93,7 @@ export const COISAS = [
 
 // O próximo passo, conforme o que já foi feito
 export function proximo(g) {
-  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.capitulo; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.numero(M.done)} da história.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
+  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.capitulo; if (cap && !M.run) L.push({ t: cap.t, d: `${M.rotulo()}.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
   for (const { q } of h?.disp || []) { const s = h.onde(q); L.push({ t: q.t, d: `Falar com ${q.quem} · ${h.zonaDe(q)}`, onde: () => ({ x: s.x, z: s.z }) }); }
   return L.slice(0, 5);
 }

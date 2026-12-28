@@ -33,8 +33,8 @@ export default class Familia {
   // Vivem mesmo na mesma casa, e está tudo bem entre os dois
   get juntos() { const a = this.a; return a?.fase === 5 && !this.s.malas && !!this.s.casa ? a : null; }
   // ped: já se falou do pedido; carta: [abertura, promessa]; visto: já nos conhecem; casa: onde se mora; vem: espera-se pela mala; dias: de vida em família;
-  // dg: último dia contado; humor 0–100; caixa: kumbu da casa; F: filhos; esp: { k 'bebe'|'papeis', d } quem vem a caminho; nao: até que dia não se fala de filhos; malas: foi para casa da mãe
-  zera() { this.s = { ped: 0, carta: null, visto: 0, casa: null, vem: 0, dias: 0, dg: 5, humor: 60, caixa: 0, F: [], esp: null, nao: 0, malas: 0, longe: 0, hoje: {} }; this.tl = -999; }
+  // cas: já casaram (js/missoes/casar.js); dg: último dia contado; humor 0–100; caixa: kumbu da casa; F: filhos; esp: { k 'bebe'|'papeis', d } quem vem a caminho; nao: até que dia não se fala de filhos; malas: foi para casa da mãe
+  zera() { this.s = { ped: 0, carta: null, visto: 0, cas: 0, casa: null, vem: 0, dias: 0, dg: 5, humor: 60, caixa: 0, F: [], esp: null, nao: 0, malas: 0, longe: 0, hoje: {} }; this.tl = -999; }
 
   // ---------- Falar ----------
   // {os}, {dois}, {juntos} dizem-se do par; <mulher|homem> e <nome> falam de x (quem vive connosco, se não se disser outra pessoa)
@@ -70,7 +70,7 @@ export default class Familia {
   // A família passa a morar em id: a sala monta-se outra vez na próxima entrada
   mora(id) { const S = this.s, C = this.casas; S.casa = id; S.vem = 0; for (const k in C.F) { const s = C.sala(k); if (s?.montada && this.n.dentro !== s) s.desmonta(); } this.g.save(); }
   // Acabou tudo entre os dois (amores.acaba). Os miúdos ficam contigo e a avó ajuda
-  acabou(a) { const S = this.s; if (a !== this.a) return; if (S.casa && a.fase === 5) { const s = this.casas.sala(S.casa); if (s?.montada && this.n.dentro !== s) s.desmonta(); } Object.assign(S, { ped: 0, carta: null, visto: 0, vem: 0, malas: 0, esp: null, humor: 60, longe: 0 }); if (!S.F.length) S.casa = null; this.pedido.q = null; this.n.marca('fam:sogros'); this.lar.saiu(); }
+  acabou(a) { const S = this.s; if (a !== this.a) return; if (S.casa && a.fase === 5) { const s = this.casas.sala(S.casa); if (s?.montada && this.n.dentro !== s) s.desmonta(); } Object.assign(S, { ped: 0, carta: null, visto: 0, cas: 0, vem: 0, malas: 0, esp: null, humor: 60, longe: 0 }); if (!S.F.length) S.casa = null; this.pedido.q = null; this.n.marca('fam:sogros'); this.lar.saiu(); }
   voltaram(v) { this.s.malas = 0; this.s.longe = 0; this.s.humor = max(this.s.humor, 48 + round(v * 10)); this.n.m.amores.sobe(this.a, 4); this.g.hud.banner('De volta a casa', this.a.p.nome, 'bom'); this.n.daqui(2, () => this.leva(this.s.casa)); this.g.save(); }
 
   // ---------- Os dias em família ----------
@@ -107,9 +107,9 @@ export default class Familia {
     this.t -= dt; this.filhos.update(dt); this.pais.update(dt); if (this.t > 0) return; this.t = 0.7; const S = this.s, D = this.G.d; if (S.dg !== D) { S.dg = D; if (this.g.time - this.tl > 45) this.passaDia(); } if (this.a) this.mapa();
   }
   // ---------- Guardar ----------
-  guarda() { const S = this.s, a = this.a, z = this.pais.guarda(); if (!a && !S.F.length && !S.casa) return z ? { z } : undefined; const H = S.hoje, o = { d: S.dias, h: round(S.humor), k: round(S.caixa) }; if (z) o.z = z; if (S.ped) o.p = 1; if (S.carta) o.c = S.carta; if (S.visto) o.v = 1; if (S.casa) o.m = S.casa; if (S.vem) o.e = 1; if (S.malas) o.x = 1; if (S.longe) o.l = S.longe; if (S.nao) o.n = S.nao; if (S.esp) o.b = [S.esp.k, S.esp.d]; if (S.F.length) o.f = this.filhos.guarda(); const j = Object.keys(H).filter(k => H[k] && k.length < 9); if (j.length) o.j = j.slice(0, 12); return o; }
+  guarda() { const S = this.s, a = this.a, z = this.pais.guarda(); if (!a && !S.F.length && !S.casa) return z ? { z } : undefined; const H = S.hoje, o = { d: S.dias, h: round(S.humor), k: round(S.caixa) }; if (z) o.z = z; if (S.ped) o.p = 1; if (S.carta) o.c = S.carta; if (S.visto) o.v = 1; if (S.cas) o.s = 1; if (S.casa) o.m = S.casa; if (S.vem) o.e = 1; if (S.malas) o.x = 1; if (S.longe) o.l = S.longe; if (S.nao) o.n = S.nao; if (S.esp) o.b = [S.esp.k, S.esp.d]; if (S.F.length) o.f = this.filhos.guarda(); const j = Object.keys(H).filter(k => H[k] && k.length < 9); if (j.length) o.j = j.slice(0, 12); return o; }
   carrega(o) {
-    this.lar?.saiu(); this.filhos?.larga(); this.zera(); this.pedido.q = null; this.pais.carrega(o?.z); this.n.marca('fam:sogros'); const S = this.s, C = this.casas; if (!o || typeof o !== 'object') return; Object.assign(S, { dias: num(o.d, 0, 1e5, 0) | 0, humor: num(o.h, 0, 100, 60), caixa: round(num(o.k, 0, 1e8, 0)), ped: o.p ? 1 : 0, visto: o.v ? 1 : 0, vem: o.e ? 1 : 0, malas: o.x ? 1 : 0, longe: num(o.l, 0, 99, 0) | 0, nao: num(o.n, 0, 1e5, 0) | 0 });
+    this.lar?.saiu(); this.filhos?.larga(); this.zera(); this.pedido.q = null; this.pais.carrega(o?.z); this.n.marca('fam:sogros'); const S = this.s, C = this.casas; if (!o || typeof o !== 'object') return; Object.assign(S, { dias: num(o.d, 0, 1e5, 0) | 0, humor: num(o.h, 0, 100, 60), caixa: round(num(o.k, 0, 1e8, 0)), ped: o.p ? 1 : 0, visto: o.v ? 1 : 0, cas: o.s ? 1 : 0, vem: o.e ? 1 : 0, malas: o.x ? 1 : 0, longe: num(o.l, 0, 99, 0) | 0, nao: num(o.n, 0, 1e5, 0) | 0 });
     if (Array.isArray(o.c) && T.ABRE[o.c[0]] && T.PROMETE[o.c[1]]) S.carta = [o.c[0], o.c[1]]; if (C?.F[o.m]) S.casa = o.m; if (Array.isArray(o.b) && /^(bebe|papeis)$/.test(o.b[0])) S.esp = { k: o.b[0], d: num(o.b[1], 0, 1e5, S.dias) | 0 }; for (const k of Array.isArray(o.j) ? o.j.slice(0, 12) : []) if (typeof k === 'string' && /^[a-z]{2,8}$/.test(k)) S.hoje[k] = 1; S.F = this.filhos.carrega(o.f);
   }
   // Depois de tudo carregado: a casa tem de ser mesmo nossa

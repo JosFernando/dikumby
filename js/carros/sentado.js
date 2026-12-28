@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { carGeo, temGeo } from '../carbody.js';
 import { clamp, damp, lerp, wrapAngle } from '../util.js';
-import { prepara, agarra, braco, perna, pega } from '../veiculos/maos.js';
+import { prepara, agarra, braco, perna, pega, noAro, junta, inclina } from '../veiculos/maos.js';
 import { ficha } from '../gente/cores.js';
 import { quem } from '../gente/quem.js';
 import { temMalha } from '../people.js';
-const { sin, cos, atan2, hypot, min, max, PI } = Math, V = () => new THREE.Vector3(), t = V(), pick = a => a[(Math.random() * a.length) | 0], rnd = (a, b) => a + (b - a) * Math.random(), SIT = { sit: true, speed: 0 }, NADA = {};
+const { sin, cos, atan2, hypot, min, max, PI } = Math, V = () => new THREE.Vector3(), t = V(), pick = a => a[(Math.random() * a.length) | 0], rnd = (a, b) => a + (b - a) * Math.random(), SIT = { sit: true, speed: 0 }, SITG = { sit: true, speed: 0, fecha: 3 }, NADA = {};
 
 // ---------- Quem é ----------
 const PESADOS = ['estiv1', 'mecan1', 'mecan2', 'mecan3', 'obra1', 'obra2', 'p8', 'p0'], PRACA = ['p0', 'p1', 'p4', 'p9', 'p12', 'p13'], FINOS = ['p6', 'p7', 'func1', 'func2', 'func3', 'p11'];
@@ -54,14 +54,14 @@ export function senta(b, v, i, dt, o = NADA) {
   // O corpo sente as curvas e as travagens
   const g = v.game, yaw = atan2(v.fwd.x, v.fwd.z), dq = max(dt, 1e-3), w = M.y === undefined ? 0 : clamp(wrapAngle(yaw - M.y) / dq, -3, 3), ac = clamp((v.fwdSpeed - M.s) / dq, -30, 14); M.y = yaw; M.s = v.fwdSpeed; M.sw = damp(M.sw, clamp(w * v.fwdSpeed * 0.013, -0.15, 0.15), 4, dt); M.pt = damp(M.pt, clamp(-ac * 0.011, -0.08, 0.2), 5, dt); M.m += dt;
   const guia = i === 0 && o.guia !== false && L.vol, re = guia && v.gear === -1 && v.fwdSpeed < -0.4, st = v.wheels ? (v.wheels[0].steer + v.wheels[1].steer) / 2 : 0; M.dl = damp(M.dl, clamp(st * 2.7, -1.6, 1.6), 9, dt); M.ol = damp(M.ol, o.olha ?? (re ? -1.05 : guia ? clamp(st * 1.15, -0.55, 0.55) + sin(g.time * 0.43 + M.fase) * 0.09 : sin(g.time * 0.31 + M.fase) * 0.34 + sin(g.time * 0.13 + M.fase * 2) * 0.3), re ? 6 : 4, dt); M.re = damp(M.re || 0, re ? 1 : 0, 6, dt);
-  b.pose(dt, SIT); b.a.sit = 1; const tw = -M.re * 0.4 + clamp(M.ol, -0.6, 0.6) * 0.16, mira = o.mira, ab = mira ? mira.s * 0.2 : 0; M.ab = damp(M.ab || 0, ab, 10, dt); const luta = o.luta ? sin(g.time * 15 + M.fase) * 0.1 : 0, gz = M.gz = damp(M.gz || 0, o.gazua ? 1 : 0, 9, dt), li = M.sw - M.ab + luta;
-  B[0].rotation.set(-rc * 0.62, 0, li * 0.2); B[1].rotation.set(-rc * 0.3 + M.pt * 0.6, tw * 0.4, li * 0.4); B[2].rotation.set(-rc * 0.08 + M.pt * 0.4, tw * 0.6, li * 0.4); B[3].rotation.set(rc * 0.32 - M.pt * 0.2, 0, -li * 0.3); B[4].rotation.set(rc * 0.62 - M.pt * 0.35 + 0.02, clamp(M.ol, -1.2, 1.2), -li * 0.5); if (gz > 0.01) { B[2].rotateX(gz * 0.3); B[4].rotateX(gz * 0.4); } prepara(b);
+  b.pose(dt, guia && !o.gazua && !o.luta && !o.mira && (v.driver === 'player' || g.camera.position.distanceToSquared(v.rp) < 90) ? SITG : SIT); b.a.sit = 1; const al = guia ? M.al ||= 0 : 0; const tw = -M.re * 0.4 + clamp(M.ol, -0.6, 0.6) * 0.16, mira = o.mira, ab = mira ? mira.s * 0.2 : 0; M.ab = damp(M.ab || 0, ab, 10, dt); const luta = o.luta ? sin(g.time * 15 + M.fase) * 0.1 : 0, gz = M.gz = damp(M.gz || 0, o.gazua ? 1 : 0, 9, dt), li = M.sw - M.ab + luta;
+  B[0].rotation.set(-rc * 0.62, 0, li * 0.2); B[1].rotation.set(-rc * 0.3 + M.pt * 0.6 + al * 0.6, tw * 0.4, li * 0.4); B[2].rotation.set(-rc * 0.08 + M.pt * 0.4 + al * 0.4, tw * 0.6, li * 0.4); B[3].rotation.set(rc * 0.32 - M.pt * 0.2, 0, -li * 0.3); B[4].rotation.set(rc * 0.62 - M.pt * 0.35 + 0.02 - al * 0.8, clamp(M.ol, -1.2, 1.2), -li * 0.5); if (gz > 0.01) { B[2].rotateX(gz * 0.3); B[4].rotateX(gz * 0.4); } prepara(b);
   // Mãos: no volante, na manete das mudanças quando a caixa muda, ou pousadas nas pernas
   if (guia) {
     const [x, y, z, R, inc] = L.vol, manual = !v.S.ele && v.driver === 'player'; if (manual && v.shiftT > 0) M.cx = 0.42; else M.cx -= dt; M.br = damp(M.br, M.cx > 0 ? 1 : 0, 13, dt);
     for (const s of [1, -1]) {
-      if (mira && mira.s === s) { naJanela(b, v, L, s, mira); continue; } if (o.luta && o.s === s) { ponto(v, L.x + s * 0.4, L.y + 0.45 + sin(g.time * 17) * 0.07, zA + 0.3 + cos(g.time * 13) * 0.08, t); braco(b, s, t, 0.35); continue; } if (gz > 0.5) { ponto(v, x + s * 0.06 + sin(g.time * 21 + s) * 0.012, y - R - 0.05 + sin(g.time * 27 + s) * 0.01, z + 0.03, t); braco(b, s, t, 0.5); continue; } const a = s > 0 ? 0.3 - M.dl : PI - 0.3 - M.dl, h = R - 0.005; ponto(v, x + cos(a) * h, y + sin(a) * h * cos(inc), z + sin(a) * h * sin(inc), t); if (s < 0 && M.br > 0.01) { ponto(v, L.x - 0.33, L.y + 0.15, zA + 0.36, t2); t.lerp(t2, M.br); } agarra(b, s, t, 0.5, 0.07, 0.025); pega(b, s, 0.12, 0, 0);
-    }
+      if (mira && mira.s === s) { naJanela(b, v, L, s, mira); continue; } if (o.luta && o.s === s) { ponto(v, L.x + s * 0.4, L.y + 0.45 + sin(g.time * 17) * 0.07, zA + 0.3 + cos(g.time * 13) * 0.08, t); braco(b, s, t, 0.35); continue; } if (gz > 0.5) { ponto(v, x + s * 0.06 + sin(g.time * 21 + s) * 0.012, y - R - 0.05 + sin(g.time * 27 + s) * 0.01, z + 0.03, t); braco(b, s, t, 0.5); continue; } const a = (s > 0 ? 0.3 : PI - 0.3) - M.dl * 0.62, h = R - 0.005; ponto(v, x + cos(a) * h, y + sin(a) * h * cos(inc), z + sin(a) * h * sin(inc), t); if (s < 0 && M.br > 0.01) { ponto(v, L.x - 0.33, L.y + 0.15, zA + 0.36, t2); t.lerp(t2, M.br); } noAro(b, s, t, v.rq, a, inc, s < 0 ? M.br : 0, 0.55); if (s > 0 || M.br < 0.05) junta();
+    } M.al = inclina(al, 0.42); // endireita-se do encosto o que for preciso para os braços chegarem
   } else for (const s of [1, -1]) { if (mira && mira.s === s) { naJanela(b, v, L, s, mira); continue; } ponto(v, L.x + s * 0.12, yA + 0.14 * k, zA + 0.27, t); braco(b, s, t, 0.42); pega(b, s, -0.35, 0, 0.25); }
   // Pés: acelerador e travão, ou o chão
   const c = v.ctl, gas = guia ? clamp(c?.throttle || 0, 0, 1) : 0, tr2 = guia ? clamp(c?.brake || 0, 0, 1) : 0; M.pd = damp(M.pd || 0, tr2 > 0.05 && v.gear !== -1 ? 1 : 0, 14, dt); for (const s of [1, -1]) { const pd = guia && s < 0; ponto(v, L.x + (pd ? lerp(-0.13, -0.03, M.pd) : s * 0.13), L.chao + 0.085, L.z + L.pes - (s > 0 ? 0.04 : 0), t); perna(b, s, t, 0.13, pd ? -0.42 + 0.2 * max(gas, tr2) : L.frente ? -0.3 : -0.02); }

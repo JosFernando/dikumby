@@ -27,6 +27,7 @@ export class Hud {
   objective(t) { const e = $('#obj'); e.hidden = !t; e.textContent = t; }
   timer(s) { const e = $('#timer'); if (s === undefined) { if (!e.hidden) e.hidden = true; return; } e.hidden = false; const t = Math.max(0, s), x = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; if (e.textContent !== x) e.textContent = x; e.classList.toggle('low', s < 15); }
   banner(a, b, k = '') { $('#zona').hidden = true; const e = $('#banner'); e.className = k; e.innerHTML = ''; const h = document.createElement('strong'), p = document.createElement('span'); h.textContent = a; p.textContent = b || ''; e.append(h, p); e.hidden = false; clearTimeout(this.bt); this.bt = setTimeout(() => { e.hidden = true; }, this.g.tel?.calado ? 2700 : 4200); }
+  semTitulo() { clearTimeout(this.bt); $('#banner').hidden = true; }
   big(t, k = '') { const e = $('#big'); e.className = k; /* 'alto': mais pequena e em cima, para se ver o que está no meio */ e.textContent = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(this.gt); this.gt = setTimeout(() => { e.hidden = true; }, 850); }
   vehicle(n) { const e = $('#vname'); e.textContent = n; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   // Placa de azulejo com o nome do bairro

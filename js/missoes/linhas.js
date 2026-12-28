@@ -5,4 +5,8 @@
 import { BANDA } from './banda.js';
 import { LUZ } from './luz.js';
 import { GOLPE } from './kixikila.js';
-export const LINHAS = [GOLPE, LUZ, BANDA], ERGUE = [LUZ, BANDA, GOLPE];
+import { casamento } from './casar.js';
+import { aurora, muda } from './aurora.js';
+// Os dois últimos passos de «Formar família»: abrem quando a vida o permite (js/vida/capitulos.js)
+const CASAR = { id: 'casar', nome: 'Formar família', letra: '♥', cor: '#b3203f', principal: true, historia: true, solta: true, passa: muda, missoes: [casamento, aurora] };
+export const LINHAS = [GOLPE, CASAR, LUZ, BANDA], ERGUE = [LUZ, BANDA, GOLPE, CASAR];

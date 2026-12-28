@@ -68,7 +68,7 @@ export default class Papo {
   silencia(a) { const m = this.mudos.has(a.id); m ? this.mudos.delete(a.id) : this.mudos.add(a.id); this.g.hud.toast(m ? `Voltas a ouvir ${a.nome}` : `Deixas de ouvir ${a.nome}`); }
   menu(a, longe) {
     const g = this.g, n = g.n, R = g.rede, fora = f => () => { n.fechaTudo(); g.resume(); f(); }, laco = R.laco(a), pediu = this.pedem.has(a.id), onde = () => { const d = Math.hypot(a.pos.x - g.focus.x, a.pos.z - g.focus.z); return `${R.lugar(a.pos.x, a.pos.z)}, a ${d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'}`; };
-    n.menu({ titulo: a.nome, sub: longe ? onde : 'Está mesmo ao pé de ti', vivo: true, classe: 'lado', itens: () => !R.amigos.has(a.id) ? [] : [
+    n.menu({ titulo: a.nome, sub: () => { const q = a.e?.m; return [q?.niv ? `Nível ${q.niv}` : '', q?.kz >= 0 ? fmtKz(q.kz) : '', longe ? onde() : 'ao pé de ti'].filter(Boolean).join(' · '); }, vivo: true, classe: 'lado', itens: () => !R.amigos.has(a.id) ? [] : [
       ...(laco ? [] : [{ nome: pediu ? 'Aceitar a amizade' : 'Fazer amizade', desc: pediu ? 'Pediu-te há pouco' : 'Se aceitar, podem escrever-se e ir ter', ok: pediu || g.time > (this.pedi.get(a.id) || 0), faz: fora(() => this.pede(a)) }]),
       ...(n.m.desafio ? [{ nome: 'Desafiar', desc: 'Corridas, luta, piões, dança ou saltos', ok: n.m.desafio.pode(a), fica: true, faz: () => n.m.desafio.escolhe(a) }] : []),
       ...(longe ? [laco ? { nome: 'Ir ter', desc: 'Ficas ao lado dessa pessoa', faz: fora(() => R.junta(a)) } : { nome: 'Marcar no mapa', desc: 'O caminho até onde está agora', faz: fora(() => g.userGoal(a.pos.x, a.pos.z)) }] : []),

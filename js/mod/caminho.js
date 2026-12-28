@@ -1,14 +1,16 @@
-// «A tua vida»: o guia do que há para fazer. No telemóvel mostra cinco caminhos com o passo seguinte de cada um; no ecrã, a linha do objectivo diz
+// «A tua vida»: o guia do que há para fazer. No telemóvel mostra a história principal e mais cinco caminhos, com o passo seguinte de cada um; no ecrã, a linha do objectivo diz
 // o passo do caminho que se está a seguir sempre que não há missão nem serviço, e as setas cor de laranja (js/rumo.js) levam até lá. Os passos estão
-// em js/vida/caminhos.js.
+// em js/vida/capitulos.js e js/vida/caminhos.js.
 import * as C from '../vida/caminhos.js';
+import { historia } from '../vida/capitulos.js';
 import { el } from '../nucleo.js';
 import { zona } from '../mapa.js';
 import { fmtKz } from '../util.js';
 const { hypot, round, floor } = Math, longe = d => (d > 950 ? `${(d / 1000).toFixed(1).replace('.', ',')} km` : `${round(d / 10) * 10} m`);
 const S = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}${x}</svg>`;
 export const CAMINHOS = [
-  { id: 'missoes', nome: 'Missões', cor: '#d9531e', f: C.missoes, i: S('<path d="M6 21V4M6 5c4-3 7 2 12-1v9c-5 3-8-2-12 1"/>') }, { id: 'casa', nome: 'Casa', cor: '#8a5a2b', f: C.casa, i: S('<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20"/>') },
+  { id: 'historia', nome: 'Formar família', cor: '#c8391f', f: historia, i: S('<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 9V5.500M4.800 12 3 10.200M19.200 12l1.800-1.800M7.500 21.500h9"/>') },
+  { id: 'missoes', nome: 'Outras missões', cor: '#d9531e', f: C.missoes, i: S('<path d="M6 21V4M6 5c4-3 7 2 12-1v9c-5 3-8-2-12 1"/>') }, { id: 'casa', nome: 'Casa', cor: '#8a5a2b', f: C.casa, i: S('<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20"/>') },
   { id: 'trabalho', nome: 'Trabalho', cor: '#1f7a4d', f: C.trabalho, i: S('<path d="M3.5 8h17v11.5h-17zM8.5 8V5h7v3M3.5 13h17M12 12v2.5"/>') }, { id: 'amor', nome: 'Amor e família', cor: '#b3203f', f: C.amor, i: S('<path d="M12 20C2 13 4 5 8.5 5 10.500 5 11.500 6.300 12 7.500 12.500 6.300 13.500 5 15.500 5 20 5 22 13 12 20z"/>') },
   { id: 'pais', nome: 'Os teus pais', cor: '#2f6f9f', f: C.pais, i: S('<path d="M8.500 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.500 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM2.500 20c.5-4 3-6 6-6s5.500 2 6 6M15.500 14.500c3-.5 5.500 1.500 6 5.500"/>') },
 ];
@@ -18,14 +20,17 @@ const CSS = `.fone .vida{display:flex;align-items:center;gap:12px;width:100%;min
 
 export default class Caminho {
   constructor(g) {
-    const n = g.n; this.g = g; this.n = n; this.id = 'missoes'; this.t = 0; this.linha = null; n.estilo('caminho', CSS); g.avisos.fundo = () => this.linha; n.ouve('comeca', () => { this.t = 0.5; this.linha = null; });
-    for (const q of ['missao', 'historia', 'casa', 'encontro', 'namoro', 'sogros', 'pais', 'semCasa']) n.ouve(q, () => { this.t = Math.min(this.t, 1.5); });
+    const n = g.n; this.g = g; this.n = n; this.id = 'historia'; this.t = 0; this.linha = null; n.estilo('caminho', CSS); g.avisos.fundo = () => this.linha; n.ouve('comeca', () => { this.t = 0.5; this.linha = null; });
+    for (const q of ['missao', 'historia', 'casa', 'encontro', 'namoro', 'sogros', 'pais', 'semCasa', 'capitulo']) n.ouve(q, () => { this.t = Math.min(this.t, 1.5); });
   }
   get so() { const o = this.g.opt?.rumo; return o === false; } // desligado nas Definições
   ver(id) { const c = CAMINHOS.find(c => c.id === id); return c && { c, ...c.f(this.g) }; }
-  passo(v) { return v.passos.find(p => !p.ok) || null; }
+  // Na história é o passo do capítulo em que se vai, que nem sempre é o primeiro por fazer
+  passo(v) { return (v.agora >= 0 ? v.passos[v.agora] : v.passos.find(p => !p.ok)) || null; }
+  // O caminho que se segue e o passo dele. Contada a história toda, seguem-se as outras missões
+  agora() { let v = this.ver(this.id || 'historia'), p = v && this.passo(v); if (!p && v?.c.id === 'historia') { v = this.ver('missoes'); p = this.passo(v); } return { v, p }; }
   // O capítulo que está à espera, para quem o quiser contar (js/familia/pais.js)
-  missao() { if (this.g.missions.run) return null; const p = this.passo(this.ver('missoes')); return p && p.onde ? { t: p.nome, quem: C.artigo(p.quem) + ' ' + p.quem } : null; }
+  missao() { if (this.g.missions.run) return null; const p = ['historia', 'missoes'].map(id => this.passo(this.ver(id))).find(p => p?.quem && p.onde); return p ? { t: p.nome, quem: C.artigo(p.quem) + ' ' + p.quem } : null; }
   // Seguir um caminho: a linha do ecrã passa a ser a dele e as setas levam ao passo seguinte. Com o guia desligado, fica marcado no mapa
   segue(id, calado) { const g = this.g, v = this.ver(id); if (!v) return; this.id = id; this.t = 0; const p = this.passo(v), q = p?.onde; if (this.so) { if (q) g.userGoal(q.x, q.z); } else if (g.goalUser) g.userGoal(); if (!calado) g.hud.toast(p ? q ? `${g.rumo?.on === false ? 'O caminho está no mapa' : `Segue as setas ${this.so ? 'azuis' : 'cor de laranja'}`}: são ${longe(hypot(q.x - g.focus.x, q.z - g.focus.z))}` : `${v.c.nome}: ${p.t.toLowerCase()}` : `${v.c.nome}: está tudo feito`, 'bom'); g.save(); }
   // «Ir já para lá»: aparece-se ao pé, sem fazer a viagem
@@ -34,8 +39,8 @@ export default class Caminho {
 
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 1.6; const g = this.g, A = g.avisos; if (g.state !== 'play') return; let L = null, q = null;
-    if (this.id && !this.so && !g.missions.run && !this.n.act && !g.missions.taxi) { const v = this.ver(this.id), p = v && this.passo(v); if (p?.o) L = { t: p.o + (p.v && /^\d+ de/.test(p.v) ? ` (${p.v})` : ''), p: `A tua vida · ${v.c.nome}`, nome: p.nome || p.t, passo: p }; /* as setas ficam sempre, também com a polícia atrás ou com um evento a decorrer: só saem numa corrida com linha própria e nos segundos da contagem da passagem de ano */ if (p?.onde && !g.linha && !(performance.now() < (A.silencio || 0))) q = this.firme(p); }
-    g.guiaGoal(q); if ((L?.t || '') !== (this.linha?.t || '')) { this.linha = L; if (!A.obQ) A.objectivo(''); } else if (L) this.linha.passo = L.passo;
+    if (this.id && !this.so && !g.missions.run && !this.n.act && !g.missions.taxi) { const { v, p } = this.agora(); if (p?.o) L = { t: p.o + (p.v && /^\d+ de/.test(p.v) ? ` (${p.v})` : ''), p: p.rot || `A tua vida · ${v.c.nome}`, nome: p.nome || p.t, passo: p }; /* as setas ficam sempre, também com a polícia atrás ou com um evento a decorrer: só saem numa corrida com linha própria e nos segundos da contagem da passagem de ano */ if (p?.onde && !g.linha && !(performance.now() < (A.silencio || 0))) q = this.firme(p); }
+    g.guiaGoal(q); if ((L ? L.p + L.t : '') !== (this.linha ? this.linha.p + this.linha.t : '')) { this.linha = L; if (!A.obQ) A.objectivo(''); } else if (L) this.linha.passo = L.passo;
   }
   // Quando o passo é «a porta mais perto», a mais perto muda a cada esquina: só se troca de alvo se o novo ficar mesmo mais à mão
   firme(p) { const F = this.g.focus, a = this.alvo, q = p.onde, d = o => hypot(o.x - F.x, o.z - F.z); if (a && a.t === p.t && hypot(a.q.x - q.x, a.q.z - q.z) > 1 && d(a.q) > 7 && d(a.q) < d(q) * 1.7 + 6) return a.q; this.alvo = { t: p.t, q }; return q; }
@@ -43,29 +48,29 @@ export default class Caminho {
   // ---------- No telemóvel ----------
   // Na página inicial, por cima das aplicações: o passo que se está a seguir
   cartao(c) {
-    if (this.g.missions.run) return; const v = this.ver(this.id || 'missoes'), p = v && this.passo(v); if (!p) return; const b = el('button', 'vida segue curta'), I = el('i'), s = el('span'); b.type = 'button'; b.dataset.vida = v.c.id; b.style.setProperty('--c', v.c.cor); I.innerHTML = v.c.i; s.append(el('small', '', 'A seguir'), el('strong', '', p.nome || p.t)); b.append(I, s); b.onclick = () => this.abre(v.c.id); c.append(b);
+    if (this.g.missions.run) return; const { v, p } = this.agora(); if (!p) return; const b = el('button', 'vida segue curta'), I = el('i'), s = el('span'); b.type = 'button'; b.dataset.vida = v.c.id; b.style.setProperty('--c', v.c.cor); I.innerHTML = v.c.i; s.append(el('small', '', p.cap ? `Capítulo ${p.cap}` : 'A seguir'), el('strong', '', p.nome || p.t)); b.append(I, s); b.onclick = () => this.abre(v.c.id); c.append(b);
   }
-  // As cinco linhas do cimo de «O que fazer»
+  // As linhas do cimo de «O que fazer»
   quadro(c) {
-    c.append(el('h3', '', 'A tua vida')); for (const { id, nome, cor, i } of CAMINHOS) { const v = this.ver(id); if (!v.passos.length) continue; const p = this.passo(v), b = el('button', 'vida' + (this.id === id && !this.so ? ' segue' : '')), I = el('i'), s = el('span'), f = v.passos.filter(p => p.ok).length; b.type = 'button'; b.dataset.vida = id; b.style.setProperty('--c', cor); I.innerHTML = i; s.append(el('strong', '', nome), el('small', '', p ? p.t : 'Tudo feito!'), el('small', '', v.estado)); b.append(I, s, el('em', '', `${f}/${v.passos.length}`)); b.onclick = () => this.abre(id); c.append(b); }
+    c.append(el('h3', '', 'A tua vida')); for (const { id, nome, cor, i } of CAMINHOS) { const v = this.ver(id); if (!v.passos.length) continue; const p = this.passo(v), b = el('button', 'vida' + (this.id === id && !this.so ? ' segue' : '')), I = el('i'), s = el('span'), f = v.passos.filter(p => p.ok).length; b.type = 'button'; b.dataset.vida = id; b.style.setProperty('--c', cor); I.innerHTML = i; s.append(el('strong', '', nome), el('small', '', p ? (p.cap ? `Capítulo ${p.cap}: ${p.t}` : p.t) : 'Tudo feito!'), el('small', '', v.estado)); b.append(I, s, el('em', '', `${f}/${v.passos.length}`)); b.onclick = () => this.abre(id); c.append(b); }
   }
   abre(id) { const c = CAMINHOS.find(c => c.id === id), F = this.n.m.telemovel; return F.folha({ titulo: c.nome, sub: this.ver(id).estado, constroi: (q, h) => this.mostra(q, h, id) }); }
   mostra(c, h, id) {
-    const g = this.g, n = this.n, F = n.m.telemovel, v = this.ver(id), p = this.passo(v), P = g.focus, d = q => longe(hypot(q.x - P.x, q.z - P.z)), run = id === 'missoes' && g.missions.run; h.folha.style.setProperty('--c', v.c.cor);
+    const g = this.g, n = this.n, F = n.m.telemovel, v = this.ver(id), p = this.passo(v), P = g.focus, d = q => longe(hypot(q.x - P.x, q.z - P.z)), run = /^(missoes|historia)$/.test(id) && g.missions.run; h.folha.style.setProperty('--c', v.c.cor);
     if (run) { const x = el('div', 'agora'), m = n.m.missoes?.m; x.append(el('small', '', 'A meio de uma missão'), el('b', '', m?.q?.t || g.missions.list[g.missions.done]?.t || 'Missão'), el('p', '', g.avisos.obQ || 'Segue o que diz no cimo do ecrã.')); c.append(x); }
     else if (p) {
-      const x = el('div', 'agora'), D = el('dl'), dl = (a, b) => D.append(el('dt', '', a), el('dd', '', b)); x.append(el('small', '', 'Agora'), el('b', '', p.t), el('p', '', p.d)); if (p.quem) dl('Quem', p.quem); if (p.onde) dl('Onde', `${zona(p.onde.x, p.onde.z)?.[0] || 'Luanda'}, a ${d(p.onde)}`); if (p.hora) dl('Horas', `Das ${C.horas(p.hora[0])} às ${C.horas(p.hora[1])}`); if (p.kz) dl('Prémio', fmtKz(p.kz)); if (p.v) dl('Já vai em', p.v.replace(/^Tens /, '')); if (D.childElementCount) x.append(D);
+      const x = el('div', 'agora'), D = el('dl'), dl = (a, b) => D.append(el('dt', '', a), el('dd', '', b)); x.append(el('small', '', p.cap ? `Capítulo ${p.cap} de ${v.passos.length}` : 'Agora'), el('b', '', p.t), el('p', '', p.d)); if (p.ja) dl('Agora', p.ja); if (p.quem) dl('Quem', p.quem); if (p.onde) dl('Onde', `${zona(p.onde.x, p.onde.z)?.[0] || 'Luanda'}, a ${d(p.onde)}`); if (p.hora) dl('Horas', `Das ${C.horas(p.hora[0])} às ${C.horas(p.hora[1])}`); if (p.kz) dl('Prémio', fmtKz(p.kz)); if (p.v) dl('Já vai em', p.v.replace(/^Tens /, '')); if (D.childElementCount) x.append(D);
       const bt = (t, k, f) => { const b = el('button', 'leva' + k, t); b.type = 'button'; b.onclick = f; x.append(b); }, ali = p.onde && hypot(p.onde.x - P.x, p.onde.z - P.z) < 40;
       if (p.onde && !ali) bt('Ir já para lá', '', () => { F.fecha(); this.segue(id, true); this.vai(p); }); bt(p.onde ? 'Mostrar o caminho' : p.fio ? `Escrever a ${p.fio.p.nome}` : p.vai ? `Ver ${CAMINHOS.find(q => q.id === p.vai).nome.toLowerCase()}` : 'Seguir este caminho', p.onde && !ali ? ' fraco' : '', () => { if (p.fio && !p.onde) { this.segue(id, true); F.verFio('am:' + p.fio.id); return; } if (p.vai && !p.onde) { this.abre(p.vai); return; } F.fecha(); this.segue(id); }); c.append(x);
     } else c.append(el('p', 'sub2', 'Está tudo feito neste caminho. Parabéns!'));
-    if (id === 'missoes' && g.missions.fechado && !run) c.append(F.linha({ t: 'Passar já aos capítulos da oficina', d: 'O assalto e a fuga continuam à tua espera.', classe: 'curto' }, () => { n.m.missoes.salta(); h.refaz(); })); else if (id === 'missoes' && g.missions.done < g.missions.list.length && !n.m.missoes.esc.acto2 && !run) c.append(F.linha({ t: 'Começar já o segundo acto', d: 'É sobre a luz do bairro. O primeiro continua aberto.', classe: 'curto' }, () => { n.m.missoes.esc.acto2 = 1; n.m.missoes.t = 0; g.save(); h.refaz(); }));
+    if (id === 'historia' && !run && v.agora >= 0 && v.agora < 2 && !n.m.historia.salta) c.append(F.linha({ t: 'Deixar o assalto para depois', d: 'Começas a trabalhar já. O assalto e a fuga ficam à tua espera.', classe: 'curto' }, () => { n.m.missoes.salta(); h.refaz(); })); else if (id === 'missoes' && g.missions.fechado && !run) c.append(F.linha({ t: 'Passar já aos capítulos da oficina', d: 'O assalto e a fuga continuam à tua espera.', classe: 'curto' }, () => { n.m.missoes.salta(); h.refaz(); })); else if (id === 'missoes' && g.missions.done < g.missions.list.length && !n.m.missoes.esc.acto2 && !run) c.append(F.linha({ t: 'Começar já o segundo acto', d: 'É sobre a luz do bairro. O primeiro continua aberto.', classe: 'curto' }, () => { n.m.missoes.esc.acto2 = 1; n.m.missoes.t = 0; g.save(); h.refaz(); }));
     if (v.app) c.append(F.linha({ t: 'Abrir a aplicação Família', d: 'Quem conheces, a lista do pedido, a casa e os filhos', classe: 'curto' }, () => F.abreApp(v.app)));
-    c.append(el('h3', '', 'Passo a passo')); v.passos.forEach((q, i) => { const ja = q === p, r = el('div', `degrau ${q.ok ? 'ok' : ja ? 'ja' : 'fut'}`), s = el('span', '', q.t); if (!q.ok && !ja && !v.tapa) s.append(el('em', '', ` · ${q.d.split('. ')[0].replace(/\.$/, '')}`)); r.append(el('i', '', q.ok ? '✓' : i + 1), s); c.append(r); });
+    c.append(el('h3', '', id === 'historia' ? 'Os dez capítulos' : 'Passo a passo')); v.passos.forEach((q, i) => { const ja = q === p, r = el('div', `degrau ${q.ok ? 'ok' : ja ? 'ja' : 'fut'}`), s = el('span', '', q.t); if (!q.ok && !ja && !v.tapa) s.append(el('em', '', ` · ${q.d.split('. ')[0].replace(/\.$/, '')}`)); r.append(el('i', '', q.ok ? '✓' : i + 1), s); c.append(r); });
     for (const o of v.mais) c.append(o.titulo ? el('h3', '', o.titulo) : F.linha({ t: o.t, d: o.d, v: o.v || (o.onde ? d(o.onde) : ''), classe: o.feito ? 'feito' : '' }, o.onde ? () => F.leva(o.onde, o.t) : null));
     if (g.rumo) c.append(F.linha({ t: 'Setas até lá', d: g.rumo.on ? 'No chão e no ecrã. Toca para as esconder' : 'Escondidas. O caminho continua no mapa', v: g.rumo.on ? 'Ligadas' : 'Desligadas', classe: 'curto' }, () => { g.rumo.liga(); h.refaz(); }));
     if (this.id === id && !this.so) c.append(F.linha({ t: 'Tirar isto do ecrã', d: 'O passo seguinte deixa de aparecer no cimo', classe: 'curto' }, () => { this.larga(); h.refaz(); }));
   }
 
-  guarda() { return this.id === 'missoes' ? undefined : [this.id]; }
-  carrega(o) { this.id = Array.isArray(o) && (o[0] === '' || CAMINHOS.some(c => c.id === o[0])) ? o[0] : 'missoes'; this.linha = null; this.t = 1; }
+  guarda() { return this.id === 'historia' ? undefined : [this.id]; }
+  carrega(o) { this.id = Array.isArray(o) && (o[0] === '' || CAMINHOS.some(c => c.id === o[0])) ? o[0] : 'historia'; this.linha = null; this.t = 1; }
 }

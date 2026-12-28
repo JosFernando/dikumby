@@ -28,7 +28,7 @@ export class Homens {
   baixa(e, ja) { const f = e.fogo, w = e.fw; if (!f) return; f.mira = false; f.temAlvo = false; w.on = false; w.raj = 0; if (e.ag) e.ag.pose.dir = 0; if (ja || this.g.time - w.usoT > 3.5) this.desarma(e); }
   diz(e, L, p = 1) { const t = this.g.time; if (t < (this.falaT || 0) || Math.random() > p) return; if (this.g.vida?.fala?.diz(e, pick(L), 2.2)) this.falaT = t + 1.4; }
   // Quem cai sem sentidos larga o que tinha na mão
-  cai(e) { const w = e.fw; if (!w || !e.fogo) return; const n = w.a.umAUm ? 4 : Math.max(3, Math.round(w.a.pente * rnd(0.4, 1))); this.A.cai(w.id, e.pos, n); this.desarma(e); if (e.lu) e.lu.arma = null; }
+  cai(e) { const w = e.fw; if (!w || !e.fogo) { /* o coldre de um agente também tem uma */ if (e.officer && !e.coldre && !e.sala) { e.coldre = 1; this.A.cai('bengo', e.pos, 15); } return; } if (e.officer) e.coldre = 1; const n = w.a.umAUm ? 4 : Math.max(3, Math.round(w.a.pente * rnd(0.4, 1))); this.A.cai(w.id, e.pos, n); this.desarma(e); if (e.lu) e.lu.arma = null; }
   update(dt) {
     const g = this.g, pl = g.player, A = this.A, t = g.time; for (const e of [...this.L]) { if (e.gone) { this.desarma(e); continue; } if (e.st === 'rag') e.fogo.descai(); else if (!e.officer && !e.lu?.hostil) this.cai(e); /* desistiu: larga a arma e foge */ }
     // Rendeu-se: arma guardada, parado e sem disparar há um instante

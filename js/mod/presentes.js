@@ -1,6 +1,6 @@
 // Quem está na cidade contigo. No computador há um quadro pequeno por baixo do dinheiro, com quem anda por perto, e a tecla K abre a lista
 // inteira; no telemóvel, o número de pessoas ao pé do dinheiro é um botão que abre a mesma lista. Daí fala-se, desafia-se ou vai-se ter com alguém.
-// Cada jogo manda aos outros uma ficha curta (campo m do estado): a banda, o título, as estrelas de crime e o que está a fazer.
+// Cada jogo manda aos outros uma ficha curta (campo m do estado): a banda, o título, as estrelas de crime, o que está a fazer, o nível e o kumbu.
 import { el } from '../nucleo.js';
 import { icone } from '../icones.js';
 import { le } from '../perfil/aspecto.js';
@@ -8,6 +8,7 @@ import { fazendo } from '../rede.js';
 import { nomeCidade } from '../nuvem.js';
 import { TEL } from '../versao.js';
 import { tela } from '../tela.js';
+import { fmtKz } from '../util.js';
 
 const $ = s => document.querySelector(s), { hypot, round, max, min } = Math, gente = n => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 const longe = d => d < 9 ? 'aqui ao pé' : d < 950 ? `${max(10, round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
@@ -38,7 +39,7 @@ export default class {
   // ---------- O que os outros ficam a saber de mim ----------
   // 0 nada de especial, 1 missão, 2 desafio, 3 em casa, 4 loja, 5 outro sítio com porta, 6 a jogar, trabalhar ou dançar na rua, 7 corrida
   faz() { const g = this.g, n = g.n, d = n.dentro?.id || ''; return g.rede.corrida || n.act?.nome === 'corrida' ? 7 : n.m.desafio?.D ? 2 : g.missions.run || g.missions.taxi ? 1 : d.startsWith('casa:') ? 3 : d.startsWith('loja:') ? 4 : d ? 5 : n.act ? 6 : 0; }
-  ficha() { const F = this.g.n.m.perfil; return [F?.bairro || '', F?.tituloNome || '', this.g.police.level | 0, this.faz(), (this.g.n.dentro?.id || '').slice(0, 24), this.g.n.m.sentar?.cod || 0]; }
+  ficha() { const F = this.g.n.m.perfil; return [F?.bairro || '', F?.tituloNome || '', this.g.police.level | 0, this.faz(), (this.g.n.dentro?.id || '').slice(0, 24), this.g.n.m.sentar?.cod || 0, this.g.n.m.nivel?.n || 0, this.g.opt.bolso === false ? -1 : round(max(0, this.g.player.money))]; }
   // ---------- Quem é que cá está ----------
   sitio() { const P = this.g.rede.ponte; return P?.cidade ? nomeCidade(P.sala) : P?.aberta ? 'Sala partilhada' : P?.nuvem ? `Sala ${P.sala}` : 'A tua rede'; }
   lista() { const R = this.g.rede, F = this.g.focus; return R.malta().filter(a => a.e).map(a => ({ a, d: hypot(a.pos.x - F.x, a.pos.z - F.z), k: +R.laco(a) })).sort((p, q) => q.k - p.k || p.d - q.d); }
@@ -56,8 +57,8 @@ export default class {
     const por = new Map(L.map(p => [p.a.id, p])), quer = ['eu', ...this.ordem]; for (const [i, l] of this.R) if (!quer.includes(i)) { l.remove(); this.R.delete(i); }
     quer.forEach((i, k) => {
       const eu = i === 'eu', p = por.get(i), a = p?.a; if (!eu && !a) return; const nome = eu ? R.nome || F?.chama || 'Tu' : a.nome, av = eu ? F?.av : a.e.av; let l = this.R.get(i); if (l && (l.nome !== nome || l.av !== av)) { l.remove(); l = null; }
-      if (!l) { l = el('li', eu ? 'eu' : ''); l.nome = nome; l.av = av; l.append(this.rosto(av, nome, eu ? '#f0652f' : a.cor), el('span', '', nome), el('em')); this.R.set(i, l); } if (this.ol.children[k] !== l) this.ol.insertBefore(l, this.ol.children[k] || null);
-      const est = eu ? g.police.level | 0 : a.e.m?.est || 0, t = eu ? 'tu' : g.mundo.nomes ? longe(p.d) : 'escondido', s = est + t; if (l.s !== s) { l.s = s; const m = l.lastChild; m.textContent = ''; if (est) m.append(el('b', '', `★${est}`)); m.append(t); }
+      if (!l) { l = el('li', eu ? 'eu' : ''); l.nome = nome; l.av = av; l.append(this.rosto(av, nome, eu ? '#f0652f' : a.cor), el('i', 'niv'), el('span', '', nome), el('em')); this.R.set(i, l); } if (this.ol.children[k] !== l) this.ol.insertBefore(l, this.ol.children[k] || null);
+      const est = eu ? g.police.level | 0 : a.e.m?.est || 0, t = eu ? 'tu' : g.mundo.nomes ? longe(p.d) : 'escondido', nv = (eu ? g.n.m.nivel?.n : a.e.m?.niv) || '', s = est + t + nv; if (l.s !== s) { l.s = s; l.children[1].textContent = nv; const m = l.lastChild; m.textContent = ''; if (est) m.append(el('b', '', `★${est}`)); m.append(t); }
     });
     const a = this.sitio(), b = String(L.length + 1); if (this.nome.textContent !== a) this.nome.textContent = a; if (this.num.textContent !== b) this.num.textContent = b; for (const k of this.pe.querySelectorAll('kbd')) { const t = g.input.cm.diz(k.dataset.t); if (k.textContent !== t) k.textContent = t; }
     const y = q.offsetTop + q.offsetParent?.offsetTop + 6; if (y && y !== this.y) { this.y = y; $('#hud').style.setProperty('--dq', y + 'px'); } this.revela(this.ol);
@@ -74,11 +75,11 @@ export default class {
     for (const { a } of L) { const b = this.cartao(a, a.nome, a.e.av, a.cor); b.onclick = () => { if (R.amigos.has(a.id)) g.n.m.papo?.menu(a, true); }; this.C.set(a.id, b); c.append(b); }
     if (!L.length) c.append(el('p', '', R.estadoT === 'ligado' || R.ponte?.escuta ? 'Ainda não chegou mais ninguém. Manda o link aos teus amigos.' : R.porque(R.estadoT) || 'A ligar à cidade…')); this.chave = L.map(p => p.a.id).sort().join(); this.eu = eu; this.actualiza(); this.revela(c, 4);
   }
-  cartao(a, nome, av, cor) { const b = el(a ? 'button' : 'div', 'pessoa' + (a ? '' : ' eu')), t = el('div'), s = el('strong'); if (a) b.type = 'button'; s.append(el('span', '', nome)); const l = el('small'); l.append(el('b'), el('u')); t.append(s, el('small'), l); b.append(this.rosto(av, nome, cor), t); return b; }
+  cartao(a, nome, av, cor) { const b = el(a ? 'button' : 'div', 'pessoa' + (a ? '' : ' eu')), t = el('div'), s = el('strong'); if (a) b.type = 'button'; s.append(el('span', '', nome)); const l = el('small'), q = el('small', 'kz'); for (const x of [q, l]) x.append(el('b'), el('u')); t.append(s, q, l); b.append(this.rosto(av, nome, cor), t); return b; }
   // Só mudam os textos: a lista não pisca enquanto se lê
   actualiza() {
-    const g = this.g, R = g.rede, F = g.n.m.perfil, poe = (b, sel, laco, est, l1, l2, l3) => { const k = [sel, laco, est, l1, l2, l3].join(); if (b.k === k) return; b.k = k; const [s, x, y] = b.lastChild.children; while (s.children.length > 1) s.lastChild.remove(); if (sel) s.append(el('i', '', sel)); if (est) { const e = el('i', 'crime', '★'.repeat(est)); e.title = 'Procura a polícia'; s.append(e); } x.textContent = l1; x.hidden = !l1; y.firstChild.textContent = l2; y.lastChild.textContent = l3; };
-    const m = this.ficha(); poe(this.eu, 'Tu', '', m[2], [m[0], m[1]].filter(Boolean).join(' · '), R.lugar(g.focus.x, g.focus.z), ''); for (const { a, d, k } of this.lista()) { const b = this.C.get(a.id), q = a.e.m; if (b) poe(b, k && R.ponte?.aberta ? 'Amigo' : '', k, q?.est || 0, [q?.banda, q?.tit].filter(Boolean).join(' · '), [fazendo(a), a.pos.y > 200 || !g.mundo.nomes ? '' : R.lugar(a.pos.x, a.pos.z)].filter(Boolean).join(' · '), a.pos.y > 200 ? '' : g.mundo.nomes ? longe(d) : 'escondido'); }
+    const g = this.g, R = g.rede, F = g.n.m.perfil, poe = (b, sel, laco, est, l1, l2, l3, niv, kz) => { const k = [sel, laco, est, l1, l2, l3, niv, kz].join(); if (b.k === k) return; b.k = k; const [s, x, y] = b.lastChild.children; while (s.children.length > 1) s.lastChild.remove(); if (niv) { const e = el('i', 'niv', String(niv)); e.title = `Nível ${niv}`; s.append(e); } if (sel) s.append(el('i', '', sel)); if (est) { const e = el('i', 'crime', '★'.repeat(est)); e.title = 'Procura a polícia'; s.append(e); } x.firstChild.textContent = l1; x.lastChild.textContent = kz >= 0 ? fmtKz(kz) : ''; x.hidden = !l1 && !(kz >= 0); y.firstChild.textContent = l2; y.lastChild.textContent = l3; };
+    const m = this.ficha(); poe(this.eu, 'Tu', '', m[2], [m[0], m[1]].filter(Boolean).join(' · '), R.lugar(g.focus.x, g.focus.z), '', m[6], round(max(0, g.player.money))); for (const { a, d, k } of this.lista()) { const b = this.C.get(a.id), q = a.e.m; if (b) poe(b, k && R.ponte?.aberta ? 'Amigo' : '', k, q?.est || 0, [q?.banda, q?.tit].filter(Boolean).join(' · '), [fazendo(a), a.pos.y > 200 || !g.mundo.nomes ? '' : R.lugar(a.pos.x, a.pos.z)].filter(Boolean).join(' · '), a.pos.y > 200 ? '' : g.mundo.nomes ? longe(d) : 'escondido', q?.niv, q?.kz ?? -1); }
   }
   update(dt) {
     const g = this.g, I = g.input; if (I.hit.KeyK && (this.h || (!g.menuOpen && !g.cut && g.state === 'play'))) { I.hit.KeyK = 0; if (this.h) this.h.fecha(); else this.abre(); }
