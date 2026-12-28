@@ -200,7 +200,8 @@ A pé
   E              usar o que está perto: conversar, comprar, sentar, começar missões,
                  entrar em casa, fazer festas aos cães. Na luta, agarrar e soltar-te
   G              parado em frente de alguém, assaltar; por trás, meter a mão no bolso.
-                 Ao pé de um carro com outro jogador ao volante, puxá-lo para fora
+                 Ao pé de um carro com outro jogador ao volante, puxá-lo para fora. Ao pé de
+                 uma grade, um bidão, uma bola ou uma cadeira, pegar nela
   F              entrar no carro, mota, bicicleta, barco, avião ou helicóptero
   L              acender e apagar a lanterna do telemóvel
   Q              prender ou largar o cabo
@@ -228,7 +229,7 @@ Sempre
   I              o teu cão: um toque chama-o, segurar abre as ordens
   U              música: estações, géneros, favoritas e as tuas
   G T N          outras acções do sítio onde estás; o aviso no ecrã diz qual
-  V              gestos, danças e sentar; com amigos na cidade, também frases
+  V              gestos, danças, sentar e deitar; com amigos na cidade, também frases
   J              passar à fala seguinte, ou fechar a dica
   Ponto (.)      esconder ou mostrar as setas até à missão
   P ou Esc       pausa, perfil, definições e comandos
@@ -260,6 +261,25 @@ O jogo abre em ecrã inteiro, e Esc faz pausa sem sair dele. Para jogares numa j
 desliga «Ecrã inteiro» em Pausa > Definições. Numa janela, Ctrl+W fecha o separador: é o
 navegador que manda nessa tecla. O jogo pergunta antes de sair, e podes trocar o Ctrl por
 outra tecla.
+
+PEGAR, POUSAR E ATIRAR
+Pára ao pé de uma grade de gasosas, um caixote, um bidão, uma bola, um pneu, um cone, uma
+cadeira de plástico ou uma fruta e carrega em G (no telemóvel, Pegar). Com uma coisa pesada
+andas mais devagar.
+  G              pousar, no chão ou em cima de outra coisa
+  Botão esq.     atirar; com o direito seguro, vês onde vai cair. No telemóvel são os dois
+                 botões que aparecem à direita
+  E              comer, se for fruta
+Uma coisa pesada deita uma pessoa abaixo, amolga um carro e parte-lhe os vidros. Os outros
+jogadores vêem o que levas e o que atiras.
+
+SENTAR, DEITAR E DORMIR
+E senta-te num banco, numa cadeira, num sofá ou num muro baixo. Sentado, G deita-te; deitado,
+G adormece-te. Nas toalhas das praias, E deita-te logo. No chão, abre V e escolhe Sentar ou
+Deitar. Para te levantares, carrega em E ou anda.
+A dormir recuperas a vida e o fôlego. A jogar só, a noite passa à tua frente até às 6h; de dia
+é uma sesta de três horas. Na cidade de toda a gente a hora não salta. De noite, na rua, podem
+tirar-te uns kwanzas do bolso; se tiveres o teu cão contigo, ele não deixa.
 
 A TUA VIDA
 Carrega em B e abre «O que fazer», ou escolhe o mesmo no menu de pausa. São cinco caminhos:

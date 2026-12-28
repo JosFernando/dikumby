@@ -1,7 +1,7 @@
 // Superfícies das carroçarias. O corpo é uma faixa que dá a volta ao carro (frente, canto, lado, canto, traseira) com
 // vincos e juntas; por cima vão o capô, a mala e o habitáculo, com vidros a sério. Três níveis: 0 perto, 1 médio, 2 longe.
 // Eixos: +z para a frente, +y para cima, +x para o lado esquerdo do carro (o do volante).
-import { GB } from '../geo.js';
+import { Tijolos } from '../tijolos.js';
 import { clamp, lerp } from '../util.js';
 import { uvc } from './atlas.js';
 
@@ -17,8 +17,12 @@ const S3 = (a, b, c) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], un = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+// Caixa e esfera à volta dos vértices, com a mesma conta do three
+const volta = P => { const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity]; for (let k = 0; k < P.length; k++) { const j = k % 3; if (P[k] < a[j]) a[j] = P[k]; if (P[k] > b[j]) b[j] = P[k]; } const c = a.map((v, j) => (v + b[j]) * 0.5); let r = 0; for (let k = 0; k < P.length; k += 3) { const x = c[0] - P[k], y = c[1] - P[k + 1], z = c[2] - P[k + 2], d = x * x + y * y + z * z; if (d > r) r = d; } return { caixa: [a, b], esfera: [...c, Math.sqrt(r)] }; };
+// Peças da chapa que podem ter cor própria. O número vai escrito nos vértices (obra.js) e a cor em uPec (materials.js)
+export const PECAS = { capo: 1, mala: 2, pfe: 3, pfd: 4, pte: 5, ptd: 6, pcf: 7, pct: 8 };
 // Malha com peças: cada troço de índices pertence a uma peça (porta, capô…) e pode ser vidro
-export class Malha extends GB {
+export class Malha extends Tijolos {
   constructor() { super('aMat', 4); this.seg = []; this.no('corpo'); }
   no(peca, vidro = false) { const u = this.seg[this.seg.length - 1]; if (u && u.a === this.i.length) this.seg.pop(); this.seg.push({ peca, vidro, a: this.i.length }); return this; }
   tri(a, b, c) { const p = this.p, n = this.n, A = a * 3, B = b * 3, D = c * 3, x1 = p[B] - p[A], y1 = p[B + 1] - p[A + 1], z1 = p[B + 2] - p[A + 2], x2 = p[D] - p[A], y2 = p[D + 1] - p[A + 1], z2 = p[D + 2] - p[A + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; if (x * x + y * y + z * z < 2e-11) return; x * (n[A] + n[B] + n[D]) + y * (n[A + 1] + n[B + 1] + n[D + 1]) + z * (n[A + 2] + n[B + 2] + n[D + 2]) < 0 ? this.i.push(a, c, b) : this.i.push(a, b, c); }
@@ -37,8 +41,8 @@ export class Malha extends GB {
   disco(x, y, z, eixo, s, r, n, cor, m, cel) { const o = [0, 0, 0]; o[eixo] = s; const a = (eixo + 1) % 3, b = (eixo + 2) % 3, id = []; const cen = this.vert(x, y, z, ...o, ...(cel ? uvc(cel, 0.5, 0.5) : [0, 0]), cor, m); for (let k = 0; k <= n; k++) { const t = k / n * Math.PI * 2, p = [x, y, z]; p[a] += Math.cos(t) * r; p[b] += Math.sin(t) * r; const uv = cel ? uvc(cel, 0.5 + (eixo === 2 ? p[0] - x : p[2] - z) / r * 0.49, 0.5 + (p[1] - y) / r * 0.49) : [0, 0]; id.push(this.vert(...p, ...o, ...uv, cor, m)); } for (let k = 0; k < n; k++) this.tri(cen, id[k], id[k + 1]); }
   // Quadrado com desenho da folha, virado para n. a: canto de baixo à esquerda de quem olha; d: deslocação para a direita; h: para cima
   letreiro(cel, a, d, h, n, m = MT.recorte, cor = C.w) { const p = [a, [a[0] + d[0], a[1] + d[1], a[2] + d[2]], [a[0] + d[0] + h[0], a[1] + d[1] + h[1], a[2] + d[2] + h[2]], [a[0] + h[0], a[1] + h[1], a[2] + h[2]]]; this.face(...p, n, cor, m, m[2] >= 6 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [uvc(cel, 0, 0), uvc(cel, 1, 0), uvc(cel, 1, 1), uvc(cel, 0, 1)]); }
-  // Devolve a geometria com os índices arrumados por peça: { pecas: { nome: [início, quantos] }, vidros: … }
-  fecha() { const L = this.seg, ant = this.i, op = new Map(), vi = new Map(); L.forEach((s, k) => { const b = k + 1 < L.length ? L[k + 1].a : ant.length; if (b <= s.a) return; const M = s.vidro ? vi : op; let q = M.get(s.peca); if (!q) M.set(s.peca, q = []); for (let i = s.a; i < b; i++) q.push(ant[i]); }); const I = [], pecas = {}, vidros = {}; for (const [M, O] of [[op, pecas], [vi, vidros]]) for (const [n, q] of M) { O[n] = [I.length, q.length]; for (const i of q) I.push(i); } let nOp = 0; for (const n in pecas) nOp += pecas[n][1]; this.i = I; const g = this.build(); g.userData = { pecas, vidros, nOp, total: I.length }; return g; }
+  // Devolve os números prontos, com os índices arrumados por peça: { p, n, u, c, e, i, pecas: { nome: [início, quantos] }, vidros: … }. Quem lhes dá corpo é carbody.js
+  fecha() { const L = this.seg, ant = this.i, op = new Map(), vi = new Map(); L.forEach((s, k) => { const b = k + 1 < L.length ? L[k + 1].a : ant.length; if (b <= s.a) return; const M = s.vidro ? vi : op; let q = M.get(s.peca); if (!q) M.set(s.peca, q = []); for (let i = s.a; i < b; i++) q.push(ant[i]); }); const I = [], pecas = {}, vidros = {}; for (const [M, O] of [[op, pecas], [vi, vidros]]) for (const [n, q] of M) { O[n] = [I.length, q.length]; for (const i of q) I.push(i); } let nOp = 0; for (const n in pecas) nOp += pecas[n][1]; const f = a => new Float32Array(a), P = f(this.p); return { p: P, n: f(this.n), u: f(this.u), c: f(this.c), e: f(this.e), i: this.count < 65536 ? new Uint16Array(I) : new Uint32Array(I), pecas, vidros, nOp, total: I.length, ...volta(P) }; }
 }
 
 // ---------- Estilos: recuo do lado, da frente e da traseira conforme a altura (0 em baixo, 1 na linha de cintura) ----------

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Driver } from '../traffic.js';
 import { PLACES } from '../city.js';
 import { zona } from '../bairros.js';
-import { Body } from '../people.js';
+import { Body, quemJa } from '../people.js';
 import { G } from '../physics.js';
 import { SEA } from '../materials.js';
 import { col } from '../geo.js';
@@ -12,10 +12,11 @@ import { CORES } from '../moto.js';
 import { clamp, damp, dampAngle, wrapAngle, smooth, fmtKz } from '../util.js';
 import { V, sombra } from './base.js';
 import { DuasRodas, S_MOTAS, poeCapacete, tiraCapacete } from './duasrodas.js';
-import { RAKE, modeloMota } from './modmotas.js';
+import { RAKE, modeloMota, capaceteGeo } from './modmotas.js';
+import { vagar } from '../vagar.js';
 import { novo, bloco, letras, placa, MATE, LACA } from './geometria.js';
 
-const X = V(1, 0, 0), t1 = V(), t2 = V(), t3 = V(), lug = V(), hip = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random(), pick = L => L[Math.floor(Math.random() * L.length)], gente = () => 'p' + ((Math.random() * 14) | 0);
+const X = V(1, 0, 0), t1 = V(), t2 = V(), t3 = V(), lug = V(), hip = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random(), pick = L => L[Math.floor(Math.random() * L.length)], POVO = Array.from({ length: 14 }, (_, i) => 'p' + i), gente = () => pick(POVO);
 // O mesmo peso que estradas.js dá a cada estrada
 const custo = e => e.len / (e.ln > 2 ? 1.6 : e.main ? 1.25 : 1);
 
@@ -42,7 +43,7 @@ export class Montada {
     const P = this.perto = new THREE.Group(), p = (geo, pai = P) => { const q = new THREE.Mesh(geo, mat); q.castShadow = q.receiveShadow = true; pai.add(q); return q; }; p(M.quadro); const c = new THREE.Group(); c.position.set(...M.cab); c.rotation.x = RAKE; P.add(c); this.garfo = new THREE.Group(); c.add(this.garfo); p(M.frente, this.garfo);
     const r = M.rodas[0]; this.rf = p(M.rf, this.garfo); this.rf.position.set(r[0], r[1] - M.cab[1], r[2] - M.cab[2]).applyAxisAngle(X, -RAKE); this.rt = p(M.rt); this.rt.position.set(...M.rodas[1]); P.visible = false; m.root.add(P); m.som ||= { tipo: 'mota', rot: 0, carga: 0 };
     // Muitas levam um cliente atrás
-    if (!m.livre && Math.random() < (g.Q.motas > 2 ? 0.45 : 0.35)) { this.pas = new Body(g, gente(), rnd(0.94, 1.02)); poeCapacete(g, this.pas, pick(['#e9e4d8', '#1f4f8a', '#b3261a'])); }
+    const quem = !m.livre && Math.random() < (g.Q.motas > 2 ? 0.45 : 0.35) && quemJa(POVO); if (quem) { this.pas = new Body(g, quem, rnd(0.94, 1.02)); poeCapacete(g, this.pas, pick(['#e9e4d8', '#1f4f8a', '#b3261a'])); }
   }
   update(dt) {
     const g = this.g, m = this.m, f = this.f, cd = m.pos.distanceTo(g.camera.position), perto = cd < (g.Q.cars > 11 ? 46 : 32); if (perto !== this.perto.visible) { this.perto.visible = perto; this.velha.visible = !perto; }
@@ -63,10 +64,10 @@ export class Montada {
 
 // ================= Kinga no trânsito: bicicleta a sério, levada por um caminho =================
 class Kinga {
-  constructor(K, s) {
+  constructor(K, s, quem) {
     const g = this.g = K.g; this.K = K; const d = this.d = new Driver(g.traffic, { kind: 'bicicleta' }, s.e, s.from, (s.e.ln || 1) - 1), L = d.pts; let m = 1e9, i = 0; L.forEach((p, k) => { const q = hip(p.x - s.p.x, p.z - s.p.z); if (q < m) { m = q; i = k; } }); d.pts = L.slice(Math.min(i, Math.max(0, L.length - 3))); d.extend = () => entra(d);
     const p = d.pts[0]; this.c = V(p.x, p.y, p.z); this.yaw = Math.atan2(p.dx, p.dz); this.off = 1.5; this.sp = 3.6; this.lim = rnd(3.7, 4.8); this.alvo = V(p.x - p.dz * 1.5, p.y, p.z + p.dx * 1.5); this.lod = 0; this.sino = rnd(6, 20);
-    const v = this.v = new DuasRodas(g, 'bicicleta', this.alvo.clone().setY(p.y + 0.02), this.yaw, pick(['#2f7f46', '#b3261a', '#1f5fa8', '#d9a21b', '#3a3d42'])); v.kinga = this; v.driver = this; v.step = dt => this.passo(dt); v.render = (a, q) => { DuasRodas.prototype.render.call(v, a, q); if (this.b) this.monta(q); }; this.b = new Body(g, gente(), rnd(0.95, 1.03));
+    const v = this.v = new DuasRodas(g, 'bicicleta', this.alvo.clone().setY(p.y + 0.02), this.yaw, pick(['#2f7f46', '#b3261a', '#1f5fa8', '#d9a21b', '#3a3d42'])); v.kinga = this; v.driver = this; v.step = dt => this.passo(dt); v.render = (a, q) => { DuasRodas.prototype.render.call(v, a, q); if (this.b) this.monta(q); }; this.b = new Body(g, quem, rnd(0.95, 1.03));
   }
   // Física: o corpo segue o caminho por velocidade, por isso continua a bater e a ser empurrado
   passo(dt) {
@@ -127,7 +128,7 @@ const CARGA = {}; function geoCarga(k) {
 
 export class Kupapatas {
   constructor(g, M) {
-    this.g = g; this.M = M; this.mont = new Map(); this.kingas = new Set(); this.tintas = []; this.via = null; this.s = null; this.kT = 4; const vida = g.vida; (g.fx.extra ||= []).push(() => { for (const M of this.mont.values()) M.sombra(); });
+    this.g = g; this.M = M; this.mont = new Map(); this.kingas = new Set(); this.tintas = []; this.via = null; this.s = null; this.kT = 4; vagar.poe(function* () { for (const k of ['mota', 'bicicleta', 'tresrodas', 'rapida']) { modeloMota(k); yield; } capaceteGeo(); }); const vida = g.vida; (g.fx.extra ||= []).push(() => { for (const M of this.mont.values()) M.sombra(); });
     // A viagem continua a escolher-se no menu de vida.js; o que muda é que agora se vai mesmo em cima da mota
     if (vida) { this.viagem0 = vida.viagem.bind(vida); this.vai0 = vida.vai.bind(vida); vida.viagem = (modo, m) => { this.mt = modo === 'kupapata' ? m : null; /* pedida no telemóvel: já sabe para onde é */ if (this.mt?.dest && !g.missions.run && !g.police.level) { const o = m.dest; m.dest = null; if (g.player.money >= o.preco) return this.leva(o, m); } return this.viagem0(modo, m); }; vida.vai = (o, modo) => modo === 'kupapata' ? this.leva(o, this.mt) : this.vai0(o, modo); const L = modeloMota('mota').longe; vida.geoMota = CORES.map(c => pintada(L, c)); }
   }
@@ -140,7 +141,7 @@ export class Kupapatas {
   }
   // Quantas kingas andam na rua: poucas, menos à noite e à chuva
   poeKingas(dt) {
-    this.kT -= dt; if (this.kT > 0) return; this.kT = 2.5; const g = this.g, h = g.sky.hour, q = Math.max(1, Math.round((g.Q.motas ?? 3) * 0.6)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1), n = Math.round(q * (g.sky.rain > 0.4 ? 0.2 : 1) * (h < 5.4 || h > 21.5 ? 0.3 : 1)); if (this.kingas.size >= n) return; const s = g.traffic.spot(this.quente ? 60 : 24, 130); this.quente = true; if (s && s.e.len > 40) this.kingas.add(new Kinga(this, s));
+    this.kT -= dt; if (this.kT > 0) return; this.kT = 2.5; const g = this.g, h = g.sky.hour, q = Math.max(1, Math.round((g.Q.motas ?? 3) * 0.6)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1), n = Math.round(q * (g.sky.rain > 0.4 ? 0.2 : 1) * (h < 5.4 || h > 21.5 ? 0.3 : 1)); if (this.kingas.size >= n) return; const s = g.traffic.spot(this.quente ? 60 : 24, 130); this.quente = true; if (!s || s.e.len <= 40) return; const quem = quemJa(POVO); if (quem) this.kingas.add(new Kinga(this, s, quem)); else this.kT = 0.5;
   }
 
   // ================= Ir à pendura =================

@@ -9,15 +9,21 @@ import { SEA, U } from '../materials.js';
 import { sitio } from '../city.js';
 import { tipoZona } from './quem.js';
 import { TIPOS, aberta } from './oficios.js';
+import { Vizinhos } from '../vizinhos.js';
+import { vagar } from '../vagar.js';
 const { sin, cos, hypot, atan2, abs, min, max, PI } = Math, rnd = (a, b) => a + (b - a) * Math.random(), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const LIM = { movel: 9, baixa: 17, media: 26, alta: 42, ultra: 60 }, CHAO = ((4 << 16) | 8) >>> 0; // colisão só com quem anda a pé: os carros passam por cima e partem
 
 export class Cenas {
   constructor(G) {
-    const g = this.g = G.g; this.G = G; this.L = []; this.q = new Perto(60); this.vivas = []; this.geos = {}; this.t = 0.1; this.tc = 0; this.n = 0; this.max = LIM[g.qname] || 17; this.gen = this.prepara(); this.lim = 0; this.R = rng(90125); this.W = []; this.cl = [0, 0, 0];
+    const g = this.g = G.g; this.G = G; this.vivas = []; this.geos = {}; this.t = 0.1; this.tc = 0; this.n = 0; this.max = LIM[g.qname] || 17; this.inicio(); vagar.poe(() => this.adianta()); this.R = rng(90125); this.W = []; this.cl = [0, 0, 0];
     g.n.ouve('disparo', (x, z) => { for (const c of this.vivas) if (hypot(c.x - x, c.z - z) < 40) c.medo = g.time; });
   }
   // ---------- Escolher os lugares (aos bocados, para não prender o jogo) ----------
+  // q: todas as cenas; qt: as de cada ofício
+  inicio() { this.L = []; this.q = new Perto(60); this.qt = {}; this.V = new Vizinhos(this.g.vida); this.gen = this.prepara(); this.lim = 0; }
+  // Por trás do menu: os lugares todos, e as coisas das cenas à volta de onde se começa
+  * adianta() { while (this.gen) { this.lim = 0; if (this.gen.next().done) this.gen = null; yield; } const P = this.g.focus; for (const c of this.q.em(P.x, P.z, 90)) { this.geo(c); yield; } }
   * prepara() {
     const c = this.g.city, R = rng(20261); for (const k in TIPOS) { TIPOS[k].onde?.(this, R); if (performance.now() > this.lim) yield; } const F = c.fachadas.filter(f => !f.usada && f.larg > 4 && f.kind !== 'mausoleu'); for (let i = F.length - 1; i > 0; i--) { const j = R.int(0, i); [F[i], F[j]] = [F[j], F[i]]; }
     for (const f of F) { const n = f.larg > 26 ? 2 : 1; for (let k = 0; k < n; k++) this.tenta(f, R, n > 1 ? (k ? 0.27 : -0.27) * f.larg : 0); if (performance.now() > this.lim) yield; }
@@ -28,28 +34,32 @@ export class Cenas {
   }
   // Que ofício calha nesta parede: pesa a zona, o tipo de prédio e o que já há por perto. nao: não pode coincidir nas horas com esse
   escolhe(R, f, z, nao) {
-    const P = []; let s = 0; const perto = this.q.em(f.x, f.z, 95); for (const k in TIPOS) { const T = TIPOS[k]; let w = T.peso?.[z] || 0; if (T.kinds) w = T.kinds.includes(f.kind) ? T.pk : 0; if (!w || T.tam[0] > f.larg - 0.6) continue; if (nao && (k === nao || cruza(T.h, TIPOS[nao].h) > 1.2)) continue; for (const c of T.longe ? this.q.em(f.x, f.z, T.longe) : perto) if (c.tipo === k) { const d = hypot(c.x - f.x, c.z - f.z); w *= d < (T.longe || 0) ? 0 : d < 60 ? 0.05 : 0.4; } if (!w) continue; s += w; P.push([k, w]); }
+    const P = []; let s = 0; for (const k in TIPOS) { const T = TIPOS[k]; let w = T.peso?.[z] || 0; if (T.kinds) w = T.kinds.includes(f.kind) ? T.pk : 0; if (!w || T.tam[0] > f.larg - 0.6) continue; if (nao && (k === nao || cruza(T.h, TIPOS[nao].h) > 1.2)) continue; for (const c of this.qt[k]?.em(f.x, f.z, T.longe || 95) || []) { const d = hypot(c.x - f.x, c.z - f.z); w *= d < (T.longe || 0) ? 0 : d < 60 ? 0.05 : 0.4; } if (!w) continue; s += w; P.push([k, w]); }
     if (!P.length) return null; let r = R() * s; for (const [k, w] of P) if ((r -= w) <= 0) return k; return P[0][0];
   }
   // Há espaço? Chão direito, nada no meio, longe de portas, paragens e de outras cenas
   cabe(x, y, z, yaw, w, d, junto) {
-    const g = this.g, s = sin(yaw), c = cos(yaw), P = (a, b) => [x + a * c + b * s, z - a * s + b * c]; if (y < SEA + 0.3) return false; { const p = P(0, d / 2); if (g.n.m.portas?.tapa(p[0], p[1], w / 2)) return false; } for (const a of [-w / 2, 0, w / 2]) for (const b of [0.3, d]) { const p = P(a, b); if (abs(g.city.ground(p[0], p[1]) - y) > 0.09) return false; }
-    const [cx, cz] = P(0, d / 2), r = hypot(w, d) / 2; if (junto !== true) { const fav = junto === 'favor'; for (const o of this.q.em(x, z, 21)) if (hypot(o.x - x, o.z - z) < (fav ? (o.T.tam[0] + w) / 2 + 0.8 : 21)) return false; if (fav) for (const o of this.vivas) if (hypot(o.x - x, o.z - z) < 7) return false; for (const l of g.n.lugares) if (hypot(l.x - cx, l.z - cz) < r + (l.r || 2) + 0.4) return false; for (const p of g.vida.postos) if (hypot(p.x - cx, p.z - cz) < r + 2) return false; for (const q of g.city.stops) if (hypot(q[0] - cx, q[1] - cz) < r + 5.5) return false; for (const q of g.city.comidas || []) if (hypot(q[0] - cx, q[1] - cz) < r + 5) return false; }
+    const g = this.g, s = sin(yaw), c = cos(yaw), P = (a, b) => [x + a * c + b * s, z - a * s + b * c], [cx, cz] = P(0, d / 2), r = hypot(w, d) / 2, K = g.city.vizinhos; if (y < SEA + 0.3) return false;
+    if (junto !== true) { const fav = junto === 'favor'; for (const o of this.q.em(x, z, 21)) if (hypot(o.x - x, o.z - z) < (fav ? (o.T.tam[0] + w) / 2 + 0.8 : 21)) return false; if (fav) for (const o of this.vivas) if (hypot(o.x - x, o.z - z) < 7) return false; for (const l of g.n.lugares) if (hypot(l.x - cx, l.z - cz) < r + (l.r || 2) + 0.4) return false; for (const p of this.V.em('postos', cx, cz, r + 2)) if (hypot(p.x - cx, p.z - cz) < r + 2) return false; for (const q of K.em('stops', cx, cz, r + 5.5)) if (hypot(q[0] - cx, q[1] - cz) < r + 5.5) return false; for (const q of K.em('comidas', cx, cz, r + 5)) if (hypot(q[0] - cx, q[1] - cz) < r + 5) return false; }
     for (const o of g.peds.z.obs.em(cx, cz, r + 1.5, this.W)) { if (o.cena) continue; const dx = o.x - x, dz = o.z - z, a = dx * c - dz * s, b = dx * s + dz * c, k = max(o.hx, o.hz); if (abs(a) < w / 2 + k && b > -0.1 && b < d + k * 0.6) return false; }
+    if (g.n.m.portas?.tapa(cx, cz, w / 2)) return false; for (const a of [-w / 2, 0, w / 2]) for (const b of [0.3, d]) { const p = P(a, b); if (abs(g.city.ground(p[0], p[1]) - y) > 0.09) return false; }
     const raio = (a, b, yy, dir, l) => { const p = P(a, b); return !!g.phys.cast(p[0], y + yy, p[1], sin(dir), 0, cos(dir), l, FG.RAY_STATIC); }; for (const yy of [0.35, 1.3]) { if (raio(0, 0.5, yy, yaw + PI / 2, w / 2) || raio(0, 0.5, yy, yaw - PI / 2, w / 2)) return false; for (const a of [-w * 0.42, 0, w * 0.42]) if (raio(a, 0.12, yy, yaw, d)) return false; } return true;
   }
   // o: { lugar (dois ofícios que se revezam no mesmo sítio), f, dados }
-  poe(tipo, x, y, z, yaw, o = {}) { const T = TIPOS[tipo], c = { id: this.L.length, tipo, T, x, y, z, yaw, s: sin(yaw), c: cos(yaw), lugar: o.lugar || { viva: null }, pes: [], o: null, partido: -1e9, medo: -1e9, ...o }; this.L.push(c); this.q.poe(c, x, z); const [w, d] = T.tam; if (d > 1.9 && !T.semObs) { const p = this.em(c, 0, d / 2), a = abs(c.s) > 0.7; this.g.peds.z.obs.poe({ x: p.x, z: p.z, hx: (a ? d : w) / 2 - 0.2, hz: (a ? w : d) / 2 - 0.2, cena: true }, p.x, p.z); } return c; }
+  poe(tipo, x, y, z, yaw, o = {}) { const T = TIPOS[tipo], c = { id: this.L.length, tipo, T, x, y, z, yaw, s: sin(yaw), c: cos(yaw), lugar: o.lugar || { viva: null }, pes: [], o: null, partido: -1e9, medo: -1e9, ...o }; this.L.push(c); this.q.poe(c, x, z); (this.qt[tipo] ||= new Perto(60)).poe(c, x, z); const [w, d] = T.tam; if (d > 1.9 && !T.semObs) { const p = this.em(c, 0, d / 2), a = abs(c.s) > 0.7; this.g.peds.z.obs.poe({ x: p.x, z: p.z, hx: (a ? d : w) / 2 - 0.2, hz: (a ? w : d) / 2 - 0.2, cena: true }, p.x, p.z); } return c; }
   // Do sítio da cena para o mundo
   em(c, a, b) { return { x: c.x + a * c.c + b * c.s, z: c.z - a * c.s + b * c.c }; }
 
   // ---------- Abrir ----------
   abre(c) {
-    const g = this.g, T = c.T, R = rng(c.id * 7919 + 13), v = c.id % (T.variantes || 1); c.viva = true; c.lugar.viva = c; this.vivas.push(c); c.R0 = R; c.v = v; c.t = 0; c.saindo = false; c.o = (T.gente?.(semRepetir(R), c, v, this) || []).filter(Boolean).map((p, i) => ({ ...p, i, papel: p.papel || 'cena', ...this.em(c, p.x, p.z), yaw: c.yaw + (p.r || 0) }));
+    const g = this.g, T = c.T, R = rng(c.id * 7919 + 13), v = variante(c); c.viva = true; c.lugar.viva = c; this.vivas.push(c); c.R0 = R; c.v = v; c.t = 0; c.saindo = false; c.o = (T.gente?.(semRepetir(R), c, v, this) || []).filter(Boolean).map((p, i) => ({ ...p, i, papel: p.papel || 'cena', ...this.em(c, p.x, p.z), yaw: c.yaw + (p.r || 0) }));
     for (const o of c.o) { o.mira = { x: o.x + sin(o.yaw) * 6, z: o.z + cos(o.yaw) * 6 }; this.nasce(c, o); } this.monta(c); T.abre?.(c, this); return c;
   }
+  // As coisas de um ofício (a banca, o banco, a panela): fazem-se uma vez por variante
+  temGeo(c) { return !c.T.malha || !!this.geos[c.tipo + variante(c)]; }
+  geo(c) { const T = c.T, v = variante(c), k = c.tipo + v; if (!T.malha) return null; if (this.geos[k]) return this.geos[k]; const a = new GB(), l = new GB(); T.malha(a, rng(v * 31 + 5), v, l); return this.geos[k] = { a: a.build(), l: l.count ? l.build() : null }; }
   monta(c) {
-    const g = this.g, T = c.T; if (T.malha) { const k = c.tipo + c.v; let q = this.geos[k]; if (!q) { const a = new GB(), l = new GB(); T.malha(a, rng(c.v * 31 + 5), c.v, l); q = this.geos[k] = { a: a.build(), l: l.count ? l.build() : null }; } const m = c.m = new THREE.Mesh(q.a, g.M.prop); m.position.set(c.x, c.y, c.z); m.rotation.y = c.yaw; m.castShadow = !!T.sombra; m.receiveShadow = true; g.scene.add(m); if (q.l) { const b = new THREE.Mesh(q.l, g.M.bulb); m.add(b); } }
+    const g = this.g, T = c.T, q = this.geo(c); if (q) { const m = c.m = new THREE.Mesh(q.a, g.M.prop); m.position.set(c.x, c.y, c.z); m.rotation.y = c.yaw; m.castShadow = !!T.sombra; m.receiveShadow = true; g.scene.add(m); if (q.l) { const b = new THREE.Mesh(q.l, g.M.bulb); m.add(b); } }
     if (T.sol) { const W = g.phys.world, b = c.corpo = W.createRigidBody(RA.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z).setRotation({ x: 0, y: sin(c.yaw / 2), z: 0, w: cos(c.yaw / 2) })); for (const [x0, z0, x1, z1, h] of T.sol) W.createCollider(RA.ColliderDesc.cuboid((x1 - x0) / 2, h / 2, (z1 - z0) / 2).setTranslation((x0 + x1) / 2, h / 2, (z0 + z1) / 2).setCollisionGroups(CHAO), b); }
   }
   nasce(c, o) {
@@ -90,7 +100,7 @@ export class Cenas {
 
   gere() {
     const g = this.g, P = g.focus, h = g.sky.hour, dia = this.G.dia(), chove = g.sky.rain > 0.3, T = g.time; let n = 0; for (const c of [...this.vivas]) { const d = c.d = hypot(c.x - P.x, c.z - P.z); if (d > 100) { this.tira(c); continue; } if (c.saindo) { if (d > 45 || !g.traffic.visible(c.x, c.y + 0.6, c.z) || T - c.partido < 3) this.tira(c); continue; } n += c.o.length; if ((!aberta(c.T, h, dia) || (chove && !c.T.chuva)) && !c.o.some(o => o.e && o.e === this.G.conv.com) && !c.ocupada) { this.parte(c); continue; } this.cuida(c); }
-    const cheia = n >= this.max; if (cheia && (this.troca = (this.troca || 0) - 1) > 0) return; this.troca = 5; let b = null, m = 82; for (const c of this.q.em(P.x, P.z, 84)) { if (c.viva || c.lugar.viva || T - c.partido < 240 || T - (c.fechou || -99) < 5) continue; if (!aberta(c.T, h, dia) || (chove && !c.T.chuva)) continue; const d = hypot(c.x - P.x, c.z - P.z); if (d < m && (d > 34 || !this.quente || !g.traffic.visible(c.x, c.y + 0.8, c.z) || g.peds.tapada(c.x + c.s * 0.6, c.z + c.c * 0.6)) && (!c.T.pode || c.T.pode(c, this))) { m = d; b = c; } } if (cheia) { let w = null, q = max(40, m + 20); if (b) for (const c of this.vivas) if (!c.saindo && !c.ocupada && c.d > q && !g.traffic.visible(c.x, c.y + 0.8, c.z) && !c.o.some(o => o.e && o.e === this.G.conv.com)) { q = c.d; w = c; } if (w) { this.tira(w); this.abre(b); } /* a rua já tem a gente toda: a cena mais longe dá lugar à que está mais perto */ return; } if (b) { this.abre(b); this.cheio = 0; } else if (!this.gen && ++this.cheio > 3) this.quente = true;
+    const cheia = n >= this.max; if (cheia && (this.troca = (this.troca || 0) - 1) > 0) return; this.troca = 5; let b = null, m = 82; for (const c of this.q.em(P.x, P.z, 84)) { if (c.viva || c.lugar.viva || T - c.partido < 240 || T - (c.fechou || -99) < 5) continue; if (!aberta(c.T, h, dia) || (chove && !c.T.chuva)) continue; const d = hypot(c.x - P.x, c.z - P.z); if (d < m && (d > 34 || !this.quente || !g.traffic.visible(c.x, c.y + 0.8, c.z) || g.peds.tapada(c.x + c.s * 0.6, c.z + c.c * 0.6)) && (!c.T.pode || c.T.pode(c, this))) { m = d; b = c; } } if (b && this.quente && !this.temGeo(b)) { /* primeiro as coisas; a gente vem na volta seguinte */ this.geo(b); this.troca = 0; return; } if (cheia) { let w = null, q = max(40, m + 20); if (b) for (const c of this.vivas) if (!c.saindo && !c.ocupada && c.d > q && !g.traffic.visible(c.x, c.y + 0.8, c.z) && !c.o.some(o => o.e && o.e === this.G.conv.com)) { q = c.d; w = c; } if (w) { this.tira(w); this.abre(b); } /* a rua já tem a gente toda: a cena mais longe dá lugar à que está mais perto */ return; } if (b) { this.abre(b); this.cheio = 0; } else if (!this.gen && ++this.cheio > 3) this.quente = true;
   }
   update(dt) {
     const g = this.g, P = g.focus; if (this.gen) { this.lim = performance.now() + 2.5; if (this.gen.next().done) this.gen = null; } if (this.ult && hypot(P.x - this.ult.x, P.z - this.ult.z) > 60) { this.quente = false; this.cheio = 0; } this.ult = { x: P.x, z: P.z }; if (g.n.dentro) return; this.t -= dt; if (this.t < 0) { this.t = this.quente ? 0.3 : 0.06; this.gere(); }
@@ -103,4 +113,6 @@ export class Cenas {
 function semRepetir(R) { const usa = new Set(), base = l => l.split('_')[0], f = Object.assign(() => R(), R); f.pick = L => { if (typeof L[0] !== 'string' || !/^(p\d|mama|zunga)/.test(L[0])) return R.pick(L); const o = L.filter(l => !usa.has(base(l))), l = R.pick(o.length ? o : L); usa.add(base(l)); return l; }; f.usa = l => { usa.add(base(l)); return l; }; return f; }
 // Quantas horas têm em comum dois horários
 function cruza(a, b) { let n = 0; for (let h = 0.25; h < 24; h += 0.5) { const q = H => H[0] < H[1] ? h > H[0] && h < H[1] : h > H[0] || h < H[1]; if (q(a) && q(b)) n += 0.5; } return n; }
+// Qual das variantes do ofício calha a esta cena
+const variante = c => c.id % (c.T.variantes || 1);
 export { sitio };

@@ -2,6 +2,7 @@
 // Canais: 0 coxaE 1 joelhoE 2 coxaD 3 joelhoD · 4 braçoE 5 abreE 6 cotoveloE · 7 braçoD 8 abreD 9 cotoveloD
 //         10 tronco para a frente · 11 torção · 12 cabeça para baixo · 13 cabeça de lado · 14 altura · 15 desvio · 16 anca de lado
 import { clamp, lerp } from '../util.js';
+import { forja, le, tres } from '../passada.js';
 import { noSitio } from './maos.js';
 const { sin, cos, abs, max, min, floor, pow, PI } = Math;
 export const N = 17;
@@ -14,11 +15,12 @@ export const DANCAS = [54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 68, 73, 74];
 // Impulso suave: fica em zero e de vez em quando sobe a um
 const pulso = (x, k) => pow(max(0, sin(x)), k), sobe = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
-// O passo: igual ao de corpo.js. p: fase, m: amplitude, r: corrida
+// O passo: as mesmas curvas de corpo.js (passada.js), numa perna de tamanho médio. p: fase, m: amplitude, r: corrida
+const MEIA = forja({ u: { x: 0, y: -0.42, z: 0 }, f: { x: 0, y: -0.395, z: 0 } }, 0.915, 0.1), pE = new Float32Array(4), pD = new Float32Array(4);
 export function anda(p, m, r, B) {
-  const S = m * lerp(0.42, 0.95, r), perna = (ph, i) => { const c = cos(ph), sw = max(0, sin(ph - PI + 0.35)); B[i] = -S * c + r * 0.1 * m - r * m * 0.18 - sw * m * lerp(0.12, 0.45, r); B[i + 1] = 0.06 + m * (pow(sw, 1.25) * lerp(1, 1.95, r) + max(0, sin(ph)) * lerp(0.12, 0.35, r)); };
-  perna(p, 0); perna(p + PI, 2); const e = -lerp(0.22 + m * 0.15, 1.55, r); B[4] = -S * 0.85 * cos(p + PI); B[5] = 0.09; B[6] = e; B[7] = -S * 0.85 * cos(p); B[8] = -0.09; B[9] = e;
-  B[10] = 0.02 + r * m * 0.2; B[11] = -cos(p) * 0.12 * m; B[12] = 0; B[13] = 0; B[14] = -m * lerp(0.018, 0.05, r) * (1 + cos(2 * p)) * 0.5 - r * m * 0.045; B[15] = sin(p) * 0.014 * m; B[16] = -sin(p) * 0.035 * m;
+  le(MEIA, r, p / (2 * PI), pE); le(MEIA, r, p / (2 * PI) + 0.5, pD); B[0] = pE[0] * m; B[1] = lerp(0.05, pE[1], m); B[2] = pD[0] * m; B[3] = lerp(0.05, pD[1], m);
+  const c = cos(p), f = cos(p - 0.15), braco = (f, i, sd) => { B[i] = -tres(r, -0.05 + 0.34 * f, -0.2 + 0.46 * f, -0.14 + 0.76 * f) * m; B[i + 1] = sd * lerp(0.09, tres(r, 0.08, 0.15, 0.17), m); B[i + 2] = -lerp(0.2, tres(r, 0.3 + 0.13 * f, 1.42 + 0.14 * f, 1.4 + 0.24 * f), m); }; braco(-f, 4, 1); braco(f, 7, -1);
+  B[10] = 0.02 + tres(r, 0.02, 0.1, 0.2) * m; B[11] = tres(r, 0.07, 0.13, 0.2) * c * m; B[12] = 0; B[13] = 0; B[14] = pE[3] * m; B[15] = tres(r, 0.02, 0.012, 0.008) * sin(p + 0.3) * m; B[16] = tres(r, 0.055, 0.05, 0.05) * sin(p + 0.44) * m;
 }
 // Peso de uma perna para a outra, para ninguém ficar em sentido
 function balanca(B, w, k = 1) { const e = max(0, w) * 0.22 * k, d = max(0, -w) * 0.22 * k; B[1] = 0.05 + e; B[0] = -e * 0.55; B[3] = 0.05 + d; B[2] = -d * 0.55; B[15] = w * 0.03 * k; B[16] = w * 0.035 * k; }

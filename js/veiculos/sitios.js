@@ -10,6 +10,7 @@ import { em, solto, bloco, letras, largura, placa } from './geometria.js';
 import { vento } from './voadores.js';
 import { BARCOS } from '../barco.js';
 import { cabe, perto, presa, rect, toca } from './agua.js';
+import { vagar } from '../vagar.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), W = V(), pick = L => L[(Math.random() * L.length) | 0], hip = Math.hypot;
 const MAD = '#86705a', CINZA = [0.42, 0.42, 0.43], BRANCO = [0.86, 0.85, 0.8], NEGRO = [0.03, 0.03, 0.034];
@@ -77,7 +78,7 @@ const GENTE = {
 const ONDE = { praca: ['K', '#ffb52e'], ar: ['V', '#7fd0ff'], cais: ['B', '#4fc3b0'] };
 
 export class Sitios {
-  constructor(g, M) { this.g = g; this.M = M; this.L = []; this.alug = new Map(); this.meus = []; this.aulas = {}; this.t = 0; this.it = this.procura(); this.pronto = false; (g.fx.extra ||= []).push(br => this.brilha(br)); }
+  constructor(g, M) { this.g = g; this.M = M; this.L = []; this.alug = new Map(); this.meus = []; this.aulas = {}; this.t = 0; this.it = this.procura(); this.pronto = false; vagar.poe(() => this.adianta()); (g.fx.extra ||= []).push(br => this.brilha(br)); }
 
   // ================= Procurar =================
   alto(x, z, y) { const h = this.g.phys.cast(x, y + 45, z, 0, -1, 0, 60, G.RAY_STATIC); return h ? y + 45 - h.timeOfImpact : -99; }
@@ -86,7 +87,7 @@ export class Sitios {
     const g = this.g, c = g.city, y = c.ground(x, z); if (y < SEA + 0.6) return null; const C = Math.cos(yaw), S = Math.sin(yaw), I = Math.max(1, Math.round(hx / passo)), J = Math.max(1, Math.round(hz / passo));
     for (const [e, r] of this.evita) if (hip(e[0] - x, e[1] - z) < r + Math.max(hx, hz)) return null; if (via !== null) for (const [a, b] of [[0, 0], [hx, hz], [hx, -hz], [-hx, hz], [-hx, -hz], [0, hz], [0, -hz]]) { const e = this.R.nearestEdge(x + a * C + b * S, z - a * S + b * C); if (e && e.d < e.e.hw + via) return null; }
     for (let i = -I; i <= I; i++) for (let j = -J; j <= J; j++) { const a = i / I * hx, b = j / J * hz, h = this.alto(x + a * C + b * S, z - a * S + b * C, y); if (Math.abs(h - y) > tol) return null; }
-    const dentro = (px, pz, m) => { const dx = px - x, dz = pz - z; return Math.abs(dx * C - dz * S) < hx + m && Math.abs(dx * S + dz * C) < hz + m; }; for (const k of ['trees', 'palms', 'baobabs']) for (const p of c[k] || []) if (dentro(p[0], p[2], arv)) return null; for (const p of g.props?.all || []) if (p.home && dentro(p.home[0], p.home[2], prop)) return null; for (const p of c.stops || []) if (dentro(p[0], p[1], 3)) return null; return y;
+    const dentro = (px, pz, m) => { const dx = px - x, dz = pz - z; return Math.abs(dx * C - dz * S) < hx + m && Math.abs(dx * S + dz * C) < hz + m; }; const D = hip(hx, hz) + 3, V = k => c.vizinhos.em(k, x, z, D); for (const k of ['trees', 'palms', 'baobabs']) for (const p of V(k)) if (dentro(p[0], p[2], arv)) return null; for (const p of V('props')) if (dentro(p[1], p[3], prop)) return null; for (const p of V('stops')) if (dentro(p[0], p[1], 3)) return null; return y;
   }
   *chao(ax, az, hx, hz, { raio = 240, passo = 9, r0 = 0, yaw = 0, ...o } = {}) { for (let r = r0; r <= raio; r += passo) { const n = r ? Math.max(6, Math.round(r * 6.283 / (passo * 1.4))) : 1; for (let k = 0; k < n; k++) { const t = k / n * 6.283 + r, x = ax + Math.cos(t) * r, z = az + Math.sin(t) * r, y = this.livre(x, z, hx, hz, yaw, o); if (y !== null) return { x, z, y, yaw }; yield; } } return null; }
   // Berma livre ao pé de uma estrada: placa de kupapatas, virada para a rua
@@ -106,6 +107,8 @@ export class Sitios {
   // Faixa comprida e lisa que sirva de pista, para mapas sem aeroporto
   *faixa(ax, az, raio = 330) { const c = this.g.city; let best = null, bs = 300, k = 0; for (const [dx, dz] of [[1, 0], [0, 1]]) for (let o = -90; o <= 90; o += 4.5) { let ini = null, y0 = 0; const cx = ax + dz * o, cz = az + dx * o, fecha = s => { if (ini === null) return; const l = s - ini; if (l > bs) { const x = cx + dx * (ini + s) / 2, z = cz + dz * (ini + s) / 2; let n = 0; for (const p of this.g.props?.all || []) if (p.home && Math.abs((p.home[0] - x) * dz + (p.home[2] - z) * dx) < 5.8 && Math.abs((p.home[0] - x) * dx + (p.home[2] - z) * dz) < l / 2) n++; if (l - n * 70 > bs) { bs = l - n * 70; best = { x, z, y: y0, L: l - 8, yaw: Math.atan2(dx, dz), larg: 14 }; } } ini = null; }; for (let s = -raio; s <= raio; s += 11) { const x = cx + dx * s, z = cz + dz * s, y = c.ground(x, z); let ok = y > SEA + 1 && c.ground(x + dz * 13, z + dx * 13) > SEA + 1 && c.ground(x - dz * 13, z - dx * 13) > SEA + 1; if (++k % 10 === 0) yield; for (const q of [-6.5, 0, 6.5]) if (ok && Math.abs(this.alto(x + dz * q, z + dx * q, y) - y) > 0.12) ok = false; if (ok && (ini === null || Math.abs(y - y0) < 0.05)) { if (ini === null) { ini = s; y0 = y; } } else { fecha(s - 11); if (ok) { ini = s; y0 = y; } } } fecha(raio); yield; } return best; }
 
+  // Por trás do menu, se houver tempo; se não, aos bocadinhos durante o jogo (update)
+  *adianta() { while (!this.pronto) { this.pronto = !!this.it.next().done; yield; } }
   *procura() {
     const g = this.g, n = g.n, c = g.city; this.R = g.traffic.roads; const st = (...L) => n.sitio(...L), novo = o => { this.L.push(o); return o; };
     this.evita = [...(g.missions?.list || []).filter(m => m.at).map(m => [m.at, 6]), [[g.missions?.shopPos?.x ?? 17, g.missions?.shopPos?.z ?? 163], 9], ...(c.livre || []).map(l => [[l[0], l[1]], l[2]])]; if (!c.cais) for (const p of [[-345, 30], [-340, -410], [60, -545], [116, -540], [-177, -353.5]]) this.evita.push([p, 9]);

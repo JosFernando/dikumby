@@ -5,6 +5,7 @@ import { clamp } from './util.js';
 import { icone } from './icones.js';
 import { el, rico } from './nucleo.js';
 import { Anuncio } from './anuncio.js';
+import { tela } from './tela.js';
 const $ = s => document.querySelector(s);
 export const agora = () => performance.now(), classe = (e, c, on) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); };
 // Que recado passa à frente de qual, e que desenho leva
@@ -16,7 +17,7 @@ const SOLTOS = new Set(['dica', 'radio', 'fone']);
 
 export class Avisos {
   constructor(g) {
-    const n = g.n; this.g = g; this.H = g.hud; this.B = document.body; this.Q = []; this.A = null; this.pausaR = 0; this.tt = agora(); this.modelos = new Set(); this.faixa = $('#banner'); this.ob = $('#obj'); this.topo = $('#top'); this.passo = 0; this.dT = 0; this.calmaAte = 0;
+    const n = g.n; this.g = g; this.H = g.hud; this.B = document.body; this.Q = []; this.A = null; this.pausaR = 0; this.tt = agora(); this.modelos = new Set(); this.faixa = $('#banner'); this.ob = $('#obj'); this.topo = $('#top'); /* a altura da faixa de cima vem do navegador quando muda: pedi-la em cada quadro obrigava-o a refazer a página */ if (window.ResizeObserver) new ResizeObserver(() => { this.hT = this.topo.offsetHeight; }).observe(this.topo); this.passo = 0; this.dT = 0; this.calmaAte = 0;
     const E = this.E = el('button'); E.id = 'recado'; E.type = 'button'; E.hidden = true; E.setAttribute('role', 'status'); E.dataset.semcheio = 1; E.onclick = () => { const o = this.A; this.tira(); o?.toca?.(); }; this.B.append(E); this.anuncio = new Anuncio(this);
     // Dicas: poucas, curtas e só com calma
     const en = n.ensina.bind(n), vd = n.veDicas.bind(n); n.ensina = id => { const r = en(id); if (r) { const o = n.dicas.get(id); o.so = !!this.auto; o.desde = g.time; if (id.startsWith('t:')) n.fila = n.fila.filter(q => q === o || !q.id.startsWith('t:')); } return r; }; n.veDicas = () => { if (this.calado || this.passo || n.fila.length || agora() < this.calmaAte) return; this.auto = true; try { vd(); } finally { this.auto = false; } }; n.mostraDica = dt => this.dicas(dt); n.cartao.hidden = true;
@@ -24,7 +25,7 @@ export class Avisos {
     setInterval(() => { try { this.passa(); } catch (e) { n.erro('avisos', e); } }, 120);
   }
   // Ecrã pequeno: tudo fala menos
-  get pequeno() { return innerHeight < 520 || innerWidth < 900; }
+  get pequeno() { return tela.h < 520 || tela.w < 900; }
   // No telemóvel, por omissão, só passa o essencial (js/tel.js)
   get calado() { return false; }
   cala() { return false; }
@@ -50,7 +51,7 @@ export class Avisos {
   // Corre em tempo real, também em pausa e nos menus
   passa() {
     const g = this.g, T = agora(), dt = T - this.tt, play = g.state === 'play', me = play && !!g.menuOpen; this.tt = T; classe(this.B, 'menu', me); classe(this.E, 'menu', me); this.corre?.(T, dt, play, me); this.anuncio.corre(dt / 1000); g.n.m.lembretes?.passa(this, dt); if (!play) { this.Q.length = 0; if (this.A) this.tira(0); return; }
-    const h = this.topo.offsetHeight, rt = h > 4 ? h + 6 : 0; if (rt !== this.rt) { this.rt = rt; this.B.style.setProperty('--rt', rt + 'px'); } if (this.obF && T > this.obF) { this.obF = 0; classe(this.ob, 'novo', false); }
+    const h = this.hT ?? this.topo.offsetHeight, rt = h > 4 ? h + 6 : 0; if (rt !== this.rt) { this.rt = rt; this.B.style.setProperty('--rt', rt + 'px'); } if (this.obF && T > this.obF) { this.obF = 0; classe(this.ob, 'novo', false); }
     const A = this.A; if (A) { const tapa = this.tapa(A); if (tapa) A.fim += dt; this.E.style.visibility = tapa ? 'hidden' : ''; if (T > A.fim) this.tira(); return; } if (T < this.pausaR || !this.Q.length) return;
     this.Q = this.Q.filter(q => T - q.n < (q.p >= 2 ? 25000 : 9000) && (q.gr !== 'carro' || g.player.car)); let o = null; for (const q of this.Q) if ((!o || q.p > o.p) && !this.tapa(q)) o = q; if (!o) return; this.Q.splice(this.Q.indexOf(o), 1); this.mostra(o);
   }

@@ -33,7 +33,7 @@ export default class Mar {
 
   // Antes de o corpo se mexer: até onde quer ir ao fundo
   antes(dt) {
-    const g = this.g, J = g.player, I = g.input; if (!J.swim || J.st !== 'foot' || J.car || g.n.dentro) { if (J.fundoA || this.bot) this.fora(); this.eA.hidden = this.ar > 0.995; this.ar = min(1, this.ar + dt / 3); this.barra(); return; } this.botao(true);
+    const g = this.g, J = g.player, I = g.input; if (!J.swim || J.st !== 'foot' || J.car || g.n.dentro) { if (J.fundoA || this.bot) this.fora(); const cheio = this.ar > 0.995; if (this.eA.hidden !== cheio) this.eA.hidden = cheio; if (cheio && this.ar >= 1) return; this.ar = min(1, this.ar + dt / 3); this.barra(); return; } this.botao(true);
     const P = J.pos, w = waveHeight(P.x, P.z, g.time), leito = g.city.height(P.x, P.z), prof = w - P.y - 1.28, livre = g.n.livre({ carro: true }), quer = livre && (I.k.KeyZ || I.k.KeyX) && this.ar > 0.02 && !g.cable, teto = max(0, min(FUNDO, w - 1.28 - leito - 0.45)); I.hit.KeyZ = I.hit.KeyX = 0;
     J.fundoA = clamp(quer ? max(J.fundoA || 0, min(prof, teto)) + dt * (I.run ? 2.4 : 1.7) : (J.fundoA || 0) - dt * (I.k.Space ? 3.4 : 1), 0, teto); if (I.k.Space && prof > 0.8) I.jump = false; const sub = this.sub = prof > 0.62, corre = I.run && hypot(I.moveX, I.moveY) > 0.3;
     // Ar: acaba-se mais depressa com esforço. Sem ar, o corpo sobe sozinho e já custa

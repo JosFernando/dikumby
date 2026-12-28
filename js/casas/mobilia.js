@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { col, shade } from '../geo.js';
 import { balde, bacia, fogareiro, bidao, cadeira, grade, coluna } from '../gente/moveis.js';
 import { arte } from './vistas.js';
-const { sin, cos, PI, max } = Math, PRETO = '#121214', INOX = '#aeb4b8', BRANCO = '#ece8dd';
+import { fofo, almofada, solta } from './fofos.js';
+const { sin, cos, PI, max, min } = Math, PANO = [7, 0, 0, 0], PRETO = '#121214', INOX = '#aeb4b8', BRANCO = '#ece8dd';
 
 export function peca(k, x, z, yaw = 0, y = 0) {
   const c = cos(yaw), s = sin(yaw), P = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c], o = {
@@ -19,8 +20,10 @@ export function peca(k, x, z, yaw = 0, y = 0) {
     // Lugar para uma pessoa: assento à altura h, virado para a frente da peça (gira: para outro lado)
     as(dx, dz, h, gira = 0) { const [a, b] = P(dx, dz); k.assento?.(a, b, yaw + gira, h, y); return o; },
     qd(dx, dy, dz, w, h, f, op) { const [a, b] = P(dx, dz); return k.quadro(a, y + dy, b, yaw, w, h, f, op); },
-    // Almofadas, colchões, braços de sofá: caixa com as arestas comidas
-    fo(dx, dy, dz, w, h, d, cor, r = 0.05) { o.cx(dx, dy, dz, w - 2 * r, h, d - 2 * r, cor); o.cx(dx, dy + r, dz, w, h - 2 * r, d - 2 * r, cor); return o.cx(dx, dy + r, dz, w - 2 * r, h - 2 * r, d, cor); },
+    // Colchões, assentos, encostos, braços de sofá: caixa de arestas redondas (r) e tampo com algum cheio (bojo). Se for mais alta do que funda, o cheio fica virado para a frente
+    fo(dx, dy, dz, w, h, d, cor, r = 0.05, bojo = min(0.018, r * 0.3)) { const [a, b] = P(dx, dz), pe = d < h * 0.7 && d < w * 0.7, g = k.gb, m = g.m; g.m = new THREE.Matrix4().makeRotationY(yaw).setPosition(a, y + dy, b); if (pe) g.m.multiply(new THREE.Matrix4().makeRotationX(PI / 2).setPosition(0, h / 2, -d / 2)); fofo(g, 0, 0, 0, w, pe ? d : h, pe ? h : d, r, col(cor), PANO, bojo); g.m = m; return o; },
+    // Almofada: deitada, ou em pé e encostada para trás (inclina)
+    al(dx, dy, dz, w, h, d, cor, { inclina = null, gira = 0 } = {}) { const [a, b] = P(dx, dz), pe = inclina !== null, g = k.gb, m = g.m; g.m = new THREE.Matrix4().makeRotationY(yaw + gira).setPosition(a, y + dy + h / 2, b); if (pe) g.m.multiply(new THREE.Matrix4().makeRotationX(PI / 2 - inclina)); almofada(g, w, pe ? d : h, pe ? h : d, col(cor), PANO); g.m = m; return o; },
   }; return o;
 }
 // Parede de A para B (direita, a eito com os eixos) com vãos de porta [[de, até], …] medidos ao longo dela
@@ -34,12 +37,12 @@ export function rodape(k, W, F, H, cor = '#efe9dc') { for (const s of [-1, 1]) {
 // ---------- Quarto ----------
 export function cama(k, x, z, yaw, n, { colcha = '#2f6f7d', madeira = '#6b4526', lencol = '#efe9dc' } = {}) {
   const p = peca(k, x, z, yaw), C2 = shade(colcha, 0.72);
-  if (!n) { p.fo(0, 0.01, 0, 0.98, 0.17, 1.9, '#c9c2b4', 0.04); for (let i = -3; i <= 3; i++) p.cx(i * 0.13, 0.181, 0, 0.03, 0.002, 1.8, '#8fa3b0'); p.cx(0, 0.183, 0.3, 1, 0.02, 1.2, colcha); p.fo(0, 0.17, -0.7, 0.6, 0.13, 0.34, lencol, 0.04); p.so(0, 0, 0, 0.98, 0.18, 1.9).as(-0.34, 0.3, 0.19, -PI / 2).as(0.34, 0.3, 0.19, PI / 2).as(0, 0.8, 0.19); return Object.assign(p, { topo: 0.2, meia: 0.9, larg: 0.98 }); }
+  if (!n) { p.fo(0, 0.01, 0, 0.98, 0.17, 1.9, '#c9c2b4', 0.04); for (let i = -3; i <= 3; i++) p.cx(i * 0.13, 0.181, 0, 0.03, 0.002, 1.8, '#8fa3b0'); p.fo(0, 0.165, 0.3, 1.01, 0.045, 1.2, colcha, 0.02, 0); p.al(0, 0.165, -0.7, 0.62, 0.13, 0.36, lencol); p.so(0, 0, 0, 0.98, 0.18, 1.9).as(-0.34, 0.3, 0.19, -PI / 2).as(0.34, 0.3, 0.19, PI / 2).as(0, 0.8, 0.19); Object.assign(p, { topo: 0.2, meia: 0.9, larg: 0.98 }); k.camas?.push(p); return p; }
   const L = n > 1 ? 1.86 : 1.44, tr = { tipo: 'madeira' }; p.cx(0, 0.1, 0, L + 0.06, 0.18, 2.06, madeira, tr); for (const a of [-1, 1]) for (const b of [-1, 1]) p.cx(a * (L / 2 - 0.06), 0, b * 0.95, 0.08, 0.1, 0.08, shade(madeira, 0.7)); p.cx(0, 0, -1.06, L + (n > 1 ? 1.5 : 0.1), n > 1 ? 1.24 : 0.96, 0.07, madeira, tr);
   if (n > 1) for (let i = -2; i <= 2; i++) p.fo(i * 0.38, 0.5, -1.0, 0.36, 0.66, 0.09, shade(colcha, 0.85), 0.03); else for (let i = -3; i <= 3; i++) p.cx(i * 0.19, 0.55, -1.02, 0.05, 0.34, 0.02, shade(madeira, 0.8));
-  p.fo(0, 0.27, 0, L, 0.24, 2, '#e9e4d8', 0.04); p.cx(0, 0.5, 0.31, L + 0.05, 0.045, 1.4, colcha); for (const s of [-1, 1]) p.cx(s * (L / 2 + 0.022), 0.2, 0.31, 0.02, 0.33, 1.4, colcha); p.cx(0, 0.2, 1.02, L + 0.05, 0.33, 0.02, colcha); for (const q of [0, 0.5, 0.86]) p.cx(0, 0.546, q, L + 0.06, 0.004, 0.07, C2); p.cx(0, 0.51, -0.42, L + 0.05, 0.05, 0.2, lencol); for (const s of [-1, 1]) p.fo(s * L * 0.245, 0.5, -0.76, L * 0.44, 0.15, 0.42, lencol, 0.05); if (n > 1) for (const s of [-1, 1]) p.fo(s * L * 0.17, 0.52, -0.5, 0.42, 0.3, 0.13, s > 0 ? colcha : '#d9a441', 0.04);
+  p.fo(0, 0.27, 0, L, 0.24, 2, '#e9e4d8', 0.04); p.fo(0, 0.465, 0.31, L + 0.064, 0.09, 1.426, colcha, 0.035, 0); for (const s of [-1, 1]) p.cx(s * (L / 2 + 0.022), 0.2, 0.31, 0.02, 0.33, 1.4, colcha); p.cx(0, 0.2, 1.02, L + 0.05, 0.33, 0.02, colcha); for (const q of [0, 0.5, 0.86]) p.cx(0, 0.5525, q, L - 0.01, 0.004, 0.07, C2); p.fo(0, 0.485, -0.42, L + 0.07, 0.082, 0.22, lencol, 0.035, 0); for (const s of [-1, 1]) p.al(s * L * 0.245, 0.495, -0.76, L * 0.45, 0.165, 0.45, lencol); /* as de enfeite ficam ao meio, onde ninguém deita a cabeça */ if (n > 1) p.al(0, 0.53, -0.85, 0.44, 0.38, 0.13, colcha, { inclina: 0.24 }).al(0, 0.54, -0.72, 0.32, 0.27, 0.11, '#d9a441', { inclina: 0.42 });
   for (const s of n > 1 ? [-1, 1] : [1]) { const a = s * (L / 2 + 0.36); p.cx(a, 0.04, -0.8, 0.46, 0.44, 0.4, madeira, tr); p.cx(a, 0.27, -0.595, 0.4, 0.02, 0.012, shade(madeira, 0.6)); p.ci(a, 0.48, -0.82, 0.055, 0.02, '#8d7a55').ci(a, 0.5, -0.82, 0.014, 0.17, '#8d7a55').luz(a, 0.66, -0.82, 0.17, 0.15, 0.17, '#ffd9a0', 1.7).so(a, 0, -0.8, 0.46, 0.5, 0.4); }
-  p.so(0, 0, 0, L + 0.1, 0.54, 2.12).as(-L / 2 + 0.14, 0.35, 0.52, -PI / 2).as(L / 2 - 0.14, 0.35, 0.52, PI / 2).as(0, 0.86, 0.52); return Object.assign(p, { topo: 0.56, meia: 0.92, larg: L });
+  p.so(0, 0, 0, L + 0.1, 0.54, 2.12).as(-L / 2 + 0.14, 0.35, 0.52, -PI / 2).as(L / 2 - 0.14, 0.35, 0.52, PI / 2).as(0, 0.86, 0.52); Object.assign(p, { topo: 0.56, meia: 0.92, larg: L }); k.camas?.push(p); return p;
 }
 export function roupeiro(k, x, z, yaw, { larg = 1.8, cor = '#7a5536', n = 1 } = {}) {
   const p = peca(k, x, z, yaw);
@@ -54,8 +57,8 @@ export function sofa(k, x, z, yaw, n, { cor = '#8c4a2f', alm = '#d9a441' } = {})
   const p = peca(k, x, z, yaw), d = shade(cor, 0.8);
   if (!n) { p.gb(g => { cadeira(g, -0.42, 0, 0.12, '#ece8dd'); cadeira(g, 0.42, 0.04, -0.16, '#3f6f9c'); }); p.so(-0.42, 0, 0, 0.44, 0.42, 0.44).so(0.42, 0, 0, 0.44, 0.42, 0.44); return Object.assign(p, { lug: [-0.42, 0.04], baixa: 0.5, larg: 1.3 }); }
   const L = n > 1 ? 2.7 : 1.9, m = n > 1 ? 3 : 2, w = (L - 0.4) / m; p.cx(0, 0.05, 0, L - 0.04, 0.2, 0.82, d); p.fo(0, 0.2, -0.34, L - 0.1, 0.62, 0.24, cor, 0.07); for (const s of [-1, 1]) p.fo(s * (L / 2 - 0.1), 0.08, 0, 0.22, 0.54, 0.88, cor, 0.06); for (let i = 0; i < m; i++) { const a = -L / 2 + 0.2 + (i + 0.5) * w; p.fo(a, 0.24, 0.08, w - 0.02, 0.19, 0.68, shade(cor, 1.08), 0.05); p.fo(a, 0.4, -0.24, w - 0.04, 0.4, 0.17, shade(cor, 1.04), 0.06).as(a, 0.12, 0.4); }
-  p.fo(-L / 2 + 0.42, 0.42, -0.06, 0.38, 0.36, 0.14, alm, 0.05); if (n > 1) { p.fo(L / 2 - 0.45, 0.42, -0.06, 0.38, 0.36, 0.14, '#efe6d0', 0.05); const a = L / 2 - 0.42; p.cx(a, 0.05, 0.86, 0.82, 0.2, 0.9, d).fo(a, 0.24, 0.84, 0.82, 0.19, 0.94, shade(cor, 1.08), 0.05).so(a, 0, 0.86, 0.84, 0.42, 0.9); } for (const s of [-1, 1]) for (const b of [-0.34, 0.34]) p.cx(s * (L / 2 - 0.12), 0, b, 0.05, 0.06, 0.05, PRETO);
-  p.so(0, 0, -0.02, L, 0.44, 0.86).so(0, 0.4, -0.34, L, 0.44, 0.2); return Object.assign(p, { lug: [n > 1 ? -0.55 : 0, 0.14], baixa: 0.49, larg: L });
+  /* a almofada do canto é solta: quem se deita leva-a para debaixo da cabeça */ const [ax, az] = p.P(-L / 2 + 0.41, -0.05); p.alm = solta(k, [ax, 0.6, az], yaw + 0.3, 0.42, 0.38, 0.15, alm, 0.32); if (n > 1) { p.al(L / 2 - 0.44, 0.42, -0.05, 0.42, 0.38, 0.15, '#efe6d0', { inclina: 0.32, gira: -0.3 }); const a = L / 2 - 0.42; p.cx(a, 0.05, 0.86, 0.82, 0.2, 0.9, d).fo(a, 0.24, 0.84, 0.82, 0.19, 0.94, shade(cor, 1.08), 0.05).so(a, 0, 0.86, 0.84, 0.42, 0.9); } for (const s of [-1, 1]) for (const b of [-0.34, 0.34]) p.cx(s * (L / 2 - 0.12), 0, b, 0.05, 0.06, 0.05, PRETO);
+  p.so(0, 0, -0.02, L, 0.44, 0.86).so(0, 0.4, -0.34, L, 0.44, 0.2); k.sofas?.push(p); return Object.assign(p, { lug: [n > 1 ? -0.55 : 0, 0.14], baixa: 0.49, larg: L });
 }
 export function mesaCentro(k, x, z, yaw, n) {
   const p = peca(k, x, z, yaw); if (!n) { p.gb(g => { grade(g, 0, 0, 0, '#b3261a'); }); p.cx(0, 0.4, 0, 0.5, 0.02, 0.36, '#8a6238', { tipo: 'madeira' }).so(0, 0, 0, 0.4, 0.42, 0.32); return p; }

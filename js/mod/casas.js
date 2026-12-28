@@ -5,11 +5,13 @@ import { PLANTAS, TINTAS } from '../casas/plantas.js';
 import { vista, luzJanela, emissao } from '../casas/vistas.js';
 import { Guia, Olho } from '../gente/guia.js';
 import { POSE } from '../gente/poses.js';
+import { naCama } from '../gente/assento.js';
+import { levantado } from '../gente/deitado.js';
 import { ALTO } from '../interior.js';
 import { G as FG } from '../physics.js';
 import { SPECS } from '../carros/modelos.js';
 import { nomeDe } from '../marcas.js';
-import { clamp, damp, lerp, fmtKz } from '../util.js';
+import { clamp, damp, lerp, smooth, fmtKz } from '../util.js';
 
 const { PI, sin, cos, hypot, round, max, min, floor } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SEMANA = 168, PRAZO = 48;
 // Onde o micheiro espera durante a visita, para não tapar a passagem
@@ -144,9 +146,9 @@ export default class Casas {
   async dorme() {
     const g = this.g, n = g.n, id = this.aqui, s = n.dentro, p = g.player; if (!id || !this.tem(id) || g.cut) return; if (g.police.level) { g.hud.toast('Com a polícia atrás ninguém dorme', 'alerta'); return; } if (g.missions.run && !g.missions.run.salas || n.act) { g.hud.toast('Acaba primeiro o que tens em mãos'); return; }
     const h0 = g.sky.hour, faltam = H => (H - h0 + 24) % 24 || 24; let h = 0; const C = !!g.comum?.on, m = n.menu({ titulo: 'Dormir', sub: `São ${g.sky.clock}. A cama está feita.`, itens: C ? [{ nome: 'Dormir', desc: 'Acordas com a vida cheia. Nas cidades online a hora é de todos e não salta', faz: () => { h = 7; } }, { nome: 'Uma soneca', desc: 'Só para enganar o calor', faz: () => { h = 2; } }] : [{ nome: 'Até de manhã', desc: `Acordas às 6h00, ao nascer do sol · ${round(faltam(6))} h`, faz: () => { h = faltam(6); } }, { nome: 'Uma soneca', desc: 'Duas horas, só para enganar o calor', faz: () => { h = 2; } }, { nome: 'Até à noite', desc: `Acordas às 19h00, ao cair da noite · ${round(faltam(19))} h`, faz: () => { h = faltam(19); } }] }); await m.espera; if (!h || g.dying || n.dentro !== s) return;
-    const B = this.o[id].cama, b = p.b, lado = B.larg > 1.2 ? B.larg * 0.245 : 0, [lx, lz] = B.P(lado, 0.9), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, B.yaw, 0, 'YXZ')), pausa = ms => new Promise(r => setTimeout(r, ms)), cx = this.camara(s, B.x, B.topo + 0.2, B.z, -B.x * 0.8 + 0.3, -B.z * 0.8 + 0.5, 2.7, 1.75), olha = c => { c.position.copy(cx.P); c.lookAt(cx.A); };
-    g.cut = true; g.fade(1); await pausa(420); if (h > 4) n.m.familia?.lar.deita(); p.preso = true; p.guia = dt => { b.root.visible = true; b.root.position.set(s.O.x + lx, ALTO + B.topo + 0.1, s.O.z + lz); b.root.quaternion.copy(Q); b.pose(dt, { speed: 0 }); }; n.vista = olha; g.fade(0); await pausa(1700); g.fade(1); await pausa(650);
-    try { if (g.sky.avanca(h)) { this.h0 = g.sky.hour; this.conta(h); } if (!this.tem(id)) return; p.health = 100; p.dmg = 0; p.stam = 1; p.energia = h > 4 ? 120 : 45; g.stats.noites = (g.stats.noites || 0) + 1; this.janelas(id, true); this.electrico(s); if (g.sky.hour > 5 && g.sky.hour < 8 && id !== 'marginal') this.galo(); g.fade(0); await pausa(1500); g.hud.diz(n.nome(), pick(SONHOS)); g.fade(1); await pausa(420); } finally { n.vista = null; p.guia = null; p.preso = false; const [ax, az] = B.P(B.larg / 2 + 0.5, 0.35), q = s.montada ? s.livreEm(ax, az) : [0, 0]; if (n.dentro === s) p.place(s.O.x + q[0], ALTO + 0.06, s.O.z + q[1], B.yaw); b.root.rotation.set(0, p.yaw, 0); p.cam.t = null; n.m.familia?.lar.acorda(); g.cut = false; g.fade(0); }
+    const B = this.o[id].cama, b = p.b, lado = B.larg > 1.2 ? B.larg * 0.245 : n.m.familia?.juntos ? 0.23 : 0, [lx, lz] = B.P(lado, -0.03), t0 = g.time, pausa = ms => new Promise(r => setTimeout(r, ms)), cx = this.camara(s, B.x, B.topo + 0.2, B.z, -B.x * 0.8 + 0.3, -B.z * 0.8 + 0.5, 2.7, 1.75), olha = c => { c.position.copy(cx.P); c.lookAt(cx.A); };
+    g.cut = true; g.fade(1); await pausa(420); if (h > 4) n.m.familia?.lar.deita(); p.preso = true; p.guia = dt => { b.root.visible = true; b.pose(dt, { speed: 0 }); naCama(b, s.O.x + lx, ALTO + B.topo, s.O.z + lz, B.yaw, { t: g.time, r: smooth(0.5, 1.9, g.time - t0) }); }; n.vista = olha; g.fade(0); await pausa(1700); g.fade(1); await pausa(650);
+    try { if (g.sky.avanca(h)) { this.h0 = g.sky.hour; this.conta(h); } if (!this.tem(id)) return; p.health = 100; p.dmg = 0; p.stam = 1; p.energia = h > 4 ? 120 : 45; g.stats.noites = (g.stats.noites || 0) + 1; this.janelas(id, true); this.electrico(s); if (g.sky.hour > 5 && g.sky.hour < 8 && id !== 'marginal') this.galo(); g.fade(0); await pausa(1500); g.hud.diz(n.nome(), pick(SONHOS)); g.fade(1); await pausa(420); } finally { n.vista = null; p.guia = null; p.preso = false; levantado(b); const [ax, az] = B.P(B.larg / 2 + 0.5, 0.35), q = s.montada ? s.livreEm(ax, az) : [0, 0]; if (n.dentro === s) p.place(s.O.x + q[0], ALTO + 0.06, s.O.z + q[1], B.yaw); b.root.rotation.set(0, p.yaw, 0); p.cam.t = null; n.m.familia?.lar.acorda(); g.cut = false; g.fade(0); }
     g.hud.banner(`${g.sky.clock}`, h > 4 ? 'Corpo descansado: vida cheia e mais fôlego' : 'Uma soneca faz milagres', 'bom'); g.save(); n.avisa('dormiu', id, h);
   }
   galo() { const a = this.g.audio; [[520, 700, 0.14, 0], [700, 640, 0.12, 0.17], [660, 980, 0.2, 0.32], [980, 560, 0.62, 0.5]].forEach(([f, t, d, w]) => a.tone(f, t, d, 0.05, 'sawtooth', w)); }

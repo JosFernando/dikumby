@@ -10,6 +10,8 @@ import { le, faz, PELES } from '../perfil/aspecto.js';
 import { regra, arruma } from '../perfil/quem.js';
 import { NF, NM } from '../gente/pessoas.js';
 import { POSE } from '../gente/poses.js';
+import { naCama } from '../gente/assento.js';
+import { levantado } from '../gente/deitado.js';
 import { Guia, Ritmo } from '../gente/guia.js';
 import { traje } from '../gente/multidao.js';
 import { ESCOLA } from '../gente/escola.js';
@@ -126,7 +128,7 @@ export class Filhos {
     const g = this.g, L = CAMAS[LISTA[id].planta]; this.B = []; this.F.slice(0, CABE[LISTA[id].planta]).forEach((f, i) => { const [x, z, yaw, lado] = L[i], q = peca(k, x, z, yaw), b = this.B[i] = { f, q, x, z, yaw, lado }; if (this.bebe(f)) this.berco(k, s, b, g); else this.cama(k, s, b, g, COLCHA[i]); });
   }
   cama(k, s, b, g, cor) {
-    const p = b.q, tr = { tipo: 'madeira' }, m = '#a9743f'; for (const a of [-1, 1]) for (const c of [-1, 1]) p.cx(a * 0.37, 0, c * 0.76, 0.07, 0.17, 0.07, shade(m, 0.7)); p.cx(0, 0.15, 0, 0.84, 0.11, 1.64, m, tr); p.cx(0, 0.15, -0.81, 0.84, 0.62, 0.05, m, tr); p.cx(0, 0.15, 0.81, 0.84, 0.38, 0.05, m, tr); p.gb(g => { for (const x of [-0.22, 0, 0.22]) g.sphere(x, 0.79, -0.81, 0.055, 0.055, 0.035, col(cor), E0, 10, 7); }); p.fo(0, 0.24, 0, 0.77, 0.16, 1.54, '#ece6d8', 0.04); p.fo(0, 0.38, -0.58, 0.48, 0.09, 0.27, '#f6f2e8', 0.035); p.cx(0, 0.4, 0.28, 0.8, 0.025, 0.96, cor); p.cx(0, 0.41, -0.16, 0.8, 0.03, 0.12, '#f6f2e8'); for (const a of [-1, 1]) p.cx(a * 0.4, 0.25, 0.28, 0.015, 0.16, 0.96, cor); p.so(0, 0, 0, 0.86, 0.42, 1.66);
+    const p = b.q, tr = { tipo: 'madeira' }, m = '#a9743f'; for (const a of [-1, 1]) for (const c of [-1, 1]) p.cx(a * 0.37, 0, c * 0.76, 0.07, 0.17, 0.07, shade(m, 0.7)); p.cx(0, 0.15, 0, 0.84, 0.11, 1.64, m, tr); p.cx(0, 0.15, -0.81, 0.84, 0.62, 0.05, m, tr); p.cx(0, 0.15, 0.81, 0.84, 0.38, 0.05, m, tr); p.gb(g => { for (const x of [-0.22, 0, 0.22]) g.sphere(x, 0.79, -0.81, 0.055, 0.055, 0.035, col(cor), E0, 10, 7); }); p.fo(0, 0.24, 0, 0.77, 0.16, 1.54, '#ece6d8', 0.04); p.al(0, 0.375, -0.58, 0.5, 0.11, 0.3, '#f6f2e8'); p.fo(0, 0.37, 0.28, 0.812, 0.058, 0.972, cor, 0.025, 0); p.cx(0, 0.41, -0.16, 0.8, 0.03, 0.12, '#f6f2e8'); for (const a of [-1, 1]) p.cx(a * 0.4, 0.25, 0.28, 0.015, 0.16, 0.96, cor); p.so(0, 0, 0, 0.86, 0.42, 1.66);
     // A bola e os cubos aos pés da cama; o cobertor só se vê com alguém lá dentro
     p.gb(g => { g.sphere(0.27, 0.11, 1.0, 0.11, 0.11, 0.11, col('#e8e2d4'), E0, 12, 8); for (const [a, c, e] of [[0.2, 1.08, '#1c1c1e'], [0.33, 0.93, '#1c1c1e'], [0.27, 1.0, '#c8391f']]) g.sphere(a, 0.13, c, 0.045, 0.09, 0.045, col(e), E0, 7, 5); [['#c8391f', -0.3, 0], ['#36848c', -0.17, 0], ['#d9a441', -0.24, 0.1]].forEach(([e, a, h]) => g.cbox(a, 0.05 + h, 0.96, 0.1, 0.1, 0.1, col(e), E0)); }); b.topo = 0.4; const c = new GB(); coberta(c, this.escala(b.f), col(cor)); const w = b.manta = k.malha(c.build(), g.M.prop, b.x, 0.412, b.z, b.yaw); w.visible = false; w.castShadow = false;
   }
@@ -147,14 +149,14 @@ export class Filhos {
   pe(b, s) { const C = this.M.lar.chao(s), [x, z] = b.q.P(b.berco ? 0.75 : -0.1, b.berco ? 0 : 1.35), k = C.cel(x, z); return k < 0 ? [x, z] : C.ponto(k); }
   // Vai a pé até (x, z), coordenadas da sala; fim() à chegada
   anda(X, x, z, { yaw, v = 1.5, fim } = {}) { const s = X.s, e = X.e; X.L = this.M.lar.chao(s).caminho(e.pos.x - s.O.x, e.pos.z - s.O.z, x, z); X.fim = fim; X.yaw = yaw; e.vq = v; e.kk = 0; e.km = null; this.levanta1(X); }
-  levanta1(X) { const e = X.e; if (e.aposPose) { e.aposPose = null; e.naoOlha = false; const [x, z] = this.pe(X.b, X.s); e.pos.x = e.hx = X.s.O.x + x; e.pos.z = e.hz = X.s.O.z + z; e._b?.root.rotation.set(0, e.yaw, 0); if (X.b.manta) X.b.manta.visible = false; } if (e.senta) { e.senta = 0; e.st = 'idle'; } e.hy = ALTO; }
+  levanta1(X) { const e = X.e; if (e.aposPose) { e.aposPose = null; e.naoOlha = false; if (e._b) levantado(e._b); const [x, z] = this.pe(X.b, X.s); e.pos.x = e.hx = X.s.O.x + x; e.pos.z = e.hz = X.s.O.z + z; e._b?.root.rotation.set(0, e.yaw, 0); if (X.b.manta) X.b.manta.visible = false; } if (e.senta) { e.senta = 0; e.st = 'idle'; } e.hy = ALTO; }
   passos(X) { const e = X.e, O = X.s.O, q = X.L[0]; if (!q) return; e.hx = O.x + q[0]; e.hz = O.z + q[1]; const d = hypot(e.pos.x - e.hx, e.pos.z - e.hz); e.anda = true; if (d < (X.L.length > 1 ? 0.24 : 0.16)) { X.L.shift(); if (!X.L.length) { e.vq = 0; if (X.yaw !== undefined) e.hyaw = X.yaw; const f = X.fim; X.fim = null; f?.(); } } }
   // Alguém chegou: a correr à porta
   corre(X) { const { g, n } = this, s = X.s, J = g.player; if (n.dentro !== s || n.act || n.falando || X.e.fora || X.q === 'cama') return; const x = J.pos.x - s.O.x, z = J.pos.z - s.O.z, a = atan2(X.e.pos.x - J.pos.x, X.e.pos.z - J.pos.z), d = 0.95 + X.i * 0.2; X.q = 'ola'; X.t = 8; this.anda(X, x + sin(a + X.i * 0.6) * d, z + cos(a + X.i * 0.6) * d, { v: 2.6, fim: () => { this.vira(X); X.e.kk = POSE.acena; const h = g.sky.hour, aula = X.aula || this.anos(X.f) >= 5 && this.util() && h > 12.9 && h < 20 && random() < 0.4; X.aula = false; this.fala1(X, aula ? T.ESCOLA.notas : T.MIUDO.ola[this.fase(X.f)]); this.n.daqui(2.2, () => { if (X.q === 'ola') X.e.kk = 0; }); } }); }
   vira(X, P = this.g.player.pos) { const e = X.e; e.hyaw = atan2(P.x - e.pos.x, P.z - e.pos.z); }
   fala1(X, L, seg) { const e = X.e; if (e.fora) return; const t = this.M.txt(typeof L === 'string' ? L : tira(L), this.p(X.f)); this.g.vida.fala.diz(e, t, seg || clamp(1.6 + t.length * 0.05, 2, 4), 1.95 * this.escala(X.f) + 0.15); }
   gosta(v) { if (this.F.length) this.M.humor(v); }
-  deita(X) { const e = X.e, b = X.b, O = X.s.O, esc = this.escala(X.f), [x, z] = b.q.P(0, -0.72 + 1.74 * esc), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, b.yaw, 0, 'YXZ')); X.L = []; X.fim = null; X.q = 'cama'; e.kk = 0; e.km = null; e.senta = 0; e.vq = 0; const [px, pz] = b.q.P(0, 0); e.pos.x = e.hx = O.x + px; e.pos.z = e.hz = O.z + pz; e.hyaw = e.yaw = b.yaw; e.hy = ALTO; e.naoOlha = true; e.aposPose = q => { q.root.position.set(O.x + x, ALTO + b.topo + 0.03 + esc * 0.05, O.z + z); q.root.quaternion.copy(Q); }; if (b.manta) b.manta.visible = true; }
+  deita(X) { const e = X.e, b = X.b, O = X.s.O, esc = this.escala(X.f), [x, z] = b.q.P(0, -0.72 + 0.81 * esc); X.L = []; X.fim = null; X.q = 'cama'; e.kk = 0; e.km = null; e.senta = 0; e.vq = 0; const [px, pz] = b.q.P(0, 0); e.pos.x = e.hx = O.x + px; e.pos.z = e.hz = O.z + pz; e.hyaw = e.yaw = b.yaw; e.hy = ALTO; e.naoOlha = true; e.aposPose = q => naCama(q, O.x + x, ALTO + b.topo, O.z + z, b.yaw, { r: 0, t: this.g.time, s: 0.8, alm: 0.05 }); if (b.manta) b.manta.visible = true; }
 
   // O dia-a-dia: brincam, lêem, andam de um lado para o outro, vão para a cama e voltam da escola
   vive(s, dt) {

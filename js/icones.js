@@ -48,6 +48,10 @@ const D = {
   saco: ['M5.500 8h13l1 12.500h-15zM9 10.500V7a3 3 0 0 1 6 0v3.500'],
   certo: ['M4.500 12.800 10 18.200 19.800 6.500'],
   alerta: ['M12 3.500 21.700 20H2.300zM12 9.500v5M12 17.200h.1'],
+  senta: ['M10.200 2.700a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM10 9.200v5.600h6.300v6M10.200 11.200h4.600M5.500 8v13M5.500 17.300h7'],
+  deita: ['M2.500 5.500V20M2.500 17h19V20M6.900 9.200a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 16.800V11h6.500a4 4 0 0 1 4 4v2'],
+  dorme: ['M20.300 14.800A8.700 8.700 0 1 1 9.700 3.600a7 7 0 0 0 10.600 11.200zM14.800 3.500h5l-5 5.600h5'],
+  sol: ['M12 7.700a4.300 4.300 0 1 0 0 8.600 4.300 4.300 0 0 0 0-8.600zM12 2.300v2.200M12 19.500v2.200M2.300 12h2.200M19.500 12h2.200M5.100 5.100l1.600 1.600M17.300 17.300l1.600 1.600M18.900 5.100l-1.600 1.600M6.700 17.300l-1.600 1.600'],
   setas: ['M6 12.500l6-6 6 6M6 19l6-6 6 6'], fogos: ['M12 2.500v4.500M12 17v4.500M2.500 12H7M17 12h4.500M5.300 5.300l3.200 3.200M15.500 15.500l3.200 3.200M18.700 5.300l-3.200 3.200M8.500 15.500l-3.200 3.200', '!M13.600 12a1.600 1.600 0 1 1-3.200 0 1.600 1.600 0 0 1 3.200 0z'],
   medalha: ['M12 3a5.700 5.700 0 1 0 0 11.400A5.700 5.700 0 0 0 12 3zM8.500 13.500 7 21.500l5-2.700 5 2.700-1.500-8'],
   dica: ['M9 17.500h6M10 21h4M12 2.800a6.200 6.200 0 0 0-3.700 11.200c.5.400.7 1 .7 1.600v1.900h6v-1.900c0-.6.200-1.200.7-1.600A6.200 6.200 0 0 0 12 2.800z'],
@@ -72,5 +76,5 @@ export const TODOS = Object.keys(D);
 // Troca o desenho e o nome de um botão do telemóvel (Bater passa a Disparar quando há arma na mão). Na versão de computador não há botões: não faz nada
 export const veste = (b, i, nome) => { if (!b || (b.dataset.i === i && b.getAttribute('aria-label') === nome)) return; b.dataset.i = i; b.setAttribute('aria-label', nome); b.innerHTML = icone(i); };
 // O desenho que vai com um aviso do jogo («Falar com a Dona Zefa», «Entrar», «Comprar · 500 Kz»)
-const PALAVRAS = [[/boleia/i, 'carro'], [/capota/i, 'capota'], [/^chamar o (táxi|piloto)/i, 'carro'], [/^saltar a (viagem|cena)/i, 'salta'], [/^dizer para onde/i, 'mapa'], [/^(assalt|roub)/i, 'bate'], [/^(fala|cumpriment|convers|pergunt|ouvir|responde|ajuda|chama)/i, 'fala'], [/^(sair|sai|desc|largar)/i, 'sai'], [/(\bkz\b|compra|pagar|vende|alugar|arrend|encomend|pedir|apost|^pôr de volta|^levar já)/i, 'saco'], [/^(entra|abrir|bater à porta|subir a bordo|passar)/i, 'entra'], [/(conduz|carro|táxi|candongueiro|montar|mota|kupapata|estacion|garagem)/i, 'carro'], [/(danç|gesto|acena)/i, 'gesto'], [/(música|coluna|cantar)/i, 'musica'], [/(mapa|destino|guia)/i, 'mapa'], [/(ler|jornal|livro|folha)/i, 'livro']];
+const PALAVRAS = [[/^sentar/i, 'senta'], [/^deitar/i, 'deita'], [/^(dormir|uma soneca)/i, 'dorme'], [/^acordar/i, 'sol'], [/^levantar/i, 'sobe'], [/^pousar/i, 'desce'], [/boleia/i, 'carro'], [/capota/i, 'capota'], [/^chamar o (táxi|piloto)/i, 'carro'], [/^saltar a (viagem|cena)/i, 'salta'], [/^dizer para onde/i, 'mapa'], [/^(assalt|roub)/i, 'bate'], [/^(fala|cumpriment|convers|pergunt|ouvir|responde|ajuda|chama)/i, 'fala'], [/^(sair|sai|desc|largar)/i, 'sai'], [/(\bkz\b|compra|pagar|vende|alugar|arrend|encomend|pedir|apost|^pôr de volta|^levar já)/i, 'saco'], [/^(entra|abrir|bater à porta|subir a bordo|passar)/i, 'entra'], [/(conduz|carro|táxi|candongueiro|montar|mota|kupapata|estacion|garagem)/i, 'carro'], [/(danç|gesto|acena)/i, 'gesto'], [/(música|coluna|cantar)/i, 'musica'], [/(mapa|destino|guia)/i, 'mapa'], [/(ler|jornal|livro|folha)/i, 'livro']];
 export const iconeDe = t => PALAVRAS.find(p => p[0].test(t))?.[1] || 'toca';

@@ -1,7 +1,6 @@
 // Monta uma pessoa a partir do aspecto: junta corpo, rosto, roupa por camadas, cabelo e adereços numa só malha com pesos.
 // A roupa nunca se atravessa: o que fica por baixo é encolhido para dentro da peça de cima, e o que não se vê sai da malha.
-import * as THREE from 'three';
-import { dados, nivel, bloco, tapa } from './pecas.js';
+import { dados, nivel, bloco, tapa } from './blocos.js';
 import { CIMA, BAIXO, PES, CABELO, CHAPEU, MOCHILA } from './aspecto.js';
 
 const ZC = { m: 0, f: -0.02 }, AN = 24, TAU = Math.PI * 2, H = 0.002;
@@ -59,7 +58,7 @@ const PAR = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
 export function juntasDe(a) { const J = dados().J[a.corpo ? 'f' : 'm'], m = medidas(a), O = []; J.forEach((j, i) => { const p = PAR[i]; if (p < 0) { O.push([0, j[1] * m.h, j[2] * m.h]); return; } const q = J[p], s = m.l[p], e = O[p]; const lat = i === 5 || i === 8 || i === 11 || i === 14; O.push([e[0] + (j[0] - q[0]) * m.h * (lat ? s : 1) + (i === 5 ? m.bx : i === 8 ? -m.bx : 0), e[1] + (j[1] - q[1]) * m.h, e[2] + (j[2] - q[2]) * m.h * (lat ? s : 1)]); }); return O; }
 
 export function pecasDe(a) { const s = a.corpo ? 'f' : 'm', P = dados().pecas, g = (L, i) => { const id = L[i]?.[s]; return id && P[id] ? id : null; }; const c = CIMA[a.cima], cima = g(CIMA, a.cima); return { s, cima, baixo: cima && (c.inteiro || P[cima].vestido) ? null : g(BAIXO, a.baixo) || (s === 'f' ? 'f.skinny' : 'm.ganga1'), pes: g(PES, a.pes) }; }
-export function monta(a, lod) { const i = passos(a, lod); let r; do r = i.next(); while (!r.done); return r.value; }
+export function inteira(a, lod) { const i = passos(a, lod); let r; do r = i.next(); while (!r.done); return r.value; }
 // O mesmo, mas aos bocadinhos: quem anda na rua prepara-se sem prender o jogo (ver preparaGente em people.js)
 export function* passos(a, lod) {
   const D = dados(), P = D.pecas, { s, cima, baixo, pes } = pecasDe(a), J = D.J[s], zc = ZC[s], L = []; const usa = [cima, baixo, pes].filter(Boolean).map(id => P[id]);
@@ -81,7 +80,7 @@ export function* passos(a, lod) {
   let nv = 0, nt = 0; const M = []; for (const c of L) { const { d } = c, mp = new Int32Array(d.nv).fill(-1), T = d.i, ok = []; for (let t = 0; t < d.nt; t++) { let sai = false; if (c.bits) for (const b of c.bits) if (tapa(b, t)) { sai = true; break; } if (sai) continue; const x = T[t * 3], y = T[t * 3 + 1], z = T[t * 3 + 2]; if (c.fora && c.fora[x] && c.fora[y] && c.fora[z]) continue; ok.push(x, y, z); if (mp[x] < 0) mp[x] = nv++; if (mp[y] < 0) mp[y] = nv++; if (mp[z] < 0) mp[z] = nv++; } nt += ok.length; M.push({ mp, ok }); yield; }
   const o = { p: new Float32Array(nv * 3), n: new Int8Array(nv * 4), f: new Uint8Array(nv * 4), u: new Uint16Array(nv * 2), t: new Int16Array(nv * 2), j: new Uint8Array(nv * 4), w: new Uint8Array(nv * 4), i: nv > 65535 ? new Uint32Array(nt) : new Uint16Array(nt) }; let q = 0;
   for (let li = 0; li < L.length; li++) { const c = L[li], { mp, ok } = M[li], { d } = c, f = c.f || d.f, u = c.u || d.u; for (let v = 0; v < d.nv; v++) { const e = mp[v]; if (e < 0) continue; const x = c.p[v * 3], y = c.p[v * 3 + 1], z = c.p[v * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let b = 0; b < 4; b++) { const w = d.w[v * 4 + b]; o.j[e * 4 + b] = d.j[v * 4 + b]; o.w[e * 4 + b] = w; if (!w) continue; const B = d.j[v * 4 + b], j = J[B], j2 = J2[B], sl = m.l[B] * (B === 4 ? hh : m.h), sy = B === 4 ? hh : m.h, g = w / 255; X += g * (j2[0] + (x - j[0]) * sl); Y += g * (j2[1] + (y - j[1]) * sy); Z += g * (j2[2] + (z - j[2]) * sl); } o.p[e * 3] = X; o.p[e * 3 + 1] = Y; o.p[e * 3 + 2] = Z; for (let b = 0; b < 3; b++) o.n[e * 4 + b] = c.n[v * 3 + b]; for (let b = 0; b < 4; b++) o.f[e * 4 + b] = f[v * 4 + b]; if (c.rosto !== undefined) o.f[e * 4 + 1] = c.rosto; o.u[e * 2] = u[v * 2]; o.u[e * 2 + 1] = u[v * 2 + 1]; o.t[e * 2] = d.t[v * 2]; o.t[e * 2 + 1] = d.t[v * 2 + 1]; } for (let e = 0; e < ok.length; e++) o.i[q++] = mp[ok[e]]; yield; }
-  const g = new THREE.BufferGeometry(), A = (n, b, k, N) => g.setAttribute(n, new THREE.BufferAttribute(b, k, N)); A('position', o.p, 3, false); A('normal', o.n, 4, true); A('uv', o.u, 2, true); A('aT', o.t, 2, true); A('aF', o.f, 4, false); A('skinIndex', o.j, 4, false); A('skinWeight', o.w, 4, true); g.setIndex(new THREE.BufferAttribute(o.i, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7); return g;
+  return o;
 }
 // O que se põe por cima: cabelo, chapéu, óculos, brincos, colares, relógio e mochila
 // Alças e colares assentam na peça que lá está: cada ponto afasta-se pela normal do pano mais perto, e os vizinhos vão com ele

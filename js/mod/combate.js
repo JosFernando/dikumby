@@ -8,6 +8,7 @@ import { GB } from '../geo.js';
 import { LOOKS, OSSOS } from '../people.js';
 import { el } from '../nucleo.js';
 import { clamp, damp, lerp, wrapAngle, smooth } from '../util.js';
+import { tela } from '../tela.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const NADA = Object.freeze({ efeito: 'nada', dano: 0 }), t1 = V(), t2 = V(), t3 = V();
 // Dano que se dá de perto: pode-se bloquear e esquivar
@@ -232,7 +233,7 @@ export default class Combate {
   antes(dt) {
     const g = this.g, pl = g.player, I = g.input, L = this.L, P = L.pose, t = g.time, b = pl.b; if (this.lentoT > 0 && (this.lentoT -= dt / (g.ritmo || 1)) <= 0) this.lento();
     this.conta(); const arma = pl.arma && !pl.arma.corpo, al = arma ? null : this.trancado; L.v = null; L.mira = undefined; L.puxa = 0; L.kMira = 15; L.lim = 1; L.folgo = 1; L.perto = this.perto; L.foco = al ? this.foco.copy(al.pos) : null; P.guarda = P.bloqueio = P.carga = P.tonto = 0; P.olha = undefined;
-    if (!g.n.livre() || pl.guia || pl.man || pl.agarrado || pl.rolaT > 0 || pl.swim) { this.cg = 0; this.buf = null; this.esq = null; this.guardaOn = false; this.r = null; pl.luta = al && !g.cut ? L : null; return; }
+    if (!g.n.livre() || pl.guia || pl.man || pl.colo || pl.agarrado || pl.rolaT > 0 || pl.swim) { this.cg = 0; this.buf = null; this.esq = null; this.guardaOn = false; this.r = null; pl.luta = al && !g.cut ? L : null; return; }
     // A câmara olha a luta de lado: perto do adversário, «em frente» é para ele e não para o fundo do ecrã
     const mx = I.moveX, my = I.moveY, ml = Math.hypot(mx, my), cy = pl.cam.yaw; if (al && ml > 0.3 && !I.run) { const x = al.pos.x - pl.pos.x, z = al.pos.z - pl.pos.z, d = wrapAngle(Math.atan2(x, z) - cy); L.puxa = d * (1 - smooth(0.95, 1.5, Math.abs(d))) * (1 - smooth(3.4, 6.5, Math.hypot(x, z))); }
     const dir = ml > 0.3 ? Math.atan2(-mx, my) + cy + L.puxa : pl.yaw, segura = I.aim && !arma && !g.cable;
@@ -453,7 +454,7 @@ export default class Combate {
     n.estilo('combate', '#vidas{position:absolute;inset:0;overflow:hidden}#vidas i{position:absolute;left:0;top:0;width:46px;height:4px;border-radius:2px;background:rgba(14,20,24,.6);overflow:hidden;transition:opacity .25s}#vidas b{display:block;height:100%;background:var(--salt);transition:width .18s}#vidas .vai{box-shadow:0 0 0 2px var(--lat2)}#vidas .tonto b{background:var(--foam)}#hud.emluta #cross{display:none}');
   }
   depois() {
-    const g = this.g, c = g.camera, w = innerWidth, h = innerHeight, t = g.time; let i = 0; if (!g.cut) for (const e of this.lutam) { if (i >= this.pips.length) break; const lu = e.lu; if (e.gone || lu.ko || e.st === 'rag' || !((lu.hostil && lu.alvo === g.player) || t - lu.batT < 3)) continue; if (e.pos.distanceToSquared(g.player.pos) > 170) continue; e.b.head(t3); t3.y += 0.36; t3.project(c); if (t3.z > 1 || Math.abs(t3.x) > 1.02 || Math.abs(t3.y) > 1.02) continue; const p = this.pips[i++]; p.d.style.transform = `translate(${((t3.x * 0.5 + 0.5) * w - 23).toFixed(1)}px,${((0.5 - t3.y * 0.5) * h).toFixed(1)}px)`; const f = Math.round(clamp(lu.hp / lu.max, 0, 1) * 50) * 2, k = t < lu.tontoT ? 'tonto' : lu.modo === 'prepara' && lu.alvo === g.player ? 'vai' : ''; if (f !== p.w) { p.w = f; p.b.style.width = f + '%'; } if (k !== p.c) { p.c = k; p.d.className = k; } if (p.d.hidden) p.d.hidden = false; }
+    const g = this.g, c = g.camera, { w, h } = tela, t = g.time; let i = 0; if (!g.cut) for (const e of this.lutam) { if (i >= this.pips.length) break; const lu = e.lu; if (e.gone || lu.ko || e.st === 'rag' || !((lu.hostil && lu.alvo === g.player) || t - lu.batT < 3)) continue; if (e.pos.distanceToSquared(g.player.pos) > 170) continue; e.b.head(t3); t3.y += 0.36; t3.project(c); if (t3.z > 1 || Math.abs(t3.x) > 1.02 || Math.abs(t3.y) > 1.02) continue; const p = this.pips[i++]; p.d.style.transform = `translate(${((t3.x * 0.5 + 0.5) * w - 23).toFixed(1)}px,${((0.5 - t3.y * 0.5) * h).toFixed(1)}px)`; const f = Math.round(clamp(lu.hp / lu.max, 0, 1) * 50) * 2, k = t < lu.tontoT ? 'tonto' : lu.modo === 'prepara' && lu.alvo === g.player ? 'vai' : ''; if (f !== p.w) { p.w = f; p.b.style.width = f + '%'; } if (k !== p.c) { p.c = k; p.d.className = k; } if (p.d.hidden) p.d.hidden = false; }
     for (; i < this.pips.length; i++) if (!this.pips[i].d.hidden) this.pips[i].d.hidden = true;
   }
 }

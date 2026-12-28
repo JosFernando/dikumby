@@ -5,7 +5,8 @@ import { GB, col } from './geo.js';
 import { clamp, lerp, rng } from './util.js';
 import { ficheiro, imagem, leve } from './ficheiros.js';
 import { carregaPecas, temFino, trazFino } from './perfil/pecas.js';
-import { monta, passos, juntasDe } from './perfil/monta.js';
+import { juntasDe } from './perfil/monta.js';
+import { veste, costuraDe, chegouFino } from './perfil/malha.js';
 import { tinta, usaPano } from './perfil/tinta.js';
 import { le, escreve, acerta, MODELOS, CABELO } from './perfil/aspecto.js';
 import { povo, escolhe, soNovas } from './perfil/povo.js';
@@ -37,12 +38,14 @@ let DATA = null, MED = {}, PANO = null, LIB = null, COMO = null; const ESPERA = 
 // destas pedem-se depois, uma a uma: ver traz)
 export async function loadPeople(renderer, M, Q, tick) {
   LIB = M; COMO = { base: leve(Q) ? 'assets/m/' : 'assets/gente/', nor: Q.normals, fino: !leve(Q), aberto: false, poupa: leve(Q) && !window.__leve }; if (COMO.poupa) { trocaAntigas(LOOKS); soNovas(); }
-  const [meta, im] = await Promise.all([COMO.poupa ? { F: {}, M: {} } : ficheiro('assets/b/gente.json', 'json'), imagem('assets/panos.webp'), carregaPecas(renderer, Q, tick)]); DATA = meta.F; MED = meta.M; for (const n in DATA) Object.assign(DATA[n], { ok: false, falhou: false, vem: null, b: null, ab: [], map: null, nor: null });
+  const [meta, im] = await Promise.all([COMO.poupa ? { F: {}, M: {} } : ficheiro('assets/b/gente.json', 'json'), imagem('assets/panos.webp'), carregaPecas(renderer, Q, tick, () => primeiras(Q.peds > 14 ? 14 : 6))]); DATA = meta.F; MED = meta.M; for (const n in DATA) Object.assign(DATA[n], { ok: false, falhou: false, vem: null, b: null, ab: [], map: null, nor: null });
   const c = document.createElement('canvas'); c.width = 256; c.height = 2048; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); PANO = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, 256, 2048).data.buffer), 256, 256, 8); PANO.colorSpace = THREE.SRGBColorSpace; PANO.wrapS = PANO.wrapT = THREE.RepeatWrapping; PANO.minFilter = THREE.LinearMipmapLinearFilter; PANO.magFilter = THREE.LinearFilter; PANO.generateMipmaps = true; PANO.anisotropy = 4; PANO.needsUpdate = true; usaPano(PANO);
   if (window.__leve || window.__tudo) await Promise.all([...Object.keys(DATA).map(traz), COMO.fino && trazFino()]); // ensaios: tudo cá antes de começar
-  // Algumas pessoas já prontas para a primeira rua; as outras fazem-se aos poucos, no menu e durante o jogo
-  for (let k = 0; k < (Q.peds > 14 ? 14 : 6); k++) { const p = escolhe({ x: -356, z: 8, hora: 17 }); if (p?.novo) { adianta(p.look, 1); adianta(p.look, 0); await tick?.(0.85 + k * 0.01); } }
+  // Sem costureiro, as primeiras fazem-se já aqui
+  for (let k = 0; costura.modo === 'casa' && costura.fila.size; k++) { costura.adianta(40); await tick?.(Math.min(0.99, 0.85 + k * 0.01)); }
 }
+// Algumas pessoas prontas para a primeira rua: encomendam-se assim que há peças, e fazem-se noutro fio enquanto a cidade se levanta
+function primeiras(n) { for (let k = 0; k < n; k++) { const p = escolhe({ x: -356, z: 8, hora: 17 }); if (p?.novo) pede(p.look, 99); } }
 // ---------- Figuras antigas: a malha e as folhas de cada uma vêm quando alguém precisa delas ----------
 export function traz(n) {
   const D = DATA?.[n]; if (!D || D.ok) return Promise.resolve(!!D); const folha = async (u, srgb) => { const e = new THREE.Texture(await imagem(COMO.base + u)); e.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; e.anisotropy = 2; e.needsUpdate = true; return e; };
@@ -55,7 +58,7 @@ export function amostra() {
 // Com o menu já aberto: o corpo de perto de quem joga (só no computador), quem já faz falta, e depois as outras, sem pressa. A Kiala antiga só vem se alguém a usar
 const ORDEM = ['policia', 'p2', 'zunga1', 'zunga3', 'p8', 'zunga2', 'beto', 'p0', 'p1', 'p4', 'p9', 'p12', 'p13', 'p3', 'p5', 'p6', 'p7', 'p10', 'p11'];
 export async function trazResto() {
-  COMO.aberto = true; if (COMO.poupa) return; for (const q of ESPERA) if (DATA[q.n]) traz(q.n); if (COMO.fino && !temFino() && await trazFino()) { for (const id of GROSSAS) { geos[id]?.dispose(); delete geos[id]; } GROSSAS.clear(); for (const q of [...ESPERA]) if (q.n === 'fino') { ESPERA.delete(q); q.f(); } }
+  COMO.aberto = true; if (COMO.poupa) return; for (const q of ESPERA) if (DATA[q.n]) traz(q.n); if (COMO.fino && !temFino() && await trazFino()) { chegouFino(); for (const id of GROSSAS) { geos[id]?.dispose(); delete geos[id]; } GROSSAS.clear(); for (const q of [...ESPERA]) if (q.n === 'fino') { ESPERA.delete(q); q.f(); } }
   for (const n of ORDEM) { await traz(n); await pausa(120); }
 }
 // Enquanto uma figura não chega, faz as vezes dela alguém parecido do guarda-roupa; f corre quando a verdadeira cá estiver
@@ -106,24 +109,30 @@ const MALHA = ['corpo', 'altura', 'largura', 'forca', 'curvas', 'rosto', 'nariz'
 const malha = look => LOOKS[look].a && LOOKS[look].base || look; // a mesma pessoa com outras cores usa a malha dela
 function visto(L, k, max, larga) { const i = L.lastIndexOf(k); if (i >= 0) { if (i > L.length - 4) return; L.splice(i, 1); } L.push(k); if (L.length > max) larga(L.shift()); }
 const largaMalha = k => { for (let l = 0; l < 2; l++) { geos[k + l]?.dispose(); delete geos[k + l]; } }, largaTinta = k => { mats[k]?.dispose(); delete mats[k]; };
+// Quem costura (perfil/costureiro.js) trabalha noutro fio; aqui só chega a malha pronta. Quem joga e os amigos têm no computador um corpo mais fino
+// ao perto: uma malha feita antes de essas peças chegarem fica marcada, para ser trocada
+const medidaDe = (o, id, lod) => { const fino = !lod && !o.perto; if (fino && !temFino()) GROSSAS.add(id); return { a: o.a, nv: lod ? 2 : fino && temFino() ? 0 : 1, fino }; };
+const feita = l => { if (geos[l + 0] && geos[l + 1]) { const i = fila.indexOf(l); if (i >= 0) fila.splice(i, 1); } };
+export const costura = costuraDe((o, q) => { if (o.fino && o.nv && temFino()) { costura.pede(o.k, { ...o, nv: 0 }, o.prazo); return; } geos[o.k] = veste(q); feita(o.l); }, k => !!geos[k]);
+const encomenda = (look, prazo) => { const o = LOOKS[look], l = o.av ? malhaDe(o) : malha(look), D = o.av ? o : LOOKS[l]; for (const lod of [1, 0]) if (!geos[l + lod]) costura.pede(l + lod, { ...medidaDe(D, l + lod, lod), l }, prazo + (lod ? 0 : 0.5)); };
 export function geoFor(look, lod) {
-  const o = LOOKS[look], mk = o.av ? malhaDe(o) : malha(look), id = mk + (o.av && lod ? 1 : lod); if (o.av) visto(usadas, mk, 22, largaMalha); if (geos[id]) return geos[id]; if (o.a) { const fino = !lod && !o.perto; if (fino && !temFino()) GROSSAS.add(id); return geos[id] = monta(o.a, lod ? 2 : fino && temFino() ? 0 : 1); } const D = DATA[o.of || look], d = abre(D, Math.min(lod, D.lods.length - 1)); let { K, hide } = dressUp(d, D.J, o); /* uma ponta de pele solta por trás do pescoço, que se via nas costas */ if ((o.of || look) === 'kiala') { const h0 = hide; hide = i => Math.abs(d.uv[i * 2] - 0.875) < 0.004 && Math.abs(d.uv[i * 2 + 1] - 0.7) < 0.004 && d.p[i * 3 + 2] < -0.146 && d.p[i * 3 + 1] > 1.33 || !!h0?.(i); } const nv = d.f.length, n = nv + K.count, g = new THREE.BufferGeometry(), F = (a, b, s, T = Float32Array) => { const r = new T(n * s); r.set(a); r.set(b, nv * s); return new THREE.BufferAttribute(r, s); };
+  const o = LOOKS[look], mk = o.av ? malhaDe(o) : malha(look), id = mk + (o.av && lod ? 1 : lod); if (o.av) visto(usadas, mk, 22, largaMalha); if (geos[id]) return geos[id]; if (o.a) { const q = medidaDe(o, id, lod); geos[id] = veste(costura.ja(id, q)); feita(mk); return geos[id]; } const D = DATA[o.of || look], d = abre(D, Math.min(lod, D.lods.length - 1)); let { K, hide } = dressUp(d, D.J, o); /* uma ponta de pele solta por trás do pescoço, que se via nas costas */ if ((o.of || look) === 'kiala') { const h0 = hide; hide = i => Math.abs(d.uv[i * 2] - 0.875) < 0.004 && Math.abs(d.uv[i * 2 + 1] - 0.7) < 0.004 && d.p[i * 3 + 2] < -0.146 && d.p[i * 3 + 1] > 1.33 || !!h0?.(i); } const nv = d.f.length, n = nv + K.count, g = new THREE.BufferGeometry(), F = (a, b, s, T = Float32Array) => { const r = new T(n * s); r.set(a); r.set(b, nv * s); return new THREE.BufferAttribute(r, s); };
   g.setAttribute('position', F(d.p, K.p, 3)); g.setAttribute('normal', F(d.nr, K.n, 3)); g.setAttribute('uv', F(d.uv, K.uv, 2)); g.setAttribute('aCloth', F(d.f, K.f, 1)); g.setAttribute('skinIndex', F(d.si, K.si, 4, Uint16Array)); g.setAttribute('skinWeight', F(d.sw, K.sw, 4)); let ix = d.ix; if (hide) { ix = []; for (let k = 0; k < d.ix.length; k += 3) if (!(hide(d.ix[k]) && hide(d.ix[k + 1]) && hide(d.ix[k + 2]))) ix.push(d.ix[k], d.ix[k + 1], d.ix[k + 2]); } const all = new Uint16Array(ix.length + K.ix.length); all.set(ix); all.set(K.ix.map(v => v + nv), ix.length); g.setIndex(new THREE.BufferAttribute(all, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7); return geos[id] = g;
 }
 export function matFor(look, v) { const o = LOOKS[look]; if (o.av) visto(tintas, look, 40, largaTinta); const src = o.of || look, id = o.av ? look : look + (o.v ? v % o.v.length : v); if (mats[id]) return mats[id]; if (o.a) return mats[id] = tinta(o.v ? { ...o.a, ...o.v[v % o.v.length] } : o.a); const t = o.t[v % o.t.length]; return mats[id] = LIB.person({ map: DATA[src].map, nor: DATA[src].nor, pano: PANO, top: t[0], bot: t[1], lum: DATA[src].lum, waist: DATA[src].J[0][1] + 0.045, k: o.panos ? o.panos[v % o.panos.length] : 0, acc: o.cap || '#ffffff', dress: o.dress ? 1 : 0 }); }
 
 // ---------- Gente nova na rua: a malha de cada aspecto faz-se antes de ser precisa, uma de cada vez ----------
-const fila = [], pronto = look => { const o = LOOKS[look], l = malha(look); if (o.a) return !!geos[l + 0] && !!geos[l + 1]; const D = DATA[o.of || look]; return D.ok || D.falhou; };
-const pede = (l, max) => { if (!LOOKS[l].a) { if (COMO.aberto) traz(LOOKS[l].of || l); } else if (fila.length < max && !fila.includes(malha(l))) fila.push(malha(l)); };
+const fila = [], pronto = look => { const o = LOOKS[look], l = o.av ? malhaDe(o) : malha(look); if (o.a) return !!geos[l + 0] && !!geos[l + 1]; const D = DATA[o.of || look]; return D.ok || D.falhou; };
+const pede = (l, max) => { if (!LOOKS[l].a) { if (COMO.aberto) traz(LOOKS[l].of || l); } else if (fila.length < max && !fila.includes(malha(l)) && !pronto(l)) { fila.push(malha(l)); encomenda(malha(l), 100 + ++vez); } }; let vez = 0;
 // Uma cena que precisa de certas pessoas pede as malhas antes de abrir: devolve verdadeiro quando já cá estão todas
 export function haMalha(L) { let ok = true; for (const l of L) if (!pronto(l)) { ok = false; pede(l, 9); } return ok; }
-const adianta = (look, lod) => { if (!geos[malha(look) + lod]) geoFor(look, lod); };
-let obra = null;
-export function preparaGente(ms = 4) {
-  const l = fila[0]; if (!l) return false; const lod = geos[l + 1] ? 0 : 1, id = l + lod;
-  if (!geos[id]) { if (obra?.id !== id) obra = { id, it: passos(LOOKS[l].a, lod ? 2 : LOOKS[l].perto) }; const t = performance.now(); let r; do r = obra.it.next(); while (!r.done && performance.now() - t < ms); if (!r.done) return true; geos[id] = r.value; obra = null; }
-  if (!lod) fila.shift(); return true;
-}
+// Uma pessoa certa, daqui a nada: verdadeiro se já se pode mostrar; se não, fica pedida e quem pergunta volta a ver no fotograma seguinte.
+// prazo: a distância à câmara (a mais perto faz-se primeiro)
+export function temMalha(look, prazo = 10) { const l = emVez(look); if (pronto(l)) return true; if (LOOKS[l].a) encomenda(l, prazo); else if (COMO.aberto) traz(LOOKS[l].of || l); return false; }
+// Alguém desta lista que já se possa mostrar (se ainda não há ninguém, pede um)
+export function quemJa(L) { const P = L.filter(l => pronto(emVez(l))); if (P.length) return P[(Math.random() * P.length) | 0]; temMalha(L[(Math.random() * L.length) | 0]); return null; }
+// Sem costureiro, a costura faz-se aqui aos bocadinhos. Devolve verdadeiro enquanto houver encomendas
+export function preparaGente(ms = 4) { if (!costura.fila.size) return false; costura.adianta(ms); return true; }
 // No menu há tempo de sobra: deixa feita uma primeira fornada para a zona onde se começa, e a rua já nasce variada
 let fornada = 0;
 export function primeiraFornada(x, z, n) {

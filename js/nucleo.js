@@ -34,7 +34,7 @@ export class Nucleo {
   ouve(nome, f) { (this.ouvintes[nome] ||= []).push(f); }
   avisa(nome, ...a) { for (const f of this.ouvintes[nome] || []) try { f(...a); } catch (e) { this.erro('ouve ' + nome, e); } }
   // ---------- Pode agir? ----------
-  livre({ carro = false, sala = true } = {}) { const g = this.g, p = g.player; return g.state === 'play' && !g.cut && !g.menuOpen && !g.paused && !g.dying && !this.falando && !p.preso && !p.emb && (carro || (!p.car && p.st === 'foot' && !p.swim && !p.sentado)) && (sala || !this.dentro); }
+  livre({ carro = false, sala = true } = {}) { const g = this.g, p = g.player; return g.state === 'play' && !g.cut && !g.menuOpen && !g.paused && !g.dying && !this.falando && !p.preso && !p.emb && !p.colo?.quieto && (carro || (!p.car && p.st === 'foot' && !p.swim && !p.sentado)) && (sala || !this.dentro); }
   // Tempo do jogo: pára em pausa
   daqui(seg, f) { const t = { fim: this.g.time + seg, f }; this.timers.push(t); return () => { t.f = null; }; }
   espera(seg) { return new Promise(r => this.daqui(seg, r)); }

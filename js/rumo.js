@@ -8,6 +8,7 @@ import { U, SEA } from './materials.js';
 import { COR } from './mapa2d.js';
 import { Chao } from './acontece/sitio.js';
 import { atalho } from './atalho.js';
+import { tela } from './tela.js';
 const { hypot, abs, min, max, round, floor, ceil, atan2, sin, cos, tan, PI } = Math, $ = s => document.querySelector(s);
 export const LARANJA = '#ff7417', corDe = tipo => (tipo === 'meu' ? COR.rota : LARANJA);
 export const longe = d => (d > 950 ? `${(d / 1000).toFixed(1).replace('.', ',')} km` : d > 60 ? `${round(d / 10) * 10} m` : `${max(1, round(d))} m`);
@@ -121,7 +122,7 @@ export class Rumo {
     this.sinal(q, on, d, dt);
   }
   sinal(q, on, d, dt) {
-    const g = this.g, e = this.e, de = g.n.dentro ? 2.2 : max(4, (q?.r || 0) + 1.5), ver = on && d > de; if (e.hidden === ver) { e.hidden = !ver; this.sx = undefined; } if (!ver) return; const c = g.camera, v = this.v.set(q.x, q.y + (q.r > 2.1 ? 3 : 2.35), q.z).applyMatrix4(c.matrixWorldInverse), W = innerWidth, H = innerHeight, f = H / 2 / tan(c.fov * PI / 360), T = g.tel;
+    const g = this.g, e = this.e, de = g.n.dentro ? 2.2 : max(4, (q?.r || 0) + 1.5), ver = on && d > de; if (e.hidden === ver) { e.hidden = !ver; this.sx = undefined; } if (!ver) return; const c = g.camera, v = this.v.set(q.x, q.y + (q.r > 2.1 ? 3 : 2.35), q.z).applyMatrix4(c.matrixWorldInverse), W = tela.w, H = tela.h, f = H / 2 / tan(c.fov * PI / 360), T = g.tel;
     // Por onde o sinal pode andar sem tapar o mapa, as contas e os botões. No computador, a coluna da direita cresce com a lista de jogadores e com os
     // eventos: mede-se de meio em meio segundo, e o sinal passa ao lado dela e do mapa pequeno
     if (!T && (this.tm = (this.tm || 0) - dt) < 0) { this.tm = 0.5; const a = (this.eR ??= $('#right')).getBoundingClientRect(), b = (this.eL ??= $('#left')).getBoundingClientRect(); this.mg = [a.left - 46, a.bottom + 46, b.right + 40, b.top - 22]; }

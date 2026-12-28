@@ -1,7 +1,9 @@
 // Luanda: costa, planalto, ruas, estradas e quarteirões, levantados a partir dos dados de mapa.js.
 // O que se constrói em cada quarteirão está em quarteiroes.js; os lugares únicos em marcos.js; a beira das estradas em beira.js.
 import * as THREE from 'three';
-import { GB, GC, col, shade, nivel } from './geo.js';
+import { GB, GC, col, shade, nivel, reune } from './geo.js';
+import { Pedacos, relevo } from './pedacos.js';
+import { Vizinhos } from './vizinhos.js';
 import { rng, clamp, lerp, smooth, fbm, vnoise } from './util.js';
 import { U, SOMA } from './materials.js';
 import { setHeightFn } from './water.js';
@@ -42,9 +44,9 @@ const PW = 80, PC = LADO / PW; // quadrados de 32 m para procurar passeios e est
 
 export class City {
   constructor(T, M, Q, scene) {
-    Object.assign(this, { T, M, Q, scene, r: rng(1975), fac: new Map(), det: new Map(), gnd: new Map(), letras: new Map(), quadra: null, pg: [], bg: [], terras: [], longe: [], limites: Object.assign([OX, OZ, FX, FZ], { x0: OX, z0: OZ, x1: FX, z1: FZ }) }); // limites do mundo, por índice ou por nome
+    Object.assign(this, { T, M, Q, scene, r: rng(1975), fac: new Map(), det: new Map(), gnd: new Map(), letras: new Map(), quadra: null, pg: [], bg: [], terras: [], longe: [], juntos: [], limites: Object.assign([OX, OZ, FX, FZ], { x0: OX, z0: OZ, x1: FX, z1: FZ }) }); // limites do mundo, por índice ou por nome
     for (const k of ['props', 'boxes', 'obbs', 'cyls', 'trimesh', 'lamps', 'parking', 'loops', 'signals', 'palms', 'trees', 'baobabs', 'tufts', 'nodes', 'edges', 'vendors', 'stops', 'comidas', 'blocks', 'tops', 'fachadas', 'sinais', 'bandeiras', 'paths']) this[k] = [];
-    this.signGB = new GB(); this.boardGB = new GB('aC', 4); this.letGB = new GB(); this.neonGB = new GB(); this.panoGB = new GB('aK', 4); this.portas = new Catalogo(this); this.placas = [];
+    this.signGB = new GB(); this.boardGB = new GB('aC', 4); this.letGB = new GB(); this.neonGB = new GB(); this.panoGB = new GB('aK', 4); this.portas = new Catalogo(this); this.placas = []; this.vizinhos = new Vizinhos(this);
     /* onde está cada cartaz de rua (ver cartazes.js) */ this.quadros = []; const B = this.boardGB, quad = B.quad; B.quad = (a, b, c, d, n, uv, cl) => { const s = p => [p[0], p[1] + nivel.y, p[2]], q = { a: s(a), b: s(b), d: s(d), n, uv }; this.quadros.push(q); return quad.call(B, a, b, c, d, n, uv, cl, [...q.b.map((v, i) => (v + q.d[i]) / 2), Math.hypot(b[0] - a[0], b[2] - a[2])]); };
   }
   // Pedaços de cidade: fgb = paredes e telhados (vêem-se de longe), dgb = pormenores (só perto), ggb = chão
@@ -81,8 +83,8 @@ export class City {
       } if (j % 80 === 0) await tick();
     }
     setHeightFn((x, z) => this.height(x, z), (x, z) => this.abrigo(x, z));
-    // Malha em blocos de 256 m: uma só lista de vértices, dois desenhos (perto e longe, com saia para tapar frinchas)
-    const S = 40, mudo = (i, j) => { const a = j * V + i, b = a + 1, c = a + V, d = c + 1; return dentro[a] && dentro[b] && dentro[c] && dentro[d] || Math.max(H[a], H[b], H[c], H[d]) < -8; };
+    // Blocos de 256 m, cada um com dois desenhos (perto e longe, com saia para tapar frinchas); vão todos numa malha só (pedacos.js)
+    const S = 40, blocos = [], mudo = (i, j) => { const a = j * V + i, b = a + 1, c = a + V, d = c + 1; return dentro[a] && dentro[b] && dentro[c] && dentro[d] || Math.max(H[a], H[b], H[c], H[d]) < -8; };
     for (let bj = 0; bj < N / S; bj++) for (let bi = 0; bi < N / S; bi++) {
       const pos = [], nor = [], perto = [], longe = []; let mx = -99, mn = 99; const vert = (x, h, z, nx, ny2, nz, s) => { pos.push(x, h, z); nor.push(nx * 127, ny2 * 127, nz * 127, s >> 1); };
       for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const gi = bi * S + i, gj = bj * S + j, h = this.at(gi, gj); if (h > -3) { mx = Math.max(mx, h); mn = Math.min(mn, h); } const nx = this.at(gi - 1, gj) - this.at(gi + 1, gj), nz = this.at(gi, gj - 1) - this.at(gi, gj + 1), l = Math.hypot(nx, 2 * CELL, nz); vert(OX + gi * CELL, h, OZ + gj * CELL, nx / l, 2 * CELL / l, nz / l, S1[gj * V + gi]); }
@@ -91,10 +93,9 @@ export class City {
       for (let j = 0; j < S; j += 2) for (let i = 0; i < S; i += 2) { const q = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].filter(([a, b]) => !mudo(bi * S + a, bj * S + b)); if (q.length === 4) cel(longe, i, j, 2); else for (const [a, b] of q) cel(longe, a, b, 1); }
       const saia = (a, b, vira) => { const o = pos.length / 3; for (const k of [a, b]) vert(pos[k * 3], pos[k * 3 + 1] - 3, pos[k * 3 + 2], nor[k * 4] / 127, nor[k * 4 + 1] / 127, nor[k * 4 + 2] / 127, nor[k * 4 + 3] * 2); vira ? longe.push(a, b, o, b, o + 1, o) : longe.push(a, o, b, b, o, o + 1); };
       for (let k = 0; k < S; k += 2) { if (!mudo(bi * S + k, bj * S)) saia(id(k, 0), id(k + 2, 0), true); if (!mudo(bi * S + k, bj * S + S - 1)) saia(id(k, S), id(k + 2, S), false); if (!mudo(bi * S, bj * S + k)) saia(id(0, k), id(0, k + 2), false); if (!mudo(bi * S + S - 1, bj * S + k)) saia(id(S, k), id(S, k + 2), true); }
-      const P = new THREE.Float32BufferAttribute(pos, 3), I = new THREE.InterleavedBuffer(new Int8Array(nor), 4), O = new THREE.InterleavedBufferAttribute(I, 3, 0, true), A = new THREE.InterleavedBufferAttribute(I, 1, 3, true), G = [perto, longe].map(ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', O); g.setAttribute('aSand', A); g.setIndex(new THREE.Uint16BufferAttribute(ix, 1)); g.computeBoundingSphere(); return g; });
-      const m = new THREE.Mesh(G[0], this.M.terrain); m.receiveShadow = true; m.castShadow = mx - mn > 14; m.matrixAutoUpdate = false; m.userData.lod = G; this.scene.add(m); this.longe.push(m); if ((bi + bj * 10) % 20 === 0) await tick();
+      blocos.push({ pos, nor, perto, longe, s: mx - mn > 14 ? 2 : 0 }); if ((bi + bj * 10) % 20 === 0) await tick();
     }
-    this.horizonte();
+    blocos.push(this.horizonte()); const relva = relevo(blocos, this.M.terrain, { relevo: this.Q.relevo || 420 }); this.scene.add(relva); this.juntos.push(relva);
     // Textura de alturas para a água
     this.abrigar(); const d = new Uint16Array(N * N * 2); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = OX + (i + 0.5) * CELL, z = OZ + (j + 0.5) * CELL, p = plano(x, z), k = (j * N + i) * 2; d[k] = THREE.DataUtils.toHalfFloat(p ? p.y : this.height(x, z)); d[k + 1] = THREE.DataUtils.toHalfFloat(this.abr[j * N + i]); }
     const t = this.heightTex = new THREE.DataTexture(d, N, N, THREE.RGFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -111,7 +112,7 @@ export class City {
     const pos = [], nor = [], idx = [], P = 80, faz = (x0, z0, nx, nz) => { const o = pos.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * P, z = z0 + j * P, f = (a, b) => a <= FX && b >= OZ ? this.height(a, b) - 1.6 : rawH(a, b); const h = f(x, z), a = f(x - 30, z) - f(x + 30, z), b = f(x, z - 30) - f(x, z + 30), l = Math.hypot(a, 60, b); pos.push(x, h, z); nor.push(a / l * 127, 60 / l * 127, b / l * 127, 0); if (i < nx && j < nz) { const q = o + j * (nx + 1) + i; idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); } } };
     { // o Mussulo continua para sul até se perder na névoa
       const X = []; for (let x = 180; x < 500; x += CELL) X.push(x); [0, 50, 120, 230, 380, 600, 880, 1250, 1700].forEach((s, k, L) => { for (const x of X) { const h = this.height(x, FZ - 1); pos.push(x + s * 0.42 + s * s * 0.00008, k === L.length - 1 ? -9 : h > SEA ? h : Math.min(h, SEA - 0.4), FZ - 2 + s); nor.push(0, 127, 0, 127); } if (k) for (let i = 1; i < X.length; i++) { const a = (k - 1) * X.length + i - 1, b = k * X.length + i - 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }); }
-    faz(FX - 10, OZ - 440, 20, 38); faz(FX - 10 - 7 * P, OZ - 440, 7, 6); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const I = new THREE.InterleavedBuffer(new Int8Array(nor), 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(I, 3, 0, true)); g.setAttribute('aSand', new THREE.InterleavedBufferAttribute(I, 1, 3, true)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.M.terrain); m.matrixAutoUpdate = false; this.scene.add(m);
+    faz(FX - 10, OZ - 440, 20, 38); faz(FX - 10 - 7 * P, OZ - 440, 7, 6); return { pos, nor, perto: idx, s: 0 };
   }
   at(i, j) { return this.H[clamp(j, 0, N) * (N + 1) + clamp(i, 0, N)]; }
   height(x, z) { let fx = (x - OX) / CELL, fz = (z - OZ) / CELL; fx = fx < 0 ? 0 : fx > N - 0.001 ? N - 0.001 : fx; fz = fz < 0 ? 0 : fz > N - 0.001 ? N - 0.001 : fz; const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, H = this.H, k = j * (N + 1) + i, a = H[k], b = H[k + 1], c = H[k + N + 1], d = H[k + N + 2]; return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); }
@@ -125,12 +126,18 @@ export class City {
   // Altura do chão (passeio, estrada ou terreno)
   // Procura, à volta de (x, z), um sítio plano com R metros livres de paredes, plantas, adereços e estrada. null se não houver
   acha(x, z, R, max = 40, folga = 0.6) {
-    const M = max + R + 4, y0 = this.ground(x, z), A = [], B = [], perto = (a, b, r = 0) => Math.abs(a - x) < M + r && Math.abs(b - z) < M + r;
-    for (const b of this.boxes) if (b[4] > y0 - 2 && b[3] > x - M && b[0] < x + M && b[5] > z - M && b[2] < z + M) A.push(b); for (const b of this.obbs) { const r = b[2] + b[3]; if (perto(b[0], b[1], r)) B.push([b, Math.cos(b[6]), Math.sin(b[6])]); }
-    const C = []; for (const k of this.cyls) if (perto(k[0], k[2], k[3])) C.push([k[0], k[2], k[3]]); for (const p of this.props) if (perto(p[1], p[3])) C.push([p[1], p[3], 0.5]); for (const L of [this.palms, this.trees, this.baobabs]) for (const p of L) if (perto(p[0], p[2])) C.push([p[0], p[2], 0.9]); for (const v of [...this.vendors.map(v => [v[0], v[1], 0.8]), ...this.parking.map(p => [p[0], p[2], 2.6]), ...(this.livre || [])]) if (perto(v[0], v[1], v[2])) C.push(v);
-    const E = this.edges.filter(e => e.pts.some((p, i) => { if (!i) return perto(p[0], p[2], e.hw); const a = e.pts[i - 1]; return Math.min(a[0], p[0]) < x + M && Math.max(a[0], p[0]) > x - M && Math.min(a[2], p[2]) < z + M && Math.max(a[2], p[2]) > z - M; }));
-    const livre = (X, Z) => { const y = this.ground(X, Z); for (const b of A) if (b[4] > y + 0.3 && b[1] < y + 3 && Math.hypot(Math.max(b[0] - X, 0, X - b[3]), Math.max(b[2] - Z, 0, Z - b[5])) < R + folga) return false; for (const [b, c, s] of B) { if (b[5] < y + 0.3 || b[4] > y + 3) continue; const dx = X - b[0], dz = Z - b[1]; if (Math.hypot(Math.max(Math.abs(dx * c - dz * s) - b[2], 0), Math.max(Math.abs(dx * s + dz * c) - b[3], 0)) < R + folga) return false; } for (const k of C) if (Math.hypot(k[0] - X, k[1] - Z) < R + folga + k[2]) return false;
-      for (const e of E) for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(X - a[0] - dx * t, Z - a[2] - dz * t) < e.hw + R + folga) return false; } if (this.surface(X, Z) === 'sea' || y < SEA + 0.5) return false; for (let k = 0; k < 6; k++) if (Math.abs(this.ground(X + Math.cos(k * 1.047) * R, Z + Math.sin(k * 1.047) * R) - y) > 0.3) return false; return true; };
+    const M = max + R + 4, F = R + folga, y0 = this.ground(x, z), perto = (a, b, r = 0) => Math.abs(a - x) < M + r && Math.abs(b - z) < M + r, V = (k, r = M) => this.vizinhos.em(k, x, z, r);
+    const A = V('boxes').filter(b => b[4] > y0 - 2 && b[3] > x - M && b[0] < x + M && b[5] > z - M && b[2] < z + M), B = V('obbs').filter(b => perto(b[0], b[1], b[2] + b[3])).map(b => [b, Math.cos(b[6]), Math.sin(b[6])]);
+    const C = []; for (const k of V('cyls')) if (perto(k[0], k[2], k[3])) C.push([k[0], k[2], k[3]]); for (const p of V('props')) if (perto(p[1], p[3])) C.push([p[1], p[3], 0.5]); for (const L of ['palms', 'trees', 'baobabs']) for (const p of V(L)) if (perto(p[0], p[2])) C.push([p[0], p[2], 0.9]); for (const v of [...V('vendors').map(v => [v[0], v[1], 0.8]), ...V('parking', M + 3).map(p => [p[0], p[2], 2.6]), ...V('livre')]) if (perto(v[0], v[1], v[2])) C.push(v);
+    /* uma estrada conta se algum troço dela passa por aqui; dela só interessam os troços que cá chegam */ const T = V('edges', M + 24), ve = new Set(); for (const { e, a, b, i } of T) if ((!i && perto(a[0], a[2], e.hw)) || (Math.min(a[0], b[0]) < x + M && Math.max(a[0], b[0]) > x - M && Math.min(a[2], b[2]) < z + M && Math.max(a[2], b[2]) > z - M)) ve.add(e);
+    const E = T.filter(t => ve.has(t.e)).map(({ e, a, b }) => { const dx = b[0] - a[0], dz = b[2] - a[2]; return [a[0], a[2], dx, dz, dx * dx + dz * dz || 1, e.hw + F]; });
+    // O que tapou o último ponto costuma tapar o seguinte: passa para a frente da sua lista, e a lista para a frente das outras
+    const tapa = [[E, (e, X, Z) => { const u = X - e[0], v = Z - e[1], t = Math.max(0, Math.min(1, (u * e[2] + v * e[3]) / e[4])); return Math.hypot(u - e[2] * t, v - e[3] * t) < e[5]; }],
+      [A, (b, X, Z, y) => b[4] > y + 0.3 && b[1] < y + 3 && Math.hypot(Math.max(b[0] - X, 0, X - b[3]), Math.max(b[2] - Z, 0, Z - b[5])) < F],
+      [B, ([b, c, s], X, Z, y) => { if (b[5] < y + 0.3 || b[4] > y + 3) return false; const dx = X - b[0], dz = Z - b[1]; return Math.hypot(Math.max(Math.abs(dx * c - dz * s) - b[2], 0), Math.max(Math.abs(dx * s + dz * c) - b[3], 0)) < F; }],
+      [C, (k, X, Z) => Math.hypot(k[0] - X, k[1] - Z) < F + k[2]]];
+    const livre = (X, Z) => { const y = this.ground(X, Z); if (y < SEA + 0.5) return false; for (let q = 0; q < 4; q++) { const [L, toca] = tapa[q]; for (let i = 0; i < L.length; i++) if (toca(L[i], X, Z, y)) { const o = L[i], t = tapa[q]; L[i] = L[0]; L[0] = o; tapa[q] = tapa[0]; tapa[0] = t; return false; } }
+      for (let k = 0; k < 6; k++) if (Math.abs(this.ground(X + Math.cos(k * 1.047) * R, Z + Math.sin(k * 1.047) * R) - y) > 0.3) return false; return true; };
     for (let r = 0; r <= max; r += 1.5) for (let k = 0, n = Math.max(1, Math.round(r * 2.6)); k < n; k++) { const a = k / n * 6.2832 + r, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (livre(X, Z)) return { x: X, z: Z, y: this.ground(X, Z) }; } return null;
   }
   ground(x, z) { const p = plano(x, z); if (p) { const L = this.bg[Math.floor((z - OZ) / PC) * PW + Math.floor((x - OX) / PC)]; if (L) for (const b of L) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return p.y + 0.16; return p.y; } const y = this.height(x, z), q = this.nearPath(x, z); return q && q.d < q.hw + 0.25 ? Math.max(y, q.y) : y; }
@@ -297,10 +304,13 @@ export class City {
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; U.uLamp.value = soNaPlaca(t); }
 
   meshes() {
-    const poe = (g, mat, o = {}) => { if (!g?.i.length) return; const m = new THREE.Mesh(g.build(), mat); m.castShadow = !!o.sombra; m.receiveShadow = true; m.matrixAutoUpdate = false; if (o.far) { m.userData.far = o.far; m.userData.sombra = !!o.sombra; this.longe.push(m); } this.scene.add(m); return m; }, FD = this.Q.detalhe || 330;
-    for (const g of this.fac.values()) poe(g, this.M.facade, { sombra: true }); for (const g of this.det.values()) poe(g, this.M.facade, { sombra: true, far: FD }); for (const g of this.gnd.values()) poe(g, this.M.ground);
-    this.M.uPano.value = panoTexture(); for (const g of this.reparte(this.panoGB, 160)) poe(g, this.M.pano, { far: FD * 1.2 });
-    for (const g of this.reparte(this.signGB, 320)) poe(g, this.M.sign, { far: FD * 2 }); poe(this.boardGB, this.M.board); if (this.letCv) for (const g of this.reparte(this.letGB, 320)) poe(g, this.letMat ||= this.M.letreiro(this.letCv), { far: FD * 2 }); poe(this.neonGB, this.M.neon); if (this.ruaGB) { const m = this.M.letreiro(this.ruaCv); for (const g of this.reparte(this.ruaGB, 320)) poe(g, m, { far: 120 }); } this.fac = this.gnd = this.det = null;
+    const FD = this.Q.detalhe || 330, poe = (g, mat) => { if (!g?.i.length) return; const m = new THREE.Mesh(g.build(), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); };
+    // Muitos pedaços numa malha só (pedacos.js); s = 1 faz sombra só perto, 2 sempre
+    const junta = (G, mat, s, o) => { G = G.filter(g => g.i.length); if (!G.length) return; const { geo, L } = reune(G); for (const p of L) p.s = s; const m = new Pedacos(geo, mat, L, o); this.scene.add(m); this.juntos.push(m); };
+    // Por zonas de z × z pedaços, para a placa só guardar as paredes e os pormenores dos bairros por onde se passa
+    const zonas = (M, z) => { const Z = new Map(); for (const [k, g] of M) { const q = Math.floor(Math.floor(k / 4096) / z) * 64 + Math.floor((k & 4095) / z); (Z.get(q) || Z.set(q, []).get(q)).push(g); } return Z.values(); };
+    for (const G of zonas(this.fac, 4)) junta(G, this.M.facade, 2); for (const G of zonas(this.det, 2)) junta(G, this.M.facade, 1, { far: FD }); junta([...this.gnd.values()], this.M.ground, 0);
+    this.M.uPano.value = panoTexture(); junta(this.reparte(this.panoGB, 160), this.M.pano, 0, { far: FD * 1.2 }); junta(this.reparte(this.signGB, 320), this.M.sign, 0, { far: FD * 2 }); poe(this.boardGB, this.M.board); if (this.letCv) junta(this.reparte(this.letGB, 320), this.letMat ||= this.M.letreiro(this.letCv), 0, { far: FD * 2 }); poe(this.neonGB, this.M.neon); if (this.ruaGB) junta(this.reparte(this.ruaGB, 320), this.M.letreiro(this.ruaCv), 0, { far: 120 }); this.fac = this.gnd = this.det = null;
     // Bandeira de Angola na Fortaleza, na Assembleia e no Palácio
     { const t = this.T.canvas(256, 170, (g, w, h) => { g.fillStyle = '#cc092f'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#0a0a0a'; g.fillRect(0, h / 2, w, h / 2); g.strokeStyle = g.fillStyle = '#ffcb00'; g.lineWidth = 7; const cx = w / 2, cy = h / 2; g.beginPath(); g.arc(cx, cy, 34, -1.35, 1.25); g.stroke(); for (let k = 0; k < 8; k++) { const a = -1.25 + k * 0.33; g.beginPath(); g.moveTo(cx + Math.cos(a - 0.08) * 36, cy + Math.sin(a - 0.08) * 36); g.lineTo(cx + Math.cos(a) * 45, cy + Math.sin(a) * 45); g.lineTo(cx + Math.cos(a + 0.08) * 36, cy + Math.sin(a + 0.08) * 36); g.fill(); } g.lineWidth = 6; g.beginPath(); g.moveTo(cx - 34, cy + 8); g.quadraticCurveTo(cx - 4, cy + 8, cx + 28, cy + 36); g.stroke(); g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? 5 : 12.5; g.lineTo(cx - 2 + Math.cos(a) * q, cy - 14 + Math.sin(a) * q); } g.fill(); }); const g = new THREE.PlaneGeometry(4.8, 3.2, 14, 2); g.translate(2.4, 0, 0); const m = this.M.flag(t); for (const [x, y, z] of this.bandeiras) { const f = new THREE.Mesh(g, m); f.position.set(x, y, z); f.castShadow = true; f.rotation.y = -0.5; this.scene.add(f); } }
     if (this.farol) { const g = new THREE.CylinderGeometry(0.4, 14, 260, 16, 1, true); g.translate(0, -130, 0); g.rotateX(Math.PI / 2); const m = this.beam = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...SOMA, side: THREE.DoubleSide, uniforms: { k: U.uNight }, vertexShader: 'varying float d; void main(){ d=-position.z/260.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float d; uniform float k; void main(){ gl_FragColor=vec4(vec3(1.,.85,.6)*pow(1.-abs(d),2.)*.22*k,1.); }' })); m.position.set(...this.farol); m.renderOrder = 55; this.scene.add(m); }
@@ -316,7 +326,7 @@ export class City {
   // Duas a três vezes por segundo decide o que se vê com pormenor, o que se vê ao longe e o que não se vê
   update(dt, cam) {
     if (this.beam) this.beam.rotation.y += dt * 0.55; this.plantas?.update(dt, cam); this._t = (this._t ?? 9) + dt; if (this._t < 0.3) return; this._t = 0; const c = cam.position, R = (this.Q.shadowR || 44) + 40;
-    for (const m of this.longe) { const u = m.userData, s = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere, d = Math.max(0, Math.hypot(s.center.x - c.x, s.center.y - c.y, s.center.z - c.z) - s.radius); if (u.lod) { const g = u.lod[d > (this.Q.relevo || 420) ? 1 : 0]; if (m.geometry !== g) m.geometry = g; continue; } m.visible = d < u.far && d >= (u.near || 0); if (u.sombra) m.castShadow = d < R; }
+    for (const m of this.juntos) m.perto(c, R); for (const m of this.longe) { const u = m.userData, s = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere, d = Math.max(0, Math.hypot(s.center.x - c.x, s.center.y - c.y, s.center.z - c.z) - s.radius); m.visible = d < u.far && d >= (u.near || 0); if (u.sombra) m.castShadow = d < R; }
   }
 
   // Física estática

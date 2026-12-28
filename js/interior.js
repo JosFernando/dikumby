@@ -5,11 +5,11 @@ import { U } from './materials.js';
 import { GB, col } from './geo.js';
 import { R, G } from './physics.js';
 export const ALTO = 320, FOCOS = 6;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PAVIMENTO = { liso: 0, mosaico: 1, madeira: 2, azulejo: 3, alcatifa: 4, bloco: 5, calcada: 6 };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PAVIMENTO = { liso: 0, mosaico: 1, madeira: 2, azulejo: 3, alcatifa: 4, bloco: 5, calcada: 6, tecido: 7 };
 
 // Ferramentas para montar a sala. Coordenadas locais: origem no meio do chão, x para leste, z para sul, porta do lado +z
 class Kit {
-  constructor(s) { this.s = s; this.g = s.g; this.gb = new GB('aS', 4); this.gn = new GB(); this.assentos = this.gb.assentos = []; this.lugares = []; this.gente = []; }
+  constructor(s) { this.s = s; this.g = s.g; this.gb = new GB('aS', 4); this.gn = new GB(); this.assentos = this.gb.assentos = []; this.camas = []; this.sofas = []; this.lugares = []; this.gente = []; }
   cor(c) { return Array.isArray(c) ? c : col(c); }
   // Caixa assente em y: x, z no centro; w largura, h altura, d fundo. tipo: 'liso', 'mosaico', 'madeira', 'azulejo', 'alcatifa', 'bloco', 'calcada'
   caixa(x, y, z, w, h, d, cor, { solido = true, tipo = 'liso', yaw = 0, brilho = 0 } = {}) { const e = [PAVIMENTO[tipo] || 0, brilho, 0, 0], b = this.gb; if (yaw) { b.m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z); b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, this.cor(cor), e, true); b.m = null; } else b.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, this.cor(cor), e, true); if (solido) this.solido(x, y, z, w, h, d, yaw); }

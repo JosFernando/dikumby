@@ -141,7 +141,7 @@ export class Embarque {
   // Mexer noutra direcção, ou carregar outra vez em F, desiste
   desiste() { const I = this.g.input, m = hypot(I.moveX, I.moveY); if (this.t < 0.25) return false; if (I.pressed('KeyF')) return true; if (m < 0.3) { this.m0 = null; return false; } return this.m0 === null ? m > 0.5 : abs(wrapAngle(atan2(I.moveX, I.moveY) - this.m0)) > 1; }
   rumo(a = -PI / 2) { return rumoDe(this.v) + this.s * a; }
-  pose(dt, s = PARADO) { const p = this.p, b = p.b; p.mostra(dt, s); const pa = Math.floor(b.ph / PI + 0.12); if (pa !== p.pa) { p.pa = pa; if (p.speed > 0.7) this.g.audio.step(''); } }
+  pose(dt, s = PARADO) { const p = this.p, b = p.b; p.mostra(dt, s); const pa = Math.floor(b.ph / PI + 0.04); if (pa !== p.pa) { p.pa = pa; if (p.speed > 0.7) this.g.audio.step(''); } }
   // Encosta-se a um ponto do referencial do carro, virado para a
   encosta(dt, x, z, a, k = 12) { const p = this.p, P = p.pos, w = this.v.world(t1.set(this.s * x, 0, z), t1), q = 1 - Math.exp(-k * dt), m = p.desloca((w.x - P.x) * q, -2 * dt, (w.z - P.z) * q); p.vel.set(0, 0, 0); p.speed = dt > 0 ? hypot(m.x, m.z) / dt : 0; p.yaw = dampAngle(p.yaw, this.rumo(a), k, dt); }
   // ---- Ir até à porta ----

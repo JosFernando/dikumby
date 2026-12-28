@@ -7,7 +7,7 @@ export const DT = 1 / 120;
 
 export class Physics {
   static async create() { await RAPIER.init(); return new Physics(); }
-  constructor() { this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = DT; /* Sem corpos moles: evita que o Rapier percorra todos os colisores da cidade em cada passo */ this.world.mapNewSoftBodies = () => {}; this.events = new RAPIER.EventQueue(true); this.owner = new Map(); this.impact = null; this.acc = 0; this.alpha = 0; this.steps = 0; this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }); }
+  constructor() { this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = DT; /* Sem corpos moles: evita que o Rapier percorra todos os colisores da cidade em cada passo */ this.world.mapNewSoftBodies = () => {}; /* O mesmo ao tirar um corpo: os colisores dele já saem um a um da lista, e voltar a ver os 26 mil da cidade parava o jogo cada vez que alguém se levantava do chão ou um carro saía da rua */ this.world.colliders.unmapRemovedColliders = () => {}; this.events = new RAPIER.EventQueue(true); this.owner = new Map(); this.impact = null; this.acc = 0; this.alpha = 0; this.steps = 0; this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }); }
   own(col, o) { this.owner.set(col.handle, o); }
   disown(col) { this.owner.delete(col.handle); }
   cast(ox, oy, oz, dx, dy, dz, max, groups = G.RAY_STATIC, body = null, normal = false) { const r = this.ray; r.origin.x = ox; r.origin.y = oy; r.origin.z = oz; r.dir.x = dx; r.dir.y = dy; r.dir.z = dz; return normal ? this.world.castRayAndGetNormal(r, max, true, undefined, groups, undefined, body || undefined) : this.world.castRay(r, max, true, undefined, groups, undefined, body || undefined); }

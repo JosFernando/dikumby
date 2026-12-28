@@ -140,7 +140,7 @@ export default class Perfil {
   // ---------- Ciclo ----------
   antes(dt) { this.est.antes(dt); }
   update(dt) {
-    const g = this.g, p = g.player, c = this.c, v = p.car, S = g.sky, dentro = !!(g.n.dentro || g.dentro); this.tg -= dt; if (this.tg <= 0) this.tg = preparaGente() ? 0 : 0.8;
+    const g = this.g, p = g.player, c = this.c, v = p.car, S = g.sky, dentro = !!(g.n.dentro || g.dentro); this.tg -= dt; if (this.tg <= 0) this.tg = preparaGente() ? 0 : 0.25;
     if (this.falta && p.st === 'foot') this.poeCorpo(); if (p.st !== this.stA) { if (p.st === 'rag') { c.queda++; this.sujo = Math.min(1, this.sujo + 0.42); } this.stA = p.st; }
     if (v) { if (!p.alheio && p.speed > 0.5) c[v.boat ? 'barco' : 'roda'] += p.speed * dt; } else if (p.st === 'foot') { if (p.swim) c.nado += p.speed * dt; else if (p.speed > 0.4 && p.speed < 12) c.pe += p.speed * dt; if (p.danca) c.danca += dt; }
     // Molhado: na água de repente, à chuva aos poucos; seca em pouco mais de um minuto. A água leva a sujidade

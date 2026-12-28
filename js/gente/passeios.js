@@ -9,7 +9,7 @@ export class Quadros {
   poe(o, x, z) { const k = (Math.floor(x / this.l) + 2048) * 4096 + Math.floor(z / this.l) + 2048; let q = this.m.get(k); if (!q) this.m.set(k, q = []); if (!q.length) this.cheios.push(q); q.push(o); }
   em(x, z, r, out) { out.length = 0; const l = this.l, a = Math.floor((x - r) / l), b = Math.floor((x + r) / l), c = Math.floor((z - r) / l), d = Math.floor((z + r) / l); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const q = this.m.get((i + 2048) * 4096 + j + 2048); if (q) for (let n = 0; n < q.length; n++) out.push(q[n]); } return out; }
 }
-const RAIO = { lamp: 0.2, tlight: 0.2, bin: 0.35, bench: 0.75, stall: 1.15, parasol: 0.25, chair: 0.32, crate: 0.4, barrel: 0.38, tyre: 0.4 };
+const RAIO = { lamp: 0.2, tlight: 0.2, bin: 0.35, bench: 0.75, stall: 1.15, parasol: 0.25, chair: 0.32, crate: 0.4, barrel: 0.38, tyre: 0.4, cone: 0.24, bidao: 0.22, grade: 0.32 };
 
 // Um carreiro (linha de pontos) serve de passeio: vai-se até ao fim e volta-se
 export function carreiro(P) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, t = 0; const C = P.map(([x, z], i) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); return i ? t += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]) : 0; }), L = [x0, z0, x1, z1]; L.P = P; L.C = C; L.len = t; return L; }

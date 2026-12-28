@@ -8,6 +8,7 @@ import { mat, LISO, ZINCO, UV, rumo, duasAguas, quatroAguas, muro, cercado, grad
 import { letras, palanca, paragem, roulotte, pensador } from './bairros.js';
 import { chata } from './quarteiroes.js';
 import { anuncio } from './anuncios.js';
+import { toalhas } from './toalhas.js';
 
 const W1 = [1, 1, 1], BET = [2, 0, 0, 0], MAD = '#8a6238', PALHA = '#b2935a';
 
@@ -238,5 +239,5 @@ function cartazes(c) {
 function passagens(c) { for (const [id, f, ads] of [['catete', 0.42, ['moco2', 'luz', 'cerveja', 'moco1']], ['catete', 0.85, ['moco3', 'imbondeiro', 'manha', 'moco4']], ['exp2', 0.42, ['moco1', 'moco4', 'alianca', 'voto']], ['exp3', 0.7, ['moco2', 'dikumby', 'seguradora', 'moco3']], ['exp4', 0.34, ['corrida', 'moco1', 'moco4', 'luz']], ['exp5', 0.72, ['moco3', 'cerveja', 'praia', 'moco2']], ['xxi2', 0.42, ['moco4', 'clube', 'moco1', 'alianca']], ['samba', 0.42, ['moco1', 'manha', 'palanca', 'moco3']]]) pedonalVia(c, id, f, { ads }); }
 
 export function marcos(c) {
-  c.quadra = null; let n = 0; for (const f of [marginal, fortaleza, porto, ilha, farol, aeroporto, estadio, mabunda, benfica, miradouro, mussulo, norte, passagens, paragens, cartazes]) { c.r = rng(5021 + 61 * n++); try { f(c); } catch (e) { console.error('lugar ' + f.name, e); } } c.r = rng(1975); for (const p of Object.values(PLACES)) livre(c, p.x, p.z, 3);
+  c.quadra = null; let n = 0; for (const f of [marginal, fortaleza, porto, ilha, farol, aeroporto, estadio, mabunda, benfica, miradouro, mussulo, norte, passagens, paragens, cartazes, toalhas]) { c.r = rng(5021 + 61 * n++); try { f(c); } catch (e) { console.error('lugar ' + f.name, e); } } c.r = rng(1975); for (const p of Object.values(PLACES)) livre(c, p.x, p.z, 3);
 }

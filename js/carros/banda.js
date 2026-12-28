@@ -2,8 +2,7 @@
 // tampão, o farol cego, a mola cortada com jantes de respeito, a frase no vidro e o autocolante na porta.
 // Sai tudo de um número (a semente, tirada do modelo, da matrícula e da cor): o mesmo carro é sempre o mesmo, de longe e de perto.
 import * as THREE from 'three';
-// Peças da chapa que podem ter cor própria. O número vai escrito nos vértices (carbody.js) e a cor em uPec (materials.js)
-export const PECAS = { capo: 1, mala: 2, pfe: 3, pfd: 4, pte: 5, ptd: 6, pcf: 7, pct: 8 };
+export { PECAS } from './formas.js';
 export const sementeDe = (tipo, placa, cor) => { const t = `${tipo}|${placa}|${cor}`; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h ^ h >>> 15) >>> 0 || 1; };
 const sorteio = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // Quanto acontece a cada modelo: chapa de outra cor, betume, tampões, mola cortada, farol cego, frase no vidro, autocolante na porta

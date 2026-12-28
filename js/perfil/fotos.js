@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { Body, lookDe } from '../people.js';
 import { U } from '../materials.js';
-import { monta, juntasDe } from './monta.js';
+import { juntasDe } from './monta.js';
+import { monta } from './malha.js';
 import { temFino } from './pecas.js';
 import { tinta, uniformes } from './tinta.js';
 import { escreve } from './aspecto.js';

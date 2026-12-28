@@ -1,6 +1,5 @@
 // Folha única de desenhos dos carros: faróis, farolins, grelhas, emblemas, matrículas, frases e letreiros.
 // Os faróis não guardam máscara: o que é branco vivo acende com os médios, o vermelho com o travão, o laranja com o pisca.
-import * as THREE from 'three';
 import { APPS, MARCAS, desenhaEmblema } from '../marcas.js';
 import { rng } from '../util.js';
 
@@ -116,9 +115,10 @@ for (const k in CEL) { const a = CEL[k]; if (a.x + a.w > LADO || a.y + a.h > LAD
 
 let folha = null, cv = null, K = 1; const proprias = new Array(N_PROPRIAS).fill(null); let vez = 0;
 const desenha = k => { const q = CEL[k], c = cv.getContext('2d'); c.save(); c.scale(K, K); c.translate(q.x, q.y); c.beginPath(); c.rect(0, 0, q.w, q.h); c.clip(); c.clearRect(0, 0, q.w, q.h); c.scale(q.e, q.e); q.f(c); c.restore(); };
-export function atlas(fino = true) {
+// veste: faz a textura a partir do desenho (materials.js). Este ficheiro não usa o three, para servir também noutro fio
+export function atlas(fino = true, veste) {
   if (folha) return folha; K = fino ? 1 : 0.5; cv = document.createElement('canvas'); cv.width = cv.height = LADO * K; for (const k in CEL) desenha(k);
-  folha = new THREE.CanvasTexture(cv); folha.colorSpace = THREE.SRGBColorSpace; folha.anisotropy = 4; folha.generateMipmaps = true; folha.minFilter = THREE.LinearMipmapLinearFilter; return folha;
+  return folha = veste(cv);
 }
 // Rectângulo de uma matrícula na folha (u, v, largura, altura). Um texto novo ocupa um dos lugares próprios
 export function placaUV(txt, out) {

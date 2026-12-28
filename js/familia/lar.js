@@ -11,6 +11,8 @@ import { refeicao, trato } from '../portas/gente.js';
 import { PRATOS } from '../noite/pratos.js';
 import { aPar } from '../noite/sessao.js';
 import { POSE } from '../gente/poses.js';
+import { naCama } from '../gente/assento.js';
+import { levantado } from '../gente/deitado.js';
 import { tira } from '../gente/falas.js';
 import { baralha } from './pedido.js';
 import { fmtKz } from '../util.js';
@@ -33,7 +35,7 @@ export class Lar {
   // Coordenadas de cada sítio na sala: { x, z, yaw, senta, pose, coisa }
   ponto(q) {
     const o = this.o, pl = this.planta, S = o.sofa, c = o.cozinha; if (q === 'cozinha') return { x: c[0] + { quarto: -0.55, t1: 0.75, t3: 0.8, cobertura: 1 }[pl], z: c[1], yaw: c[1] > 0 ? 0 : PI, pose: POSE.fogao }; if (q === 'mesa') { const l = o.lug[2]; return { x: l[0], z: l[1], yaw: l[2], senta: CADEIRA, pose: refeicao(this.g.sky.hour) ? POSE.mesa : POSE.le, coisa: refeicao(this.g.sky.hour) ? null : 'livro' }; }
-    if (q === 'sofa') { const [x, z] = S.P(...o.dois); return { x, z, yaw: S.yaw, senta: S.baixa, pose: 0 }; } if (q === 'cama') { const B = o.cama, [x, z] = B.P(B.larg * -0.245, 0.9); return { x, z, yaw: B.yaw, cama: B }; } const [x, z] = PE[pl]; return { x, z, yaw: 0, pose: 0 };
+    if (q === 'sofa') { const [x, z] = S.P(...o.dois); return { x, z, yaw: S.yaw, senta: S.baixa, pose: 0 }; } if (q === 'cama') { const B = o.cama, [x, z] = B.P(B.larg * -0.245, -0.03); return { x, z, yaw: B.yaw, cama: B }; } const [x, z] = PE[pl]; return { x, z, yaw: 0, pose: 0 };
   }
 
   // ---------- A sala monta-se (js/mod/casas.js, ergue) ----------
@@ -68,9 +70,9 @@ export class Lar {
   // Fica no seu sítio, a fazer o que lá se faz
   poisa(e, q) {
     const P = this.ponto(q), O = this.sala?.O; if (!O || e.gone) return; this.ja = q; e.ia = null; e.pos.x = O.x + P.x; e.pos.z = O.z + P.z; e.yaw = P.yaw; e.senta = P.senta || 0; e.fita = null; e.face = false; e.larga(); if (P.pose) e.gesto(P.pose, SEMPRE, P.coisa || null);
-    if (P.cama) { const B = P.cama, Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, B.yaw, 0, 'YXZ')); e.naoOlha = true; e.aposPose = b => { b.root.position.set(O.x + P.x, ALTO + B.topo + 0.1, O.z + P.z); b.root.quaternion.copy(Q); }; } else if (e.aposPose) this.ergue(e);
+    if (P.cama) { const B = P.cama, t0 = this.g.time; e.naoOlha = true; e.aposPose = b => naCama(b, O.x + P.x, ALTO + B.topo, O.z + P.z, B.yaw, { lado: -1, t: this.g.time, s: 0.6 }); } else if (e.aposPose) this.ergue(e);
   }
-  ergue(e) { e.aposPose = null; e.naoOlha = false; const r = e._b?.root; r?.rotation.set(0, e.yaw, 0); }
+  ergue(e) { e.aposPose = null; e.naoOlha = false; if (e._b) { levantado(e._b); e._b.root.rotation.set(0, e.yaw, 0); } }
   chao(s) { return s.chao ||= new Chao(s); }
   // Muda de sítio a pé
   vai(q) { const s = this.sala, e = this.e; if (!s || !e || e.gone) return; if (e.aposPose) { this.ergue(e); const B = this.o.cama, [x, z] = B.P(-B.larg / 2 - 0.3, 0.35), f = s.livreEm(x, z); e.pos.x = s.O.x + f[0]; e.pos.z = s.O.z + f[1]; } const P = this.ponto(q); this.ja = q; this.anda = true; leva(s, this.chao(s), e, P.x, P.z, { yaw: P.yaw, fim: () => { this.anda = false; if (this.sala === s) this.poisa(e, q); } }); }

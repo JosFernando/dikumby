@@ -74,7 +74,7 @@ const CHAMA = ['Vem cá, <n>!', 'Anda, <n>, anda!', '<n>! Ó <n>!'];
 export class Caes {
   // m: molde (o cabrito usa outro, com os mesmos ossos)
   constructor(game, n, m = molde()) {
-    this.game = game; this.n = n; this.list = []; this.t = 1; this.meu = null; this.fora = null; this.W = []; const v = (this.m = m, this.v = m.w.length), g = this.geo = new THREE.BufferGeometry(); this.P = new Float32Array(v * n * 3); this.N = new Float32Array(v * n * 3); this.C = new Float32Array(v * n * 3); const ix = new Uint32Array(m.i.length * n); for (let k = 0; k < n; k++) for (let i = 0; i < m.i.length; i++) ix[k * m.i.length + i] = m.i[i] + k * v;
+    this.game = game; this.n = n; this.list = []; this.t = 1; this.meu = null; this.fora = null; this.W = []; /* listas com tipo: as contas do pêlo, feitas em todos os quadros, saem muito mais baratas */ for (const k of 'pnw') m[k] = Float32Array.from(m[k]); for (const k of 'ab') m[k] = Uint8Array.from(m[k]); const v = (this.m = m, this.v = m.w.length), g = this.geo = new THREE.BufferGeometry(); this.P = new Float32Array(v * n * 3); this.N = new Float32Array(v * n * 3); this.C = new Float32Array(v * n * 3); const ix = new Uint32Array(m.i.length * n); for (let k = 0; k < n; k++) for (let i = 0; i < m.i.length; i++) ix[k * m.i.length + i] = m.i[i] + k * v;
     const at = (a, k) => { const b = new THREE.BufferAttribute(a, 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }; this.aP = at(this.P, 'position'); this.aN = at(this.N, 'normal'); this.aC = at(this.C, 'color'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(v * n * 2), 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); this.mesh = new THREE.Mesh(g, game.M.prop); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; game.scene.add(this.mesh); this.bm = new Float64Array(NB * 12); this.mimos = new Mimos(this); this.boleia = new Boleia(this);
   }
   // meu: com coleira e chapa. Nos outros a coleira tem a cor do pêlo
@@ -89,7 +89,8 @@ export class Caes {
   sitio(min, max) { const g = this.game, P = g.focus, D = g.peds; const Ls = D.perto.em(P.x, P.z, max); if (!Ls.length) return null; for (let k = 0; k < 24; k++) { const L = pick(Ls), p = D.at(L, Math.random() * L.per), d = Math.hypot(p[0] - P.x, p[1] - P.z); if (d < min || d > max) continue; if (this.quente && d < 55 && g.traffic.visible(p[0], 0.5, p[1])) continue; return p; } return null; }
   spawn(x, z, seed = (Math.random() * 1e6) | 0) { const usados = new Set(this.list.map(d => d.slot)); let slot = 0; while (usados.has(slot)) slot++; if (slot >= this.n) return null; const d = { slot, pos: new THREE.Vector3(x, this.game.city.ground(x, z), z), yaw: Math.random() * 6.28, casa: [x, z], nome: NOMES[seed % NOMES.length], tipo: seed % PELO.length, esc: rnd(0.88, 1.14), st: pick(['dorme', 'senta', 'anda', 'anda', 'cheira']), t: rnd(2, 9), sp: 0, ph: Math.random() * 6, cauda: Math.random() * 6, p: { deita: 0, senta: 0, cheira: 0, foc: 0, look: 0, abana: 0.3, abre: 0 }, tx: x, tz: z, medo: 0, late: 0, amigo: 0, conf: 0, seed }; if (d.st === 'dorme') d.p.deita = 1; if (d.st === 'senta') d.p.senta = 1; this.pintar(slot, d.tipo, seed); this.list.push(d); return d; }
   remove(d) { const i = this.list.indexOf(d); if (i >= 0) this.list.splice(i, 1); if (d.dentro) this.boleia.desce(); this.apaga(d); if (d === this.meu) this.meu = null; }
-  apaga(d) { this.P.fill(0, d.slot * this.v * 3, (d.slot + 1) * this.v * 3); this.sujo = true; d.des = false; }
+  apaga(d) { this.P.fill(0, d.slot * this.v * 3, (d.slot + 1) * this.v * 3); this.muda(d); d.des = false; }
+  muda(d) { const n = this.v * 3; this.sujo = true; for (const a of [this.aP, this.aN]) if (a.updateRanges.length < 40) a.addUpdateRange(d.slot * n, n); else { a.clearUpdateRanges(); a.addUpdateRange(0, a.array.length); } }
   // eco: um cão a responder a outro, de noite, ao longe
   latir(d, forte = 1, eco = 0) { d.late = 0.5; d.p.abre = 1; const g = this.game, l = d.pos.distanceTo(g.camera.position); if (l < 60) g.audio.latido?.(forte / (1 + l * l * 0.006), d.esc); if (eco < 2 && g.sky.night > 0.5 && !(this.tEco > g.time)) { this.tEco = g.time + rnd(8, 20); for (const o of this.list) if (o !== d && o.st !== 'dorme' && Math.random() < 0.6) g.n?.daqui(rnd(0.5, 1.9), () => { if (this.list.includes(o)) this.latir(o, 0.6, eco + 1); }); } }
   // Festas a sério: js/cao/mimos.js. Ao fim de umas vezes, ou se é o teu, deita-se de barriga para o ar
@@ -172,7 +173,7 @@ export class Caes {
       else if (d.t < 0) this.outra(d);
       if (d.st === 'senta' && dp < 9 && !pl.car && d.late <= 0 && !d.amigo && Math.random() < dt * 0.09) this.latir(d, 0.8);
       if (d.enc) { if (this.mimos.A?.d === d && d.st !== 'foge') { [tx, tz] = d.enc; const l = Math.hypot(tx - d.pos.x, tz - d.pos.z); if (l > 0.45) vai = l > 1 ? 2 : 1.1; else { const k = l > 0.01 ? Math.min(1, 0.6 * dt / l) : 0; vai = 0; d.pos.x += (tx - d.pos.x) * k; d.pos.z += (tz - d.pos.z) * k; d.passa = l > 0.05 || d.vira !== undefined && Math.abs(wrapAngle(d.yaw - d.vira)) > 0.25 ? 0.55 : 0; } } else d.enc = null; }
-      this.mexe(d, dt, vai, tx, tz); d.vis = d.pos.distanceToSquared(cam) < 4200; if (d.vis) this.pose(d, dt, dp); else if (d.des) this.apaga(d);
+      this.mexe(d, dt, vai, tx, tz); const lc = d.pos.distanceToSquared(cam); d.vis = lc < 100 || lc < 4200 && g.traffic.visible(d.pos.x, d.pos.y - 0.6, d.pos.z); if (d.vis) this.pose(d, dt, dp); else if (d.des) this.apaga(d);
     }
     this.envia();
   }
@@ -212,7 +213,7 @@ export class Caes {
     if (d.osso && !saida) d.osso.set(M); const { p, n, a: ia, b: ib, w } = this.m, V = this.v, base = saida ? 0 : d.slot * V * 3, OP = saida ? saida.P : this.P, ON = saida ? saida.N : this.N;
     for (let i = 0; i < V; i++) { const k = i * 3, x = p[k], y = p[k + 1], z = p[k + 2], nx = n[k], ny = n[k + 1], nz = n[k + 2], A0 = ia[i] * 12, wt = w[i]; let X = M[A0] * x + M[A0 + 1] * y + M[A0 + 2] * z + M[A0 + 3], Y = M[A0 + 4] * x + M[A0 + 5] * y + M[A0 + 6] * z + M[A0 + 7], Z = M[A0 + 8] * x + M[A0 + 9] * y + M[A0 + 10] * z + M[A0 + 11], U = M[A0] * nx + M[A0 + 1] * ny + M[A0 + 2] * nz, Q = M[A0 + 4] * nx + M[A0 + 5] * ny + M[A0 + 6] * nz, R = M[A0 + 8] * nx + M[A0 + 9] * ny + M[A0 + 10] * nz;
       if (wt > 0) { const C = ib[i] * 12, u = 1 - wt; X = X * u + wt * (M[C] * x + M[C + 1] * y + M[C + 2] * z + M[C + 3]); Y = Y * u + wt * (M[C + 4] * x + M[C + 5] * y + M[C + 6] * z + M[C + 7]); Z = Z * u + wt * (M[C + 8] * x + M[C + 9] * y + M[C + 10] * z + M[C + 11]); U = U * u + wt * (M[C] * nx + M[C + 1] * ny + M[C + 2] * nz); Q = Q * u + wt * (M[C + 4] * nx + M[C + 5] * ny + M[C + 6] * nz); R = R * u + wt * (M[C + 8] * nx + M[C + 9] * ny + M[C + 10] * nz); } const o = base + k; OP[o] = X; OP[o + 1] = Y; OP[o + 2] = Z; ON[o] = U; ON[o + 1] = Q; ON[o + 2] = R; }
-    if (saida) return; d.des = true; this.sujo = true;
+    if (saida) return; d.des = true; this.muda(d);
   }
   // Onde está agora um ponto do pêlo, no mundo (o é o osso; x, y, z no molde). Só para o cão que tem d.osso
   ponto(d, o, x, y, z, out) { const M = d.osso, k = o * 12; return out.set(M[k] * x + M[k + 1] * y + M[k + 2] * z + M[k + 3], M[k + 4] * x + M[k + 5] * y + M[k + 6] * z + M[k + 7], M[k + 8] * x + M[k + 9] * y + M[k + 10] * z + M[k + 11]); }

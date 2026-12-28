@@ -1,7 +1,7 @@
 // Aspecto de cada carro: nível de pormenor, vidros, amolgadelas, portas e capô que abrem, peças que caem, faróis partidos.
 // O desenho por fotograma (rodas, carros ao longe, gente nos bancos) está em WheelRenderer.update, chamado pelo ciclo principal.
 import * as THREE from 'three';
-import { SPECS, carGeo, temGeo, pedeGeo, trabalha, troco } from '../carbody.js';
+import { SPECS, carGeo, temGeo, pedeGeo, trabalha, encomenda, troco } from '../carbody.js';
 import { clamp, vnoise } from '../util.js';
 import { G } from '../physics.js';
 import { rodaPerto, rodaMedia, rodaGiro } from './rodas.js';
@@ -11,7 +11,7 @@ import { Ocupantes } from './gente.js';
 import { AoVolante, condutor, pessoa, sentados, tinta } from './sentado.js';
 import { abertaPor } from './capota.js';
 import { PECAS, cara, sementeDe } from './banda.js';
-const V = () => new THREE.Vector3(), t1 = V(), t2 = V(), t3 = V(), q1 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), VAZIO = new THREE.BufferGeometry(); VAZIO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+const V = () => new THREE.Vector3(), t1 = V(), t2 = V(), t3 = V(), q1 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), VAZIO = new THREE.BufferGeometry(); /* com normais, como as formas a sério: sem elas o programa gráfico que se prepara no arranque é outro, e não serve */ for (const k of ['position', 'normal']) VAZIO.setAttribute(k, new THREE.BufferAttribute(new Float32Array(9), 3));
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 // ---------- Tintas: as que já não servem guardam-se, para não nascer um material por carro ----------
@@ -152,21 +152,18 @@ export class Aspecto {
 }
 
 // ---------- Desenho por fotograma ----------
-const VULGARES = ['candongo', 'salto', 'bolinha', 'vizinho', 'hatch', 'sedan', 'planalto', 'suv', 'pickup', 'hatchv', 'candongonovo', 'taxi', 'crossover', 'mini', 'kota', 'policia', 'jipe', 'furgao', 'break', 'camiao'];
 const LIM = { movel: [13, 40, 3], baixa: [17, 50, 4], media: [22, 62, 6], alta: [28, 78, 9], ultra: [38, 100, 14] }, BRANCO = new THREE.Color(1, 1, 1), ARDIDA = new THREE.Color(0.13, 0.11, 0.1);
 export class WheelRenderer {
   constructor(game) {
     this.game = game; game.desenho = this; const q = game.qname || 'media'; [this.r0, this.r1, this.nPerto] = LIM[q] || LIM.media; this.k0 = 1; this.soltas = []; this.longe = new Longe(game, { movel: 90, baixa: 180, media: 260, alta: 360, ultra: 480 }[q] || 260); this.gente = new Ocupantes(game); this.vol = new AoVolante(game); this.jantes = new Map(); this.cJ = new Map(); this.M4 = new THREE.Matrix4(); this.A = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.q = new THREE.Quaternion(); this.s = V(); this.p = V(); this.tt = game.time;
     this.jante('raios5'); this.media = this.im(rodaMedia(), 180, false); this.giro = this.im(rodaGiro(), 48, false); const d = new THREE.Mesh(VAZIO, game.M.carGlass); d.visible = false; game.scene.add(d);   // para o vidro ser compilado no arranque
   }
-  // Vai fazendo as formas de todos os modelos nos primeiros segundos, as mais vulgares primeiro
-  adianta() { VULGARES.forEach((t, i) => { pedeGeo(t, 2, 500 + i); pedeGeo(t, 1, 600 + i * 2); }); Object.keys(SPECS).forEach((t, i) => { pedeGeo(t, 2, 560 + i); pedeGeo(t, 1, 720 + i); }); }
   im(geo, n, sombra) { const m = new THREE.InstancedMesh(geo, this.game.M.wheel, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, BRANCO); m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.cap = n; this.game.scene.add(m); return m; }
   jante(t) { let m = this.jantes.get(t); if (!m) this.jantes.set(t, m = this.im(rodaPerto(t), 40, false)); return m; }
   cor(S) { if (!S.corJ) return BRANCO; const k = S.tipo || S.nome; let c = this.cJ.get(k); if (!c) this.cJ.set(k, c = new THREE.Color(S.corJ[0] / 0.72, S.corJ[1] / 0.72, S.corJ[2] / 0.72)); return c; }
   roda(m, v, k, S, dz = 0) { const i = m.count; if (i >= m.cap) return; const F = k.furo || 0, cam = clamp((k.comp - 0.08) * 0.25, -0.03, 0.05) * k.side; this.p.set(k.x, k.ay - S.travel + k.comp, k.z + dz); this.e.set(k.side < 0 ? -k.rot : k.rot, k.steer + (k.side < 0 ? Math.PI : 0), cam); this.q.setFromEuler(this.e); this.s.set(S.tw * (1 + F * 0.22), S.R * (1 - F * 0.05), S.R * (1 - F * 0.05)); this.A.compose(this.p, this.q, this.s); this.M4.multiplyMatrices(v.mesh.matrix, this.A); m.setMatrixAt(i, this.M4); m.setColorAt(i, v.dead ? ARDIDA : k.corJ || this.cor(S)); m.count++; }
   update(cam) {
-    const g = this.game, C = cam.position, Lg = this.longe, eu = g.player?.car, noite = g.sky.night > 0.25; if (!this.pronto) { this.pronto = true; this.adianta(); for (const v of g.vehicles) if (v.asp) { const d = v.rp.distanceTo(C); pedeGeo(v.kind, 2, d); if (d < this.r1) pedeGeo(v.kind, 1, d + 40); } trabalha(120, 300); } else trabalha(2.5);
+    const g = this.game, C = cam.position, Lg = this.longe, eu = g.player?.car, noite = g.sky.night > 0.25; if (!this.pronto) { this.pronto = true; encomenda(); for (const v of g.vehicles) if (v.asp) { const d = v.rp.distanceTo(C); pedeGeo(v.kind, 2, d); if (d < this.r1) pedeGeo(v.kind, 1, d + 40); } trabalha(120, 300); } else trabalha(2.5);
     const dt = clamp(g.time - this.tt, 0, 0.1); this.tt = g.time; for (let i = this.soltas.length - 1; i >= 0; i--) if (!this.soltas[i].anda(dt) || this.soltas.length > 12) { this.soltas[i].fim(); this.soltas.splice(i, 1); }
     Lg.comeca(cam, (g.ph || 700) / (2 * Math.tan(cam.fov * Math.PI / 360))); this.gente.comeca(); this.vol.update(dt); for (const m of this.jantes.values()) m.count = 0; this.media.count = this.giro.count = 0; const r0 = this.r0 * this.k0, r1 = this.r1; let perto = 0;
     for (const v of g.vehicles) {

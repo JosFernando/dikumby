@@ -1,11 +1,11 @@
 // O que faz um carro parecer um carro: faróis, grelha, emblemas, matrículas, espelhos, puxadores, cavas, interior.
-import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
 import { MT, C, un } from './formas.js';
 import { naFrente, noLado, assenta, faixaF } from './carro.js';
 import { uvc } from './atlas.js';
 
-const roda = (x, y, z, rx = 0, ry = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0)).setPosition(x, y, z);
+// Matriz de quem roda rx à volta de X e depois se muda para (x, y, z), arrumada como as do three
+const roda = (x, y, z, rx = 0) => { const c = Math.cos(rx), s = Math.sin(rx); return { elements: [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, x, y, z, 1] }; };
 // u da planta onde o z do contorno chega a este valor (para luzes que dobram o canto)
 const uZ = (F, z, t, tras) => { if (!tras) { if (z < F.zsF) return F.uDeZ(z); let a = 0, b = 2; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; F.plano(m, t)[1] > z ? a = m : b = m; } return a; } if (z > F.zsR) return F.uDeZ(z); let a = 3, b = 5; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; F.plano(m, t)[1] > z ? a = m : b = m; } return a; };
 

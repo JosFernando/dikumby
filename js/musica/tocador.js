@@ -102,10 +102,11 @@ export class Tocador {
   }
   eco() { if (this.ecoE) return this.ecoE; const X = this.ctx, d = this.ecoE = X.createDelay(1.2), fb = X.createGain(), lp = X.createBiquadFilter(), p = X.createStereoPanner(); d.delayTime.value = this.s16 * (this.f.eco || 3); lp.type = 'lowpass'; lp.frequency.value = 2600; fb.gain.value = 0.36; p.pan.value = 0.25; d.connect(lp); lp.connect(fb).connect(d); lp.connect(p).connect(this.soma); return d; }
   // Marca tudo o que cai antes de «ate». Notas que já passaram (o jogo engasgou) ficam para trás em vez de se atropelarem
-  agenda(ate) {
-    const agora = this.ctx.currentTime; for (let voltas = 0; voltas < 4000; voltas++) {
-      if (this.i >= this.ev.length) { const tb = this.t0 + this.k * 16 * this.s16; if (this.k >= this.p.n) { this.acabou = true; return; } if (tb - 0.03 > ate) return; this.ev.length = 0; this.i = 0; this.tb = tb; const S = this.p.compasso(this.k, this.ev); if (S !== this.S || this.k === S.de) { this.S = S; this.filtro(S, tb); } this.k++; if (!this.ev.length) continue; }
-      const e = this.ev[this.i], t = this.tb + e.t * this.s16 + e.ms / 1000; if (t > ate) return; this.i++; if (t < agora - 0.004) continue; this.nota(e, Math.max(t, agora));
+  // Depois da hora «lim» só marca o que está mesmo a cair: o resto fica para o fotograma seguinte (o primeiro toque de cada instrumento custa a montar)
+  agenda(ate, lim = Infinity) {
+    const agora = this.ctx.currentTime, cedo = agora + 0.3, fica = t => t > ate || (t > cedo && performance.now() > lim); for (let voltas = 0; voltas < 4000; voltas++) {
+      if (this.i >= this.ev.length) { const tb = this.t0 + this.k * 16 * this.s16; if (this.k >= this.p.n) { this.acabou = true; return; } if (fica(tb - 0.03)) return; this.ev.length = 0; this.i = 0; this.tb = tb; const S = this.p.compasso(this.k, this.ev); if (S !== this.S || this.k === S.de) { this.S = S; this.filtro(S, tb); } this.k++; if (!this.ev.length) continue; }
+      const e = this.ev[this.i], t = this.tb + e.t * this.s16 + e.ms / 1000; if (fica(t)) return; this.i++; if (t < agora - 0.004) continue; this.nota(e, Math.max(t, agora));
     }
   }
   filtro(S, tb) { const q = this.mel.frequency, t = Math.max(tb, this.ctx.currentTime); if (S.f) { const fim = this.t0 + (S.de + S.n) * 16 * this.s16, u = Math.min(1, Math.max(0, (t - this.t0 - S.de * 16 * this.s16) / (S.n * 16 * this.s16))); q.setValueAtTime(S.f[0] * (S.f[1] / S.f[0]) ** u, t); q.exponentialRampToValueAtTime(S.f[1], fim); this.filtrado = 1; } else if (this.filtrado) { q.setValueAtTime(20000, t); this.filtrado = 0; } }

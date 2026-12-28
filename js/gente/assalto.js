@@ -61,7 +61,7 @@ export class Cena {
   anda(dt, D, vm = 3.4, k = 9) {
     const p = this.p, R = p.pos, E = this.e.pos; let dx = R.x - E.x, dz = R.z - E.z; const d = hypot(dx, dz) || 1e-3; dx /= d; dz /= d; const q = clamp((D - d) * (1 - Math.exp(-k * dt)), -vm * dt, vm * dt), m = p.desloca(dx * q, -2 * dt, dz * q); p.vel.set(0, 0, 0); p.speed = dt > 0 ? hypot(m.x, m.z) / dt : 0; p.yaw = dampAngle(p.yaw, atan2(-dx, -dz), 12, dt); return hypot(R.x - E.x, R.z - E.z);
   }
-  pose(dt, s) { const p = this.p, b = p.b; s.speed = p.speed > 0.25 ? min(p.speed, 7) : 0; s.firme = true; if (s.olha === undefined) s.olha = this.cara(this.e, this.cE ||= V()); p.mostra(dt, s); const pa = Math.floor(b.ph / PI + 0.12); if (pa !== p.pa) { p.pa = pa; if (p.speed > 0.7) this.g.audio.step(''); } }
+  pose(dt, s) { const p = this.p, b = p.b; s.speed = p.speed > 0.25 ? min(p.speed, 7) : 0; s.firme = true; if (s.olha === undefined) s.olha = this.cara(this.e, this.cE ||= V()); p.mostra(dt, s); const pa = Math.floor(b.ph / PI + 0.04); if (pa !== p.pa) { p.pa = pa; if (p.speed > 0.7) this.g.audio.step(''); } }
   // A cara de alguém, para onde os olhos vão
   cara(e, o) { return o.set(e.pos.x, e.pos.y + (e === this.p ? 1.6 : 1.6 * (e.escala || 1)), e.pos.z); }
   maos(dt) { const b = this.p.b; /* debruça-se um nada para chegar ao que lhe estendem */ this.inc = damp(this.inc || 0, this.arma && this.f === 'passa' ? 0.16 : 0, 9, dt); if (this.inc > 0.004) inclina(b, this.inc); const a = this.mE.faz(b, dt), c = this.mD.faz(b, dt); this.falta = this.livre === 'E' ? a : c; }

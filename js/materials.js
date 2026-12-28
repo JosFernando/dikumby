@@ -1,6 +1,7 @@
 // Todos os materiais do mundo passam por patch(): névoa atmosférica (mesma tabela do céu), luz dos
 // candeeiros, sombras longínquas e oclusão do céu nas ruas (ver luz.js), reflexos nítidos em vidro e tinta.
 import * as THREE from 'three';
+import { comGemeos } from './gemeos.js';
 import { atlas } from './carros/atlas.js';
 import { SEA, uvMundo } from './mapa.js';
 import { soNaPlaca } from './ficheiros.js';
@@ -121,7 +122,8 @@ export function makeMaterials(T, Q) {
     key: 'facade' + Q.interiors, lamp: 0.34, dentro: false,
     vPars: 'attribute vec4 aF; varying vec4 vF; varying vec2 vUvM; varying vec3 vNW;',
     vMain: 'vF=aF; vUvM=uv; vNW=normalize(mat3(modelMatrix)*normal);',
-    fPars: `varying vec4 vF; varying vec2 vUvM; varying vec3 vNW;${LAY}`,
+    /* fino: um risco v que se repete; com c riscos por ponto do ecrã passa à média m, senão cintila ao longe */ fPars: `varying vec4 vF; varying vec2 vUvM; varying vec3 vNW;${LAY}
+      float fino(float v,float m,float c){ return mix(v,m,smoothstep(.2,.5,c)); }`,
     fColor: /* glsl */`
       float st=vF.x, fh=max(vF.y,1.), bw=max(vF.z,1.), sd=vF.w, rg=.92, gl=0.; vec3 emi=vec3(0.), nT=vec3(0.), base=diffuseColor.rgb, N=vNW, V=normalize(vWP-cameraPosition);
       vec2 fw=max(fwidth(vUvM),vec2(1e-4)); float g2=n1(vUvM*.021+sd);
@@ -143,7 +145,7 @@ export function makeMaterials(T, Q) {
           // peitoril e escorrido por baixo da janela
           float col_=bx(f.x,lo.x-.03,hi.x+.03,.03), sill=col_*bx(f.y,lo.y-.045,lo.y,aw.y)*(1.-far); if(!door&&!shop) { wall*=1.-.5*col_*smoothstep(lo.y,lo.y-.03,f.y)*smoothstep(lo.y-.34,lo.y,f.y)*(.45+dr2)*(1.-far*.6); wall=mix(wall,vec3(.62,.6,.55)*(.7+.3*L),sill*step(st,5.5)*(st>1.5&&st<3.5?0.:1.)); }
           if(st>2.5&&st<3.5) wall*=1.-.4*smoothstep(.72,1.,f.y);
-          if(small&&!door){ float sh=max(bx(f.x,lo.x-.15,lo.x-.01,aw.x),bx(f.x,hi.x+.01,hi.x+.15,aw.x))*bx(f.y,lo.y,hi.y,aw.y)*step(hw,.55)*step(st,5.5); vec3 sc=hs<.28?vec3(.05,.2,.17):hs<.5?vec3(.05,.17,.3):hs<.75?vec3(.3,.15,.07):vec3(.6,.57,.5); wall=mix(wall,sc*(.7+.3*step(.4,fract(f.y*26.)))*(.8+.3*g2),sh*(1.-far*.5)); }
+          if(small&&!door){ float sh=max(bx(f.x,lo.x-.15,lo.x-.01,aw.x),bx(f.x,hi.x+.01,hi.x+.15,aw.x))*bx(f.y,lo.y,hi.y,aw.y)*step(hw,.55)*step(st,5.5); vec3 sc=hs<.28?vec3(.05,.2,.17):hs<.5?vec3(.05,.17,.3):hs<.75?vec3(.3,.15,.07):vec3(.6,.57,.5); wall=mix(wall,sc*fino(.7+.3*step(.4,fract(f.y*26.)),.88,aw.y*26.)*(.8+.3*g2),sh*(1.-far*.5)); }
           // sol dentro do vão
           vec3 s=vec3(dot(uSunDir,Tn),uSunDir.y,dot(uSunDir,N)); float sl=1.; if(s.z>.03){ vec2 qs=q+s.xy/s.z*D/mt; vec2 pw=max(aw*1.5,vec2(.03,.025)); sl=bx(qs.x,lo.x,hi.x,pw.x)*bx(qs.y,lo.y,hi.y,pw.y); } sl=mix(sl,.55,far);
           vec3 jamb=wall*.82, cn=vec3(.05); float glass=1., lite=0., night=smoothstep(.15,.6,uNight); vec3 frame=hw<.4?vec3(.62,.62,.6):hw<.65?vec3(.12,.1,.09):hw<.85?vec3(.3,.17,.09):vec3(.35,.36,.37);
@@ -154,11 +156,11 @@ export function makeMaterials(T, Q) {
             if(far<.9){ vec3 rr=vec3(r.x/bw,r.y/fh,r.z/3.6); vec3 p=vec3(q,0.), tt=(step(0.,rr)-p)/(sign(rr)*max(abs(rr),vec3(1e-4))); float tm=min(tt.x,min(tt.y,tt.z)); vec3 k=p+rr*tm; vec3 wc=mix(vec3(.62,.5,.38),vec3(.42,.5,.55),hb); rm=wc*(tt.y<=tm?(r.y>0.?1.1:.42):tt.z<=tm?.8:.6)*(1.-k.z*.5); if(tt.z<=tm) rm*=mix(1.,.3,bx(k.x,.18+hb*.2,.5+hb*.2,.02)*bx(k.y,0.,.42,.02)); rm*=.16; }
             #endif
             cn=rm; lite=1.;
-            if(roll){ glass=0.; float rb=fract(q.y*fh*11.); vec3 rc=hb<.35?vec3(.42,.43,.43):hb<.6?vec3(.1,.22,.34):hb<.8?vec3(.38,.12,.07):vec3(.44,.38,.2); cn=rc*(.62+.42*smoothstep(0.,.5,rb)*smoothstep(1.,.6,rb))*(.75+.4*g2); lite=0.; }
+            if(roll){ glass=0.; float rb=fract(q.y*fh*11.); vec3 rc=hb<.35?vec3(.42,.43,.43):hb<.6?vec3(.1,.22,.34):hb<.8?vec3(.38,.12,.07):vec3(.44,.38,.2); cn=rc*fino(.62+.42*smoothstep(0.,.5,rb)*smoothstep(1.,.6,rb),.85,fw.y*11.)*(.75+.4*g2); lite=0.; }
             else if(shop){ float sf=step(.5,fract(w.y*3.2))*step(.25,h1(floor(vec2(w.x*9.,w.y*3.2))+id+sd)); vec3 pr=mix(vec3(.62,.55,.45),.5+.5*cos(6.28*(h1(floor(vec2(w.x*9.,w.y*3.2))+sd)+vec3(0.,.33,.67))),.22); float it=fract(w.x*9.); cn=mix(rm*1.6,pr*.1*(.45+.55*smoothstep(0.,.3,it)*smoothstep(1.,.7,it))+.02,sf*.55*bx(w.y,.06,.8,.02)*(1.-smoothstep(.02,.09,fw.x))); }
-            else if(st<2.5&&st>1.5){ cn=mix(rm,vec3(.3,.29,.26)*(.7+.3*step(.35,fract(q.y*fh*9.))),step(1.-w.y,bl*.7-.1)*step(.35,hb)); }
-            else if(bl<.34){ float op=.1+.3*hb, e=abs(w.x-.5); vec3 fb=h<.6?vec3(.62,.58,.5):h<.7?vec3(.5,.2,.12):h<.8?vec3(.2,.3,.4):h<.9?vec3(.52,.4,.18):vec3(.26,.36,.24); cn=mix(cn,fb*(.62+.38*sin(w.x*46.+sin(w.y*5.)))*.55,step(op,e)); }
-            else if(bl<.55) cn=vec3(.5,.48,.43)*(.72+.2*sin(w.x*58.))*.5; else if(bl<.72){ float dn=step(1.-w.y,.35+hb*.5); cn=mix(cn,vec3(.42,.4,.36)*(.55+.45*step(.4,fract(q.y*fh*15.))),dn); }
+            else if(st<2.5&&st>1.5){ cn=mix(rm,vec3(.3,.29,.26)*fino(.7+.3*step(.35,fract(q.y*fh*9.)),.9,fw.y*9.),step(1.-w.y,bl*.7-.1)*step(.35,hb)); }
+            else if(bl<.34){ float op=.1+.3*hb, e=abs(w.x-.5); vec3 fb=h<.6?vec3(.62,.58,.5):h<.7?vec3(.5,.2,.12):h<.8?vec3(.2,.3,.4):h<.9?vec3(.52,.4,.18):vec3(.26,.36,.24); cn=mix(cn,fb*fino(.62+.38*sin(w.x*46.+sin(w.y*5.)),.62,fw.x*7.3/max((hi.x-lo.x)*bw,.2))*.55,step(op,e)); }
+            else if(bl<.55) cn=vec3(.5,.48,.43)*fino(.72+.2*sin(w.x*58.),.72,fw.x*9.2/max((hi.x-lo.x)*bw,.2))*.5; else if(bl<.72){ float dn=step(1.-w.y,.35+hb*.5); cn=mix(cn,vec3(.42,.4,.36)*fino(.55+.45*step(.4,fract(q.y*fh*15.)),.82,fw.y*15.),dn); }
             // caixilhos
             float bt=.055; vec2 e=min(w,1.-w)*(hi-lo)*mt; float fr=1.-smoothstep(bt-fw.x,bt+fw.x,min(e.x,e.y)); float nm=st>2.5&&st<3.5?4.:shop?3.:st>1.5&&st<2.5?2.:2.; float mu=abs(fract(w.x*nm+.5)-.5)/nm*(hi.x-lo.x)*bw; fr=max(fr,(1.-smoothstep(.028-fw.x,.028+fw.x,mu))*(1.-far)); if(!roll){ cn=mix(cn,frame,fr); glass*=1.-fr; lite*=1.-fr*.9; }
             // grades de ferro nas casas térreas
@@ -250,7 +252,7 @@ export function makeMaterials(T, Q) {
   // aMat = metal, rugosidade, tipo, luz. Tipos: 0 cor do vértice, .5 envernizada, 1 tinta, 2 desenho sobre a tinta, 3 desenho opaco,
   // 4 desenho recortado, 5 segunda cor, 6 matrícula, 7 frase, 8 destino. Luzes: 1 a 7 lisas, 8 farol, 9 farolim, 10 lateral, 11 néon.
   // Coordenadas de textura negativas são a distância às juntas dos painéis (-1 - metros). Mesma tinta para os carros longe (LONGE).
-  const DES = atlas(Q.px > 0.8e6), carF = longe => ({ key: 'car' + Q.clearcoat + (longe ? 'l' : ''), lamp: 0.3, dentro: false,
+  const DES = atlas(Q.px > 0.8e6, cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }), carF = longe => ({ key: 'car' + Q.clearcoat + (longe ? 'l' : ''), lamp: 0.3, dentro: false,
     fPars: `varying vec4 vM; varying vec3 vLP; varying vec2 vUvC; uniform sampler2D uAtl;${longe ? 'varying vec3 vPt; varying vec4 vLz; flat varying vec4 vPq;\n#define uPaint vPt\n#define UB vec3(-1.,0.,0.)\n#define uDirt .3\n#define L0 0.\n#define L1 vLz.x\n#define L2 vLz.y\n#define L3 0.\n#define L4 vLz.w\n#define L5 vLz.w\n#define L6 vLz.z\n#define L7 vLz.x\n' : 'uniform float uL[8]; uniform vec3 uPaint,uBand; uniform float uDirt; uniform vec4 uPl[3],uGasto,uPart,uPec[9],uMan[3]; varying float vMo;\n#define UB uBand\n#define L0 uL[0]\n#define L1 uL[1]\n#define L2 uL[2]\n#define L3 uL[3]\n#define L4 uL[4]\n#define L5 uL[5]\n#define L6 uL[6]\n#define L7 uL[7]\n'}${LAY}`,
     fColor: /* glsl */`float pf=floor(vM.z*2.+.5)*.5, lz=floor(vM.w+.5), gls=step(.5,vM.x)*step(vM.x,.6)*step(vM.y,.06)*step(pf,.2), tin=step(.3,pf)*(1.-step(1.6,pf))+step(4.6,pf)*step(pf,5.4), junta=0., fer=0.; vec2 uA=vUvC; vec3 Vv=vWP-cameraPosition; float dv=length(Vv); Vv/=max(dv,1e-3); vec4 tx=vec4(0.);${longe ? '' : ' int pz=0; if(lz>15.5){ pz=int(lz-15.5); lz=0.; }'}
       if(pf>5.7) uA=${longe ? 'vPq.xy+uA*vPq.zw' : 'uPl[int(pf-5.5)].xy+uA*uPl[int(pf-5.5)].zw'};
@@ -296,8 +298,8 @@ export function makeMaterials(T, Q) {
   M.carChao = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, vertexShader: 'varying vec2 v; varying float d; void main(){ v=uv*2.-1.; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec2 v; varying float d; void main(){ vec2 a=abs(v); float k=(1.-smoothstep(.45,1.,a.x))*(1.-smoothstep(.66,1.,a.y)); gl_FragColor=vec4(0.,0.,0.,k*.72*(1.-smoothstep(90.,140.,d))); }' });
 
   // ---------- Genéricos ----------
-  M.prop = patch(baca({ vertexColors: true, roughness: 0.7 }), { key: 'prop' });
-  M.metal = patch(baca({ vertexColors: true, roughness: 0.42, metalness: 0.55, ...(LEVE && { color: new THREE.Color(0.74, 0.74, 0.74) }) }), { key: 'prop' });
+  M.prop = comGemeos(() => patch(baca({ vertexColors: true, roughness: 0.7 }), { key: 'prop' }));
+  M.metal = comGemeos(() => patch(baca({ vertexColors: true, roughness: 0.42, metalness: 0.55, ...(LEVE && { color: new THREE.Color(0.74, 0.74, 0.74) }) }), { key: 'prop' }));
   M.wheel = patch(baca({ vertexColors: true, roughness: 0.55, metalness: 0.0 }), { key: 'wheel', dentro: false, vPars: 'varying float vR;', vMain: 'vR=length(position.yz);', fPars: 'varying float vR;', fRough: 'float bor=step(diffuseColor.r,.085); roughnessFactor=mix(.3,.88,bor);', fMetal: 'metalnessFactor=.75*(1.-step(diffuseColor.r,.085));' });
   // ---------- PESSOAS: textura digitalizada, tinta da roupa, panos em camadas ----------
   M.person = o => { const v4 = (h, k) => { const c = new THREE.Color(h || '#ffffff'); return new THREE.Vector4(c.r, c.g, c.b, h ? 1 / Math.max(k, 0.012) : 0); }; const u = { uPano: { value: o.pano }, uTop: { value: v4(o.top, o.lum[0]) }, uBot: { value: v4(o.bot, o.lum[1]) }, uW: { value: new THREE.Vector3(o.waist, o.k, o.dress) }, uAcc: { value: new THREE.Color(o.acc) } };
@@ -328,7 +330,7 @@ export function makeMaterials(T, Q) {
   // Cartazes: com menos de uns 185 pontos de largura no ecrã passam ao desenho de longe, só com o nome (ver anuncios.js). Nos grandes, aC traz o meio e a largura de cada um e o
   // cartaz muda todo ao mesmo tempo; nos pequenos conta-se ponto a ponto. folha: a que se põe por cima dos que estão perto (cartazes.js), que não muda
   const uFc = M.uFc = { value: 800 }; M.cartaz = (t, folha) => patch(baca({ map: t, roughness: 0.55 }), { key: 'cartaz', uniforms: { uLg: { value: T.boardsL }, uFl: { value: folha ? 1 : 0 }, uFc }, vPars: 'attribute vec4 aC; varying float vPx; uniform float uFc;', vMain: 'vPx=-1.; if(aC.w>1.){ vec3 c_=aC.xyz-cameraPosition; vPx=aC.w*abs(dot(normal,c_))/max(dot(c_,c_),1.)*uFc; }', fPars: 'uniform sampler2D uLg; uniform float uFl; varying float vPx;', fColor: 'if(uFl<.5){ float p_=vPx>=0.?vPx:.25/max(length(vec2(dFdx(vMapUv.x),dFdy(vMapUv.x))),1e-6); diffuseColor.rgb=mix(diffuse*texture2D(uLg,vMapUv).rgb,diffuseColor.rgb,smoothstep(172.,198.,p_)); }', fEmis: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*1.5*corte(vWP.xz);' }); M.board = M.cartaz(T.boards);
-  // ---------- Interiores: aS = pavimento (0 liso, 1 mosaico, 2 madeira, 3 azulejo, 4 alcatifa, 5 bloco, 6 calçada), brilho próprio ----------
+  // ---------- Interiores: aS = pavimento (0 liso, 1 mosaico, 2 madeira, 3 azulejo, 4 alcatifa, 5 bloco, 6 calçada, 7 tecido), brilho próprio ----------
   M.sala = patch(baca({ vertexColors: true, roughness: 0.8 }), { key: 'sala', vPars: 'attribute vec4 aS; varying vec4 vS; varying vec3 vLP, vLN;', vMain: 'vS=aS; vLP=position; vLN=normal;', fPars: `varying vec4 vS; varying vec3 vLP, vLN;${LAY}`,
     fColor: /* glsl */`float k_=floor(vS.x+.5), rg=.82; vec3 an=abs(vLN), cs=diffuseColor.rgb; vec2 q=an.y>.6?vLP.xz:an.x>.6?vLP.zy:vLP.xy; float w=max(max(fwidth(q.x),fwidth(q.y)),1e-4), gr=n1(q*.31), g2=n1(q*.07+.4); cs*=mix(.93,1.05,g2);
       if(k_<.5){ cs*=mix(.95,1.03,gr); rg=.78; }
@@ -336,6 +338,7 @@ export function makeMaterials(T, Q) {
       else if(k_<2.5){ float b=floor(q.x/.14), o=h1(vec2(b,3.)); vec2 id=vec2(b,floor((q.y+o*1.7)/1.7)); float fx=abs(fract(q.x/.14)-.5)*.14, fy=abs(fract((q.y+o*1.7)/1.7)-.5)*1.7, l=max(smoothstep(.066-w,.068+w,fx),smoothstep(.845-w,.848+w,fy))*(1.-smoothstep(.02,.07,w)); cs*=mix(.72,1.12,h1(id))*(.88+.24*n1(vec2(q.x*2.1,q.y*.11)+id*.17)); cs*=1.-.55*l; rg=.5; }
       else if(k_<4.5){ cs*=.82+.36*n1(q*3.1); rg=.96; }
       else if(k_<5.5){ float r=floor(q.y/.2); vec2 u=vec2(q.x/.4+mod(r,2.)*.5,q.y/.2), f=abs(fract(u)-.5)*vec2(.4,.2); float l=max(smoothstep(.19-w,.192+w,f.x),smoothstep(.09-w,.092+w,f.y))*(1.-smoothstep(.03,.1,w)); cs*=mix(.86,1.08,h1(floor(u)))*(.86+.28*gr); cs=mix(cs,cs*.62,l); rg=.93; }
+      else if(k_>6.5){ float t=n1(q*46.)*.6+n1(q*vec2(11.,97.))*.4; cs*=mix(1.,.86+.28*t,1.-smoothstep(.006,.03,w))*mix(.94,1.04,gr); rg=.97; }
       else { vec2 u=q/.11, f=abs(fract(u+.12*(n1(q*.9)-.5))-.5); float l=smoothstep(.4,.47,max(f.x,f.y))*(1.-smoothstep(.02,.06,w)); cs*=mix(.74,1.1,h1(floor(u))); cs*=1.-.45*l; rg=.82; }
       diffuseColor.rgb=cs;`, fRough: 'roughnessFactor=rg;', fEmis: 'totalEmissiveRadiance+=diffuseColor.rgb*vS.y*uEx;' });
   // Superfícies com luz própria: na rua acendem ao cair da noite, dentro das salas brilham sempre igual
