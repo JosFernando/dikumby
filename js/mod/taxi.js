@@ -52,7 +52,7 @@ export default class Taxi {
   destinos(P = this.g.focus) {
     const g = this.g, n = g.n, L = [], ja = new Set(), poe = (nome, x, z, o = {}) => { const d = hypot(x - P.x, z - P.z), k = `${round(x / 20)},${round(z / 20)}`; if (d < 90 || ja.has(k)) return; ja.add(k); L.push({ nome, x, z, d, ...o }); }, lug = (x, z) => g.rede?.lugar?.(x, z) || '';
     if (g.goalUser) poe('O ponto que marcaste', g.goalUser[0], g.goalUser[1], { sub: lug(...g.goalUser), voz: lug(...g.goalUser), g: 1 }); for (const id of n.m.casas?.minhas || []) { const F = n.m.casas.F[id]; if (F) poe('A tua casa', F.x, F.z, { sub: CASAS[id].nome, voz: CASAS[id].nome, g: 1 }); }
-    const M = g.missions, cap = M.list?.[M.done]; if (cap && !M.run) poe(cap.t, cap.at[0], cap.at[1], { sub: `Capítulo ${M.done + 1} da história`, voz: lug(cap.at[0], cap.at[1]), g: 1 }); for (const q of this.ult) poe(q.nome, q.x, q.z, { voz: q.voz, sub: 'Foste lá há pouco', g: 1 });
+    const M = g.missions, cap = M.capitulo; if (cap && !M.run) poe(cap.t, cap.at[0], cap.at[1], { sub: `Capítulo ${M.numero(M.done)} da história`, voz: lug(cap.at[0], cap.at[1]), g: 1 }); for (const q of this.ult) poe(q.nome, q.x, q.z, { voz: q.voz, sub: 'Foste lá há pouco', g: 1 });
     for (const q of Object.entries(PLACES).filter(([k]) => k !== 'savana').map(([, p]) => p).sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))) poe(q.nome, q.x, q.z); return L;
   }
   // Com chuva e na hora de ponta as aplicações pedem mais

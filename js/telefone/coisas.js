@@ -89,7 +89,7 @@ export const COISAS = [
 
 // O próximo passo, conforme o que já foi feito
 export function proximo(g) {
-  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.list?.[M.done]; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.done + 1} da história.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
+  const n = g.n, M = g.missions, h = n.m.missoes, L = []; const cap = M.capitulo; if (cap && !M.run) L.push({ t: cap.t, d: `Capítulo ${M.numero(M.done)} da história.`, onde: () => ({ x: cap.at[0], z: cap.at[1] }) });
   for (const { q } of h?.disp || []) { const s = h.onde(q); L.push({ t: q.t, d: `Falar com ${q.quem} · ${h.zonaDe(q)}`, onde: () => ({ x: s.x, z: s.z }) }); }
   return L.slice(0, 5);
 }

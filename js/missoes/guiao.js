@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Driver } from '../traffic.js';
 import { GB, col } from '../geo.js';
-import { clamp, damp } from '../util.js';
+import { clamp, damp, dampAngle } from '../util.js';
 import { tempo } from '../legendas.js';
 import { gesto, gestoDe } from '../gente/gestos.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hyp = (a, b) => Math.sqrt(a * a + b * b), suave = t => t * t * (3 - 2 * t);
@@ -168,9 +168,18 @@ export class Guiao {
   semRelogio() { this.M.clock = null; this.g.hud.timer(); }
   // ---------- Cinema ----------
   // Planos: { de: [x,y,z], ate, olha: [x,y,z] | pessoa, olhaAte, seg, fov, fala: [quem, txt], faz() }. E ou J passa à frente
-  async cena(planos) {
-    await this.lida(4); const g = this.g, n = this.n, ant = n.vista, a = V(), b = V(), o1 = V(), o2 = V(), p = V(), o = V(), le = (d, q) => Array.isArray(q) ? d.set(q[0], q[1], q[2]) : q?.pos ? d.set(q.pos.x, q.pos.y + (q.wheels ? 0.9 : 1.45), q.pos.z) : q ? d.set(q.x, q.y ?? this.chao(q.x, q.z) + 1.4, q.z) : d; const f0 = g.camera.fov; g.cut = true; this.semMarca(); g.hud.objective(''); let salta = false;
-    try { for (const s of planos) { if (salta) { s.faz?.(); continue; } s.faz?.(); le(a, s.de); le(b, s.ate || s.de); let t = 0; const G = g.hud.leg, L = s.fala ? g.hud.say(s.fala[0], s.fala[1], s.seg) : null, seg = L ? L.fim - g.time : s.seg || 3; n.vista = (cam, dt) => { const k = suave(clamp(t / seg, 0, 1)); p.lerpVectors(a, b, k); le(o1, s.olha); if (s.olhaAte) { le(o2, s.olhaAte); o.lerpVectors(o1, o2, k); } else o.copy(o1); cam.position.copy(p); cam.lookAt(o); const fv = s.fov || f0; if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } }; await this.espera(dt => { t += dt; if (t > 0.5 && g.input.pressed('KeyE', 'KeyJ', 'Enter', 'Space')) { if (L) return !G.vira(); salta = true; return true; } return L ? G.L !== L || g.time > L.fim : t >= seg; }); if (L) G.tira(L); } } finally { n.vista = ant || null; g.cut = false; if (g.camera.fov !== f0) { g.camera.fov = f0; g.camera.updateProjectionMatrix(); } g.player.cam.t = null; }
+  // Com base (um carro), os pontos contam a partir dele: x para a esquerda, z para a frente; a câmara vai com o carro
+  // Quem está à frente da câmara fica fora deste plano: quem passa na rua, e mesmo alguém da história se tapar quem fala. e.corta, até ao plano seguinte
+  foraDoPlano(s, a, b, o, fora) {
+    const g = this.g, tg = Math.tan((s.fov || g.camera.fov) * Math.PI / 360) * (g.camera.aspect || 1.8), raio = s.olha?.pos ? 0.4 : 1.15;
+    for (const e of g.peds.list) {
+      if (e.gone || e.corta || e === s.olha || e === s.olhaAte || !e.pos || s.fala && e.nomeM === s.fala[0] || Math.hypot(e.pos.x - o.x, e.pos.z - o.z) < raio) continue; const folga = e.nomeM ? 0.4 : e.sp > 0.3 || e.speed > 0.3 ? 1.5 : 0.7;
+      for (const c of [a, b]) { const dx = o.x - c.x, dz = o.z - c.z, D = Math.hypot(dx, dz); if (D < 0.4 || Math.abs(e.pos.y + 1 - c.y) > 2.6) continue; const x = e.pos.x - c.x, z = e.pos.z - c.z, u = (x * dx + z * dz) / D, w = Math.abs(x * dz - z * dx) / D; if (u > -0.35 && (u < (e.nomeM ? 0.95 : 1.7) && w < Math.max(0, u) * tg + 0.4 || u < D - 0.3 && w < folga)) { e.corta = true; fora.push(e); break; } }
+    }
+  }
+  async cena(planos, { base } = {}) {
+    await this.lida(4); const g = this.g, n = this.n, ant = n.vista, a = V(), b = V(), o1 = V(), o2 = V(), p = V(), o = V(), le = (d, q) => Array.isArray(q) ? d.set(q[0], q[1], q[2]) : q?.pos ? d.set(q.pos.x, q.pos.y + (q.wheels ? 0.9 : 1.45), q.pos.z) : q ? d.set(q.x, q.y ?? this.chao(q.x, q.z) + 1.4, q.z) : d; const f0 = g.camera.fov; let rumo = base ? Math.atan2(base.fwd.x, base.fwd.z) : 0; const CIMA = V(0, 1, 0), nele = q => q.applyAxisAngle(CIMA, rumo).add(base.rp || base.pos); g.cut = true; this.semMarca(); g.hud.objective(''); let salta = false; const fora = [], voltam = () => { for (const e of fora) e.corta = false; fora.length = 0; };
+    try { for (const s of planos) { if (salta) { s.faz?.(); continue; } s.faz?.(); le(a, s.de); le(b, s.ate || s.de); voltam(); if (!base && s.olha) { le(o1, s.olha); this.foraDoPlano(s, a, b, o1, fora); } let t = 0; const G = g.hud.leg, L = s.fala ? g.hud.say(s.fala[0], s.fala[1], s.seg) : null, seg = L ? L.fim - g.time : s.seg || 3; n.vista = (cam, dt) => { const k = suave(clamp(t / seg, 0, 1)); p.lerpVectors(a, b, k); le(o1, s.olha); if (s.olhaAte) { le(o2, s.olhaAte); o.lerpVectors(o1, o2, k); } else o.copy(o1); if (base) { rumo = dampAngle(rumo, Math.atan2(base.fwd.x, base.fwd.z), 5, dt || 0); nele(p); if (Array.isArray(s.olha)) nele(o); } cam.position.copy(p); cam.lookAt(o); const fv = s.fov || f0; if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } }; await this.espera(dt => { t += dt; if (t > 0.5 && g.input.pressed('KeyE', 'KeyJ', 'Enter', 'Space')) { if (L) return !G.vira(); salta = true; return true; } return L ? G.L !== L || g.time > L.fim : t >= seg; }); if (L) G.tira(L); } } finally { voltam(); n.vista = ant || null; g.cut = false; if (g.camera.fov !== f0) { g.camera.fov = f0; g.camera.updateProjectionMatrix(); } g.player.cam.t = null; }
   }
   // Escurece, faz a mudança, mostra uma frase no escuro e volta a abrir
   async corta(txt, faz, seg = 1.6) { const g = this.g; await this.lida(4); this.vivo(); if (txt) seg = Math.max(seg, tempo(g, Array.isArray(txt) ? txt.join(' ') : txt, 0.7, 1.8)); g.fade(1); await this.dorme(0.7); await faz?.(); if (txt) { g.hud.banner(txt[0] || txt, Array.isArray(txt) ? txt[1] : ''); await this.dorme(seg); } else await this.dorme(0.35); g.player.cam.t = null; g.fade(0); await this.dorme(0.4); }

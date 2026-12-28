@@ -15,21 +15,24 @@ const bairro = q => zona(q.x, q.z)?.[0] || 'Luanda', dist = (g, q) => hypot(q.x 
 // ---------- Missões ----------
 // Quem chama, o que se faz, quanto rende e aonde se vai em cada capítulo (js/missions.js)
 const CAP = [
-  ['Tio Beto', 'Entra no Múcua laranja e leva-o à oficina do tio.', 2500, 'Vai até à luz cor de laranja e começa a primeira missão'], ['Tio Beto', 'Vai de carro ao porto, antes do fecho, e traz uma peça sem a partir.', 4000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'Reboca o candongueiro da Dona Zefa com o cabo da carrinha.', 5500, 'Vai ter com o Tio Beto à oficina'],
+  ['Tio Beto', 'Entra no Múcua laranja e leva-o à oficina do tio.', 2500, 'Vai até à luz cor de laranja: é lá que está o carro'], ['Tio Beto', 'Vai de carro ao porto, antes do fecho, e traz uma peça sem a partir.', 4000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'Reboca o candongueiro da Dona Zefa com o cabo da carrinha.', 5500, 'Vai ter com o Tio Beto à oficina'],
   ['Nádia Relâmpago', 'Corrida até ao farol contra três carros. Leva um carro teu.', 9000, 'Vai de carro ter com a Nádia à Marginal'], ['Tio Beto', 'Tira o jipe preto do porto, despista a polícia e leva os papéis à Fortaleza.', 12000, 'Vai ter com o Tio Beto à oficina'], ['Tio Beto', 'O Dom Falcato vai fugir. Bate-lhe no carro até ele parar.', 40000, 'Vai ter com o Tio Beto à Fortaleza'],
 ];
+// Quem é «o» e quem é «a»
+export const artigo = nome => (/^(Tio|Kota|Mestre|Dedé|Sô )/.test(nome) ? 'o' : 'a');
 const FAZ = {
+  golpe: 'O banco ficou com o dinheiro da kixikila. Entra, abre o cofre e sai com a caixa 17.', fuga: 'A Lueji foi presa por te ajudar. Leva-lhe calulu à visita e tira-a de lá à noite.',
   saida: 'O Falcato sai do tribunal. Não vai correr como pensas.', paredes: 'Recebe o dinheiro da renda, arranja casa e passa lá a primeira noite.', luzfoi: 'Falta a luz no posto do Rangel. Põe o gerador a trabalhar.', batida: 'Dança no Clube Maresia e faz três perguntas a quem trata das contas.',
   caderno: 'Descobre quanto deve cada freguês da Mana Zita. Nem todos dizem a verdade.', trabalho: 'Fotografa cinco sítios de Luanda e ouve o que diz o guia.',
 };
 export function missoes(g) {
-  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: `Capítulo ${i + 1}: ${c.t}`, nome: c.t, d, quem, ok: M.done > i, o, onde: { x: c.at[0], z: c.at[1] }, kz }); });
-  const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; let k = M.list.length; for (const L of LINHAS) for (const q of L.missoes) {
-    if (L.principal) { const s = disp.has(q.id) && H.onde(q); P.push({ t: `Capítulo ${++k}: ${q.t}`, nome: q.t, d: FAZ[q.id] || '', quem: q.quem, ok: !!feitas[q.id], o: `Vai falar com ${/^(Tio|Kota|Mestre)/.test(q.quem) ? 'o' : 'a'} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 }); continue; }
+  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = [], K = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: `Capítulo ${M.numero(i)}: ${c.t}`, nome: c.t, d: M.fechado ? 'Abre depois da fuga da Comarca.' : d, quem, ok: M.done > i, o, onde: M.fechado ? null : { x: c.at[0], z: c.at[1] }, kz }); });
+  const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; let k = M.numero(M.list.length - 1); for (const L of LINHAS) for (const q of L.missoes) {
+    if (L.principal) { const s = disp.has(q.id) && H.onde(q), Z = L.id === 'golpe' ? K : P; Z.push({ t: `Capítulo ${Z === K ? K.length + 1 : ++k}: ${q.t}`, nome: q.t, d: FAZ[q.id] || '', quem: q.quem, ok: !!feitas[q.id], o: `Vai falar com ${artigo(q.quem)} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 }); continue; }
     if (!disp.has(q.id)) continue; if (!mais.length) mais.push({ titulo: 'Quem também te chama' }); const s = H.onde(q); mais.push({ t: q.t, d: `${q.quem} · ${bairro(s)}. ${FAZ[q.id] || ''}`, onde: { x: s.x, z: s.z }, feito: !!feitas[q.id] });
   }
   for (const [id, q] of g.marcas) if (id.startsWith('favor:') && (!q.quando || q.quando(g))) { mais.push({ titulo: 'Gente a pedir ajuda' }, { t: 'Dar uma mão', d: 'Quem acena precisa de ajuda. No mapa é um ponto de interrogação.', onde: { x: q.x, z: q.z } }); break; }
-  const f = P.filter(p => p.ok).length; return { estado: f === P.length ? 'Todas as que há, por agora' : `${f} de ${P.length} capítulos`, passos: P, mais, tapa: true };
+  P.unshift(...K); const f = P.filter(p => p.ok).length; return { estado: f === P.length ? 'Todas as que há, por agora' : `${f} de ${P.length} capítulos`, passos: P, mais, tapa: true };
 }
 
 // ---------- Casa ----------

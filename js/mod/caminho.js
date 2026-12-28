@@ -25,11 +25,11 @@ export default class Caminho {
   ver(id) { const c = CAMINHOS.find(c => c.id === id); return c && { c, ...c.f(this.g) }; }
   passo(v) { return v.passos.find(p => !p.ok) || null; }
   // O capítulo que está à espera, para quem o quiser contar (js/familia/pais.js)
-  missao() { if (this.g.missions.run) return null; const p = this.passo(this.ver('missoes')); return p && p.onde ? { t: p.nome, quem: (/^(Tio|Kota|Mestre)/.test(p.quem) ? 'o ' : 'a ') + p.quem } : null; }
+  missao() { if (this.g.missions.run) return null; const p = this.passo(this.ver('missoes')); return p && p.onde ? { t: p.nome, quem: C.artigo(p.quem) + ' ' + p.quem } : null; }
   // Seguir um caminho: a linha do ecrã passa a ser a dele e as setas levam ao passo seguinte. Com o guia desligado, fica marcado no mapa
   segue(id, calado) { const g = this.g, v = this.ver(id); if (!v) return; this.id = id; this.t = 0; const p = this.passo(v), q = p?.onde; if (this.so) { if (q) g.userGoal(q.x, q.z); } else if (g.goalUser) g.userGoal(); if (!calado) g.hud.toast(p ? q ? `${g.rumo?.on === false ? 'O caminho está no mapa' : `Segue as setas ${this.so ? 'azuis' : 'cor de laranja'}`}: são ${longe(hypot(q.x - g.focus.x, q.z - g.focus.z))}` : `${v.c.nome}: ${p.t.toLowerCase()}` : `${v.c.nome}: está tudo feito`, 'bom'); g.save(); }
   // «Ir já para lá»: aparece-se ao pé, sem fazer a viagem
-  vai(p) { const g = this.g; return g.rumo?.vai(p.onde, p.quem ? `Chegaste: ${/^(Tio|Kota|Mestre)/.test(p.quem) ? 'o' : 'a'} ${p.quem} está aqui` : 'Chegaste'); }
+  vai(p) { const g = this.g; return g.rumo?.vai(p.onde, p.quem ? `Chegaste: ${C.artigo(p.quem)} ${p.quem} está aqui` : 'Chegaste'); }
   larga() { this.id = ''; this.t = 0; this.linha = null; this.g.avisos.objectivo(this.g.avisos.obQ || ''); this.g.save(); }
 
   update(dt) {
@@ -58,7 +58,7 @@ export default class Caminho {
       const bt = (t, k, f) => { const b = el('button', 'leva' + k, t); b.type = 'button'; b.onclick = f; x.append(b); }, ali = p.onde && hypot(p.onde.x - P.x, p.onde.z - P.z) < 40;
       if (p.onde && !ali) bt('Ir já para lá', '', () => { F.fecha(); this.segue(id, true); this.vai(p); }); bt(p.onde ? 'Mostrar o caminho' : p.fio ? `Escrever a ${p.fio.p.nome}` : p.vai ? `Ver ${CAMINHOS.find(q => q.id === p.vai).nome.toLowerCase()}` : 'Seguir este caminho', p.onde && !ali ? ' fraco' : '', () => { if (p.fio && !p.onde) { this.segue(id, true); F.verFio('am:' + p.fio.id); return; } if (p.vai && !p.onde) { this.abre(p.vai); return; } F.fecha(); this.segue(id); }); c.append(x);
     } else c.append(el('p', 'sub2', 'Está tudo feito neste caminho. Parabéns!'));
-    if (id === 'missoes' && g.missions.done < g.missions.list.length && !n.m.missoes.esc.acto2 && !run) c.append(F.linha({ t: 'Começar já o segundo acto', d: 'É sobre a luz do bairro. O primeiro continua aberto.', classe: 'curto' }, () => { n.m.missoes.esc.acto2 = 1; n.m.missoes.t = 0; g.save(); h.refaz(); }));
+    if (id === 'missoes' && g.missions.fechado && !run) c.append(F.linha({ t: 'Passar já aos capítulos da oficina', d: 'O assalto e a fuga continuam à tua espera.', classe: 'curto' }, () => { n.m.missoes.salta(); h.refaz(); })); else if (id === 'missoes' && g.missions.done < g.missions.list.length && !n.m.missoes.esc.acto2 && !run) c.append(F.linha({ t: 'Começar já o segundo acto', d: 'É sobre a luz do bairro. O primeiro continua aberto.', classe: 'curto' }, () => { n.m.missoes.esc.acto2 = 1; n.m.missoes.t = 0; g.save(); h.refaz(); }));
     if (v.app) c.append(F.linha({ t: 'Abrir a aplicação Família', d: 'Quem conheces, a lista do pedido, a casa e os filhos', classe: 'curto' }, () => F.abreApp(v.app)));
     c.append(el('h3', '', 'Passo a passo')); v.passos.forEach((q, i) => { const ja = q === p, r = el('div', `degrau ${q.ok ? 'ok' : ja ? 'ja' : 'fut'}`), s = el('span', '', q.t); if (!q.ok && !ja && !v.tapa) s.append(el('em', '', ` · ${q.d.split('. ')[0].replace(/\.$/, '')}`)); r.append(el('i', '', q.ok ? '✓' : i + 1), s); c.append(r); });
     for (const o of v.mais) c.append(o.titulo ? el('h3', '', o.titulo) : F.linha({ t: o.t, d: o.d, v: o.v || (o.onde ? d(o.onde) : ''), classe: o.feito ? 'feito' : '' }, o.onde ? () => F.leva(o.onde, o.t) : null));

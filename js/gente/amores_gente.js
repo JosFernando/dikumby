@@ -101,8 +101,22 @@ export const GENTE = {
     ],
     la: ['Assim, do chão, é que se vê bem. Lá de cima passa depressa.', 'Quando for velho, venho para aqui ver os outros aterrar.'],
   },
+  // Entra pela história (js/missoes/fuga.js) e só depois dela
+  lueji: {
+    historia: true, nome: 'Lueji', look: 'luejic', v: 0, f: 'f', anos: 29, faz: 'faz as contas da kixikila', feitio: 'sabio', mora: 'saopaulo', cor: '#c8391f', prenda: 'mucua', sitio: 'praia', nao: 'atraso', onde: [[6.5, 10, 'marginal', POSE.olha], [11, 15, 'saopaulo', POSE.le, 'livro'], [16.5, 20, 'ilha', POSE.conversa]],
+    oi: ['Chegaste. Guardei-te um bocado de sombra.', 'Hoje não há grades. Só há sol.'],
+    vida: [['Passei anos a contar o dinheiro dos outros. Agora conto o nosso.', 'Era da caixa 3 do Banco da Baía'], ['A minha avó chamava dikumby ao sol. Eu ainda lhe dou os bons-dias.', 'Dá os bons-dias ao sol, como a avó'], ['A minha mãe deitava mucua no leite. Sabe-me a sábado.', 'A mucua sabe-lhe a sábado'], ['Depois da Comarca, só gosto de sítios sem paredes. A praia não tem nenhuma.', 'Gosta da praia, que não tem paredes']],
+    Q: [
+      ['Como é que se chama o sol em casa da minha avó?', [['Dikumby', 1, 'Isso! E a esta hora já ela estava de pé.'], ['Astro-rei', 0.1, 'A minha avó não falava como a rádio.'], ['Calor', 0.3, 'Também, a partir do meio-dia.']], 1],
+      ['Trinta e duas pessoas, dez mil cada uma. Quanto dá a kixikila?', [['Trezentos e vinte mil', 1, 'Certo. Já podes assinar o caderno.'], ['Dá para uma festa', 0.5, 'Dá. E depois quem paga à Dona Rosalina?'], ['Trinta e dois mil', -0.3, 'Falta-te um zero. É assim que o banco faz.']]],
+      ['Se tivesses de me esconder um bilhete, onde o punhas?', [['Dentro do calulu', 1, 'A minha mãe é que não pode saber!'], ['No sapato', 0.8, 'Esse truque é meu. Está bem, empresto-to.'], ['Mandava por telefone', -0.2, 'E o Dom Falcato lia primeiro que eu.']]],
+      ['O que é que fazias com uma vida sossegada?', [['Trabalho, casa e domingo na praia', 1, 'Repete isso. Devagar, que eu quero decorar.'], ['Dormia até tarde', 0.4, 'E eu abria a janela às seis. Prepara-te.'], ['Outro assalto', -0.5, 'Não. Uma grade na vida chega-me.']]],
+    ],
+    la: ['Aqui ouve-se o mar e mais nada. Lá dentro ouvia-se o gerador.', 'Vês? Nem uma parede até ao Brasil.'],
+  },
 };
-export const IDS = Object.keys(GENTE);
+// As que se conhecem na rua, sem história nenhuma
+export const IDS = Object.keys(GENTE).filter(id => !GENTE[id].historia);
 
 // ---------- Prendas ----------
 // As três primeiras compram-se nas bancas de flores; as outras são as que se trazem na mochila. [nome, preço, coisa na mão]

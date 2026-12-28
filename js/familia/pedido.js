@@ -33,7 +33,7 @@ export class Pedido {
   casa(a = this.M.a) {
     const g = this.g, C = this.n.m.portas?.C; if (!a || !C) return null; if (this.q?.id === a.id) return this.q; const s = soma(a.id), i = escolheCasa(g, C, PLACES[a.mora] || PLACES.rangel, s, 6, this.M.pais?.q?.i); if (i < 0) return null; const B = familia(C, i), q = rng(s * 13 + 5), p = C.entrada(i), o = { casa: i, zona: B.zona, tz: 'bairro' }, P = [];
     for (const [f, idade, x] of [['f', 'kota', { titulo: 'Mamã' }], ['m', 'kota', { titulo: 'Tio' }], [q() < 0.5 ? 'f' : 'm', 'jovem', {}]]) { let k; for (let j = 0; j < 12; j++) { k = pessoa(q, f, idade, { ...o, ...x, k: P.length }); if (k.nome !== a.p.nome && k.look !== a.p.look && !P.some(w => w.nome === k.nome || w.look === k.look)) break; } P.push(k); }
-    P[0].feitio = 'alegre'; P[1].feitio = 'sabio'; if (B.planta === 'quarto') B.planta = 't1'; return this.q = { id: a.id, i, x: p.x + p.nx, z: p.z + p.nz, F: { ...B, tipo: 'sogros', sempre: true, trata: this, P } };
+    if (a.id === 'lueji') Object.assign(P[0], { nome: 'Joaquina', look: 'mama5', v: 0 }); /* a mãe que já se conhece da história */ P[0].feitio = 'alegre'; P[1].feitio = 'sabio'; if (B.planta === 'quarto') B.planta = 't1'; return this.q = { id: a.id, i, x: p.x + p.nx, z: p.z + p.nz, F: { ...B, tipo: 'sogros', sempre: true, trata: this, P } };
   }
   deles(i) { const q = this.q; return q && q.i === i && this.M.a ? q.F : null; }
 

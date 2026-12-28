@@ -4,7 +4,7 @@ import { zona } from '../bairros.js';
 import { tipoZona } from './quem.js';
 import { clamp } from '../util.js';
 const pick = a => a[(Math.random() * a.length) | 0];
-export const NF = 'Nzinga Kiesse Bia Fefa Weza Lueji Teresa Domingas Esperança Marisa Luzia Jacira Edna Djamila Eunice Catarina Joana Mingota Santa Rosa Julieta Belita Suzana Cesaltina Madalena Tchissola Vanda Marlene Ludmila Paulina Violante Delfina Graça Nsimba Nzuzi Helena Palmira Conceição'.split(' ');
+export const NF = 'Nzinga Kiesse Bia Fefa Weza Ivone Teresa Domingas Esperança Marisa Luzia Jacira Edna Djamila Eunice Catarina Joana Mingota Santa Rosa Julieta Belita Suzana Cesaltina Madalena Tchissola Vanda Marlene Ludmila Paulina Violante Delfina Graça Nsimba Nzuzi Helena Palmira Conceição'.split(' ');
 export const NM = 'Nelo Zeca Kiluanji Nando Mário Domingos Adão Paulino Euclides Toy Dadinho Mingo Tomás Venâncio Evaristo Filipe Wilson Edson Gerson Osvaldo Hélder Armindo Simão Quim Tino Chico Baltazar Fernando António Kito Lito Miro Janguito Makiesse Pedro Ezequiel Abel Nsimba'.split(' ');
 //                      simpatia coragem humor vaidade paciência
 export const FEITIO = { alegre: [0.6, 0.5, 0.95, 0.5, 0.7], desconfiado: [-0.3, 0.5, 0.35, 0.3, 0.4], vaidoso: [0.1, 0.5, 0.5, 1, 0.4], zongola: [0.4, 0.3, 0.7, 0.4, 0.8], apressado: [-0.1, 0.4, 0.4, 0.4, 0.1], timido: [0.2, 0.1, 0.5, 0.2, 0.6], resmungao: [-0.5, 0.85, 0.2, 0.3, 0.2], sabio: [0.5, 0.6, 0.6, 0.2, 1] };

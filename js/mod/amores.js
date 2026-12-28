@@ -36,6 +36,10 @@ export default class Amores {
   // Uma das oito: a ficha existe desde o princípio, o nome só se sabe a conversar
   nomeada(id) { const q = T.GENTE[id]; return this.poe(id, q, { nome: q.nome, look: q.look, v: q.v, escala: q.f === 'f' ? 0.98 : 1.02, f: q.f, idade: 'jovem', feitio: q.feitio, oficio: null, zona: null, tz: 'baixa', rel: 0.4, lembra: {}, saudou: false, sabe: false, vezes: 0, dono: null, visto: -99, humor: 0.25 }, { cor: q.cor, mora: q.mora }); }
   poe(id, g, p, o = {}) { const a = { id, g, p, af: 0, fase: 0, num: false, enc: 0, sabe: [], usou: [], hoje: {}, ult: -99, uf: this.G?.d ?? 5, z: -99, bol: 0, so: false, e: null, cor: CORES[this.L.size % 8], mora: 'mutamba', ...o }; p.amor = id; p.fixo = true; a.rel0 = p.rel; p.fala = e => this.abre(a, e); this.L.set(id, a); return a; }
+  // Quem vem da história já nos conhece: fica em amizade, ou em namoro se foi isso que se disse e se não há mais ninguém
+  daHistoria(id, amor) {
+    if (this.L.has(id)) return this.L.get(id); const g = this.g, a = this.nomeada(id), p = a.p, sim = amor && !this.namoro && !g.n.m.familia?.juntos; p.sabe = p.saudou = true; p.vezes = 1; a.sabe = [0, 1]; a.enc = sim ? 2 : 1; a.af = sim ? 60 : 36; a.fase = sim ? 3 : 1; a.uf = this.G.d; p.rel = a.rel0 = 0.4 + a.af / 40; a.num = true; this.contacto(a); if (sim) { g.n.avisa('namoro', id); g.stats.namoros = (g.stats.namoros || 0) + 1; g.n.daqui(9, () => g.n.ensina('familia:pedir')); } return a;
+  }
   recomeca() { this.d = null; if (this.anel) this.anel.visible = false; this.g.n.marca('am:destino'); for (const a of this.L.values()) { a.e = null; a.tn = 0; } this.frio = 1.5; this.t = 0.2; }
 
   // ---------- Quanto se gosta ----------
@@ -202,8 +206,8 @@ export default class Amores {
   }
   carrega(o) {
     this.d?.fecha?.(); const F = this.g.n.m.telemovel; for (const a of this.L.values()) F?.gente.delete('am:' + a.id); this.zera(); this.carta = null; T.BANCA.forEach((k, i) => { this.saco[k] = clamp(o?.s?.[i] | 0, 0, 3); }); this.nx = clamp(o?.x | 0, 0, 9999); const num = (x, a, b, d) => (Number.isFinite(x) ? clamp(x, a, b) : d), ids = (L, m) => (Array.isArray(L) ? [...new Set(L.filter(i => Number.isInteger(i) && i >= 0 && i < m))] : []);
-    for (const x of Array.isArray(o?.L) ? o.L.slice(0, 16) : []) {
-      let a = this.L.get(x?.i); if (!a) { const p = x?.p; if (!/^x\d{1,4}$/.test(x?.i) || !Array.isArray(p) || typeof p[0] !== 'string' || !LOOKS[p[1]] || NAO.test(p[1])) continue; a = this.poe(x.i, null, { nome: p[0].slice(0, 20), look: p[1], v: p[2] | 0, escala: num(p[3], 0.85, 1.1, 1), f: p[4] === 'f' ? 'f' : 'm', idade: ['jovem', 'adulto', 'kota'].includes(p[5]) ? p[5] : 'adulto', feitio: typeof p[6] === 'string' ? p[6] : 'alegre', oficio: null, zona: null, tz: 'bairro', rel: 0.4, lembra: {}, saudou: true, sabe: true, vezes: 1, dono: null, visto: -99, humor: 0.1 }, { so: !!x.o, cor: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : '#4a6aa8' }); }
+    for (const x of Array.isArray(o?.L) ? o.L.slice(0, 20) : []) {
+      let a = this.L.get(x?.i); if (!a && T.GENTE[x?.i]?.historia) a = this.nomeada(x.i); if (!a) { const p = x?.p; if (!/^x\d{1,4}$/.test(x?.i) || !Array.isArray(p) || typeof p[0] !== 'string' || !LOOKS[p[1]] || NAO.test(p[1])) continue; a = this.poe(x.i, null, { nome: p[0].slice(0, 20), look: p[1], v: p[2] | 0, escala: num(p[3], 0.85, 1.1, 1), f: p[4] === 'f' ? 'f' : 'm', idade: ['jovem', 'adulto', 'kota'].includes(p[5]) ? p[5] : 'adulto', feitio: typeof p[6] === 'string' ? p[6] : 'alegre', oficio: null, zona: null, tz: 'bairro', rel: 0.4, lembra: {}, saudou: true, sabe: true, vezes: 1, dono: null, visto: -99, humor: 0.1 }, { so: !!x.o, cor: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : '#4a6aa8' }); }
       const n = a.g ? 4 : 0; Object.assign(a, { af: num(x.a, 0, 100, 0), fase: num(x.f, 0, a.so ? 1 : 5, 0) | 0, num: !!x.n, enc: num(x.e, 0, 999, 0) | 0, sabe: ids(x.s, n), usou: ids(x.q, n), ult: num(x.u, -99, 1e6, -99), uf: num(x.d, 0, 1e5, 5), z: num(x.z, -99, 1e6, -99), bol: num(x.b, 0, 999, 0) | 0, mora: PLACES[x.m] && SITIOS[x.m] ? x.m : a.mora }); a.p.sabe = !!x.k || !!x.n; a.p.vezes = x.v ? 1 : 0; a.p.saudou = !!x.v; a.hoje = { dar: x.h & 1, conv: (x.h | 0) >> 1 }; a.p.rel = a.rel0 = clamp(0.4 + a.af / 40, -1, 3); if (a.num) this.contacto(a);
     }
   }
