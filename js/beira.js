@@ -215,7 +215,7 @@ function prenda(c) { for (const [x, z, w, d, h] of [[336, 560, 40, 11, 27], [392
 export function beiras(c) {
   c.trilhos = []; prepara(c); const guarda = c.r, faz = (k, nome, f) => { c.r = rng(31000 + k * 137); try { f(); } catch (e) { console.error('beira ' + nome, e); } }, V = c.paths.map(P => [P, corre(P)]), T = { comercio, armazens, verde, praia, nada: (c, P, R) => { for (const q of [1, -1]) trilho(c, R, q, P.hw + 2.2); }, casas: (c, P, R) => casasBeira(c, P, R, []) };
   V.forEach(([P, R], k) => faz(k, P.name, () => candeeiros(c, P, R))); BOMBAS.forEach(([id, f, q], k) => faz(80 + k, 'bomba ' + id, () => { const v = V.find(v => v[0].name === id); for (const d of [0, 0.08, -0.08, 0.16, -0.16, 0.24]) if (bomba(c, ...v, f + d, q) || bomba(c, ...v, f + d, -q)) break; }));
-  V.forEach(([P, R], k) => faz(100 + k, P.name, () => T[P.beira]?.(c, P, R))); faz(190, 'prenda', () => prenda(c)); let n = 0; AREAS.forEach((A, k) => faz(200 + k, 'casario ' + k, () => { n += casario(c, A); })); c.nCasas = n;
+  V.forEach(([P, R], k) => faz(100 + k, P.name, () => { const i = c.placas.length; T[P.beira]?.(c, P, R); /* o número de cada loja é a ordem da placa e fica guardado: as desta rua, mudada mais tarde, vão para o fim */ if (P.name === 'bispo') c.tarde = c.placas.splice(i); })); faz(190, 'prenda', () => prenda(c)); let n = 0; AREAS.forEach((A, k) => faz(200 + k, 'casario ' + k, () => { n += casario(c, A); })); c.nCasas = n;
   for (const [a, b, w] of c._pas || []) c.poePath(a, b, w); c._pas = null; batido(c); c.r = guarda;
 }
 // Chão pisado (0..1, células de 6,4 m): onde se vive não cresce capim, fica a terra batida dos quintais e dos becos

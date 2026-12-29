@@ -54,6 +54,7 @@ export const NOMES = [
   'lote', // Construir a própria casa: terrenos à venda, a obra em cinco fases e os pedreiros
   'emprego', // Trabalho com turno e salário: hipermercados, obra e entregas de mota
   'juntos', // A rua de todos: quem está perto uns dos outros vê os mesmos carros e a mesma gente
+  'corridas', // A Liga das Ruas: circuitos com arco, rivais, eliminação e contra-relógio
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

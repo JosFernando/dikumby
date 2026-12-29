@@ -155,7 +155,7 @@ export const VIAS = [
   // Beira-mar para sul
   { id: 'novamarginal', nome: 'Nova Marginal', de: 'centro:0,8', para: 'bispo', hw: 9, ln: 2, main: true, beira: 'praia', p: [[-340, 514], [-334, 590], [-318, 680], [-282, 780], [-238, 845]] },
   { id: 'novamarginal2', nome: 'Nova Marginal', de: 'bispo', para: 'samba', hw: 9, ln: 2, main: true, beira: 'praia', p: [[-110, 922], [0, 934], [120, 930]] },
-  { id: 'bispo', nome: 'Rua da Praia do Bispo', de: 'sul:0,2', para: 'bispo', hw: 6, ln: 1, beira: 'casas', p: [[-215, 822], [-206, 858]] },
+  { id: 'bispo', nome: 'Rua da Praia do Bispo', de: 'sul:0,2', para: 'bispo', hw: 6, ln: 1, beira: 'casas', p: [[-213, 816], [-197, 842], [-177, 861]] },
   { id: 'azul', nome: 'Rua da Samba', de: 'sul:4,2', para: 'samba', hw: 6, ln: 1, beira: 'casas', p: [[165, 822], [196, 878]] },
   { id: 'samba', nome: 'Estrada da Samba', de: 'samba', para: 'corimba', hw: 9, ln: 2, main: true, beira: 'comercio', p: [[300, 940], [384, 992]] },
   { id: 'corimba', nome: 'Estrada da Corimba', de: 'corimba', para: 'futungo', hw: 6, ln: 1, beira: 'casas', p: [[530, 1090], [596, 1136]] },

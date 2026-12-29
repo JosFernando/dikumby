@@ -151,7 +151,7 @@ export class Fluxo {
     const s = this.sitio(novo); if (!s) return null; let t = escolhe(s.p.x, s.p.z, this.g.sky.hour), S = SPECS[t]; if (S.L > 6.6 && (s.e.dirt || (s.e.ln < 2 && !s.e.main))) { t = 'furgao'; S = SPECS[t]; } if ((S.candongo || S.L > 6.6) && s.e.ln > 1 && s.lane < s.e.ln - 1) { const p = this.T.roads.lane(s.e, s.from, s.e.ln - 1)[s.i]; if (p && this.livre(p.x, p.z, 10)) { s.lane = s.e.ln - 1; s.p = p; } }
     const c = new Leve(this, t, s); c.sp = Math.min(8, c.limit); this.L.push(c); return c;
   }
-  quantos() { const g = this.g, P = g.focus; const k = densidade(P.x, P.z, g.sky.hour); return Math.round(Math.min(this.n0 * k, (this.metros ?? 1e9) / (k > 1.2 ? 30 : 40)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1)); }
+  quantos() { const g = this.g, P = g.focus; if (g.fechada) return 0; /* rua fechada para uma prova da Liga */ const k = densidade(P.x, P.z, g.sky.hour); return Math.round(Math.min(this.n0 * k, (this.metros ?? 1e9) / (k > 1.2 ? 30 : 40)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1)); }
   tira(i, sobra) { const c = this.L[i]; if (c.j) this.g.juntos.adeus(c, sobra); c.larga(); this.L.splice(i, 1); }
   update(dt) {
     const P = this.g.focus, L = this.L, ve = c => this.T.visible(c.p.x, c.p.y, c.p.z), JU = this.g.juntos?.on ? this.g.juntos : null, deles = c => !!c.sombra || !!JU?.aVista(c.p.x, c.p.z); /* os que outro jogador tem à frente não se vão embora do nada */ for (let i = L.length - 1; i >= 0; i--) { const c = L[i]; let fora = !c.passo(dt); if (!fora) { const dx = c.p.x - P.x, dz = c.p.z - P.z; c.d = raiz(dx * dx + dz * dz); if (c.sombra) continue; fora = c.d > (c.guia ? 640 : this.r1 + 50) || (c.preso > 24 && !c.guia && !ve(c)); } if (fora) this.tira(i); }

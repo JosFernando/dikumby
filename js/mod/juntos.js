@@ -75,7 +75,7 @@ export default class Juntos {
   }
   numera(v, J) { v.nid = String(v.matricula || '').replace(/-/g, '') + 'x' + J.uid; }
   // Que carros e que gente são de partilhar. fixo: os outros vêem-no, mas não se podem meter com ele
-  carroMeu(v, U) { const a = v.ai; if (v.remoto || v.boat || v.assento || v.removed || !a || v.driver !== a || a.sombra || v === this.g.player.car /* vou de passageiro: quem o mostra é o meu boneco */) return 0; if (U.has(v)) return 2; if (v.keep || v.owned || v.extra || v.lock || a.name || a.chamado || v.chamado || v.leva || (a.mode !== 'traffic' && a.mode !== 'panic')) return v.j ? 2 : 0; return a.guia || a.cena || a.prioridade || v.dead ? 2 : 1; }
+  carroMeu(v, U) { const a = v.ai; if (v.remoto || v.boat || v.assento || v.removed || !a || v.driver !== a || a.sombra || v === this.g.player.car /* vou de passageiro: quem o mostra é o meu boneco */) return 0; if (U.has(v) || a.prova) return 2; if (v.keep || v.owned || v.extra || v.lock || a.name || a.chamado || v.chamado || v.leva || (a.mode !== 'traffic' && a.mode !== 'panic')) return v.j ? 2 : 0; return a.guia || a.cena || a.prioridade || v.dead ? 2 : 1; }
   pessoaMinha(e) { if (e.sala || e.crianca || e.gone || e.sombra || !(e.escala >= 0.9)) return 0; if (e.officer) return 2; if (e.keep || e.friend) return e.j ? 2 : 0; return e.ia ? 2 : 1; }
   // Até que ponto interessa aos outros: this.d0 é a distância ao mais próximo; devolve quanto falta para entrar no alcance de alguém
   falta(x, z, V, k) { let f = 1e9; this.d0 = 1e9; for (const v of V) { const d = hypot(v.x - x, v.z - z); if (d < this.d0) this.d0 = d; if (v[k] && d - v[k] < f) f = d - v[k]; } return f; }

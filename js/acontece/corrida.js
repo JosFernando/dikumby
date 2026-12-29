@@ -2,24 +2,19 @@
 // quadrados entra-se na grelha com o carro que se tiver, ou com um emprestado. Quem lá estiver na mesma altura parte ao mesmo tempo, com as
 // mesmas luzes; sem mais ninguém, corre-se contra o relógio. Conta o melhor tempo de cada um.
 import * as THREE from 'three';
-import { GB, col } from '../geo.js';
-import { R, G } from '../physics.js';
 import { Vehicle } from '../vehicle.js';
 import { coresDe } from '../carros/modelos.js';
 import { PLACES } from '../mapa.js';
 import { SITIOS, cifra } from '../comum.js';
-import { em } from '../gente/moveis.js';
 import { clamp, fmtKz } from '../util.js';
 import { volta } from '../veiculos/circuito.js';
+import { Arco } from '../pista/arco.js';
 
 const { hypot, round, floor, ceil, min, max, abs, sin, cos, atan2 } = Math, F = 6, COMPRIDA = 1500, PASSO = 140, ESPERA = 11, EMPRESTA = ['rua', 'sport', 'brisa', 'cupe'], RITMO = [20, 15.5, 10.5], PAGA = [1, 0.65, 0.35], MEDALHA = ['ouro', 'prata', 'bronze'];
 export const tempo = s => `${floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
-const LARANJA = '#f0652f', BRANCO = '#f7f1e3', PRETO = '#17130f';
-// Uma seta «›» numa chapa virada para +z; m = 1 aponta para a direita de quem a vê, −1 para a esquerda
-const seta = (g, x, m, cor) => { const h = 0.36, r = 0.34, t = 0.3, f = L => { const Q = L.map(([a, b]) => [(x + a) * m, b, 0.05]); if (m < 0) Q.reverse(); g.quad(...Q, [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], cor); }; f([[r, 0], [r + t, 0], [t, h], [0, h]]); f([[0, -h], [t, -h], [r + t, 0], [r, 0]]); };
 
 export class Corrida {
-  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.pago = o?.p | 0; this.cedo = true; this.it = this.prepara(); this.st = ''; this.S = 0; this.k = 0; this.gr = 0; this.luzN = -1; }
+  constructor(M, e, o) { this.M = M; this.g = M.g; this.e = e; this.h = cifra(e.i); this.s = o?.s | 0; this.pago = o?.p | 0; this.cedo = true; this.it = this.prepara(); this.st = ''; this.S = 0; this.k = 0; this.gr = 0; }
 
   // ---------- O percurso ----------
   // No sítio marcado; se à volta não houver ruas para uma volta normal, mais pequena ou maior; se nem isso, no sítio público mais perto
@@ -41,24 +36,9 @@ export class Corrida {
   // Lugar na grelha: um de cada lado, desencontrados
   lugar(k) { const p = this.tras(5.5 + k * 3.9), o = (k % 2 ? 1 : -1) * min(2.3, this.q.W * 0.32); return { x: p.x - p.r[1] * o, z: p.z + p.r[0] * o, yaw: atan2(p.r[0], p.r[1]) }; }
 
-  // ---------- O arco e as setas ----------
-  monta() {
-    const g = this.g, q = this.q, b = new GB(), o = col(LARANJA), w = col(BRANCO), p = col(PRETO), W = q.W, cw = 2 * W / max(16, round(2 * W / 0.62)), T = min(3.6, W * 0.45);
-    em(b, 0, 0, q.yaw, () => {
-      for (const s of [-1, 1]) { b.cbox(s * W, 2.7, 0, 0.42, 6.6, 0.42, o); for (const y of [0.55, 1.75, 2.95, 4.15]) b.cbox(s * W, y, 0, 0.44, 0.5, 0.44, w); b.cbox(s * W, 0.1, 0, 0.95, 0.3, 0.95, p); }
-      for (let i = 0; i * cw < 2 * W - 0.01; i++) for (let j = 0; j < 2; j++) { const x = -W + (i + 0.5) * cw, c = (i + j) % 2 ? w : p; if (abs(x) + cw / 2 > T + 0.05) b.cbox(x, 5.42 + j * 0.55, 0, cw, 0.55, 0.2, c); if (abs(x) < W - 1.1) b.top(x - cw / 2, -0.55 + j * 0.55, x + cw / 2, j * 0.55, 0.05, c); }
-      b.cbox(0, 5.695, 0, T * 2, 1.24, 0.26, o); b.cbox(0, 4.78, 0, 2.1, 0.52, 0.3, p);
-    });
-    for (const s of this.setas) em(b, s.x - q.x, s.z - q.z, s.yaw, () => { b.cbox(0, 1.55, 0, 3.1, 1.12, 0.07, w); b.cbox(0, 1.55, -0.02, 3.24, 1.26, 0.05, p); for (const x of [-1.15, 1.15]) b.cbox(x, 0.5, -0.05, 0.09, 1.1, 0.09, p); em(b, 0, 0, 0, () => { for (const x of [-1.17, -0.32, 0.53]) seta(b, x, s.m, o); }, 1.55); }, s.y - q.y);
-    const m = this.arco = new THREE.Mesh(b.build(), g.M.prop); m.position.set(q.x, q.y, q.z); m.castShadow = true; g.scene.add(m);
-    /* letreiro, dos dois lados */
-    const c = document.createElement('canvas'); c.width = 512; c.height = 80; const x = c.getContext?.('2d'); if (x) { x.fillStyle = LARANJA; x.fillRect(0, 0, 512, 80); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 58px "Lilita One",sans-serif'; x.fillText('CORRIDA DE RUA', 256, 44, 480); const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const mt = this.mt = new THREE.MeshLambertMaterial({ map: t }), pl = new THREE.PlaneGeometry(T * 2 - 0.1, 1.1); this.letra = [0, 1].map(k => { const l = new THREE.Mesh(pl, mt); l.position.set(0, 5.695, k ? 0.14 : -0.14).applyAxisAngle(new THREE.Vector3(0, 1, 0), q.yaw); l.rotation.y = q.yaw + (k ? 0 : Math.PI); m.add(l); return l; }); }
-    /* as três luzes da partida */
-    const s = new GB(); for (const k of [1, 0, -1]) for (const z of [-0.17, 0.17]) s.sphere(k * 0.62, 4.78, z, 0.2, 0.2, 0.09, [1, 1, 1], null, 12, 8); const l = this.luzes = new THREE.Mesh(s.build(), new THREE.MeshBasicMaterial({ vertexColors: true })); l.rotation.y = q.yaw; m.add(l); this.luz(0);
-    const B = this.corpo = g.phys.world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(q.x, q.y, q.z).setRotation({ x: 0, y: sin(q.yaw / 2), z: 0, w: cos(q.yaw / 2) })); for (const s of [-1, 1]) g.phys.world.createCollider(R.ColliderDesc.cuboid(0.24, 3.2, 0.24).setTranslation(s * W, 3, 0).setCollisionGroups(G.STATIC), B);
-  }
-  // n luzes vermelhas acesas; 4 = todas verdes
-  luz(n) { if (n === this.luzN && this.pintou) return; this.luzN = n; this.pintou = true; const a = this.luzes?.geometry.attributes.color; if (!a) return; const v = a.count / 6; for (let i = 0; i < a.count; i++) { const k = floor(i / v / 2), c = n === 4 ? [0.12, 1, 0.25] : k < n ? [1, 0.09, 0.04] : [0.09, 0.03, 0.03]; a.setXYZ(i, ...c); } a.needsUpdate = true; }
+  // O arco e as chapas de setas (js/pista/arco.js)
+  monta() { this.arco = new Arco(this.g, this.q, { setas: this.setas }); }
+  luz(n) { this.arco?.luz(n); }
 
   // ---------- Entrar, esperar pela partida, correr ----------
   get aberta() { const T = this.g.comum.agora; return !!this.q && T >= this.e.t0 && T < this.e.t1 - this.corta; }
@@ -104,7 +84,7 @@ export class Corrida {
   }
   confete() { const g = this.g, P = g.player.car?.rp || g.player.pos, C = [[1, 0.45, 0.1], [1, 0.85, 0.3], [0.2, 0.8, 0.75], [0.95, 0.95, 0.9]]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5, c = C[i % 4]; g.fx.spark.add({ x: P.x, y: P.y + 2.2, z: P.z, vx: sin(a) * s, vy: 4 + Math.random() * 5, vz: cos(a) * s, l: 1.4 + Math.random(), s0: 0.24, s1: 0.1, r: c[0], g: c[1], b: c[2], a: 0.95, grav: 5, drag: 1.1 }); } }
   fim(m) {
-    const g = this.g, H = g.hud, p = g.player; if (this.st === 'poe') g.fade(0); p.preso = p.grelha = false; this.st = ''; g.linha = null; g.setRoute(); H.race(); H.objective(''); for (const b of this.pilar || []) b.visible = false; g.n.tira('corrida:marco'); if (this.luzN !== 4) this.luz(0); this.avisou = false; if (this.acabou) { this.acabou = false; return; } this.S = this.k = 0; this.M.manda();
+    const g = this.g, H = g.hud, p = g.player; if (this.st === 'poe') g.fade(0); p.preso = p.grelha = false; this.st = ''; g.linha = null; g.setRoute(); H.race(); H.objective(''); for (const b of this.pilar || []) b.visible = false; g.n.tira('corrida:marco'); if (this.arco?.luzN !== 4) this.luz(0); this.avisou = false; if (this.acabou) { this.acabou = false; return; } this.S = this.k = 0; this.M.manda();
     if (m === 'carro') H.toast('O carro não aguentou. Na grelha há outro', 'mau'); else if (m === 'tempo') H.toast('Acabou o tempo a meio da tua volta', 'alerta'); else if (m === 'desistiu' || m === 'largou') H.toast('Saíste da corrida. Podes voltar a entrar');
   }
   // Os dois marcos que vêm a seguir, e no mapa a linha da pista
@@ -121,6 +101,6 @@ export class Corrida {
   nota(s) { return tempo(900 - s / 10); }
   get premio() { return max(500, round(this.e.kz / 100) * 50); }
   tira() {
-    const g = this.g, m = this.arco; this.it = null; if (this.st) g.n.acaba('tempo'); if (this.corpo) { g.phys.world.removeRigidBody(this.corpo); this.corpo = null; } if (m) { g.scene.remove(m); m.geometry.dispose(); this.luzes.geometry.dispose(); this.luzes.material.dispose(); this.letra?.[0].geometry.dispose(); this.tex?.dispose(); this.mt?.dispose(); this.arco = null; } for (const b of this.pilar || []) { g.scene.remove(b); b.geometry.dispose(); b.material.dispose(); } this.pilar = null; if (this.emp && !this.emp.removed) this.M.sobra(this.emp);
+    const g = this.g, m = this.arco; this.it = null; if (this.st) g.n.acaba('tempo'); m?.tira(); this.arco = null; for (const b of this.pilar || []) { g.scene.remove(b); b.geometry.dispose(); b.material.dispose(); } this.pilar = null; if (this.emp && !this.emp.removed) this.M.sobra(this.emp);
   }
 }

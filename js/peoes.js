@@ -110,7 +110,7 @@ export class Peds {
   }
   // De vez em quando: atravessar, parar, voltar para trás, descansar à sombra
   decide(e) {
-    if (e.reto) return false; const L = e.L, per = L.per, r = Math.random(); if (!e.corre || r < 0.3) for (const t of L.tr) { let d = e.s - t.s; d -= Math.round(d / per) * per; if (abs(d) > 0.4 + e.sp * 0.16 || e.ult === t) continue; e.ult = t; if (Math.random() < 0.42) { e.cruz = { T: t.T, l: t.l, f: 0, t: 0, v: 0, o: rnd(-1.2, 1.2) }; e.larga(); return true; } }
+    if (e.reto) return false; const L = e.L, per = L.per, r = Math.random(); if (!e.corre || r < 0.3) for (const t of L.tr) { let d = e.s - t.s; d -= Math.round(d / per) * per; if (abs(d) > 0.4 + e.sp * 0.16 || e.ult === t) continue; e.ult = t; if (!this.game.fechada && Math.random() < 0.42) { e.cruz = { T: t.T, l: t.l, f: 0, t: 0, v: 0, o: rnd(-1.2, 1.2) }; e.larga(); return true; } }
     if (e.corre) return false; if (r < 0.0045) { if (this.chove) return false; e.st = 'idle'; e.t = 0; e.wt = rnd(3, 11); this.poisa(e); return true; } if (r > 0.9965) { e.dir = -e.dir; e.o = -e.o; e.od = e.off = -e.off; }
     if (this.sol && !e.chapeu && r > 0.5 && r < 0.53 && !e.roda) for (const t of this.z.sombras.em(e.pos.x, e.pos.z, 3.4, this.W)) { const x = t.x - e.pos.x, z = t.z - e.pos.z; if (hypot(x, z) < 3.4 && !this.ocupado(t.x - sign(x) * 0.8, t.z - sign(z) * 0.8, 0.7)) { e.st = 'idle'; e.t = 0; e.wt = rnd(9, 30); e.gesto(e.mulher || Math.random() < 0.5 ? POSE.abana : POSE.olha, e.wt, 'leque'); if (e.pq !== POSE.abana) e.mao = null; return true; } } return false;
   }
@@ -118,7 +118,7 @@ export class Peds {
   poisa(e) { if (e.cesto && !e.semCesto) { e.gesto(0, 0); return; } const r = Math.random(), s = e.wt || 6; if (r < 0.34) e.gesto(POSE.telefona, s, 'telefone'); else if (r < 0.5) e.gesto(POSE.filma, s, 'camara'); else if (r < 0.62) e.gesto(POSE.come, s, pick(['garrafa', 'copo'])); else e.gesto(POSE.olha, s); }
   atravessa(e, dt) {
     const C = e.cruz, T = C.T, m = C.l ? -1 : 1, q = this.q; C.t += dt; if (C.f === 0) { const k = m * (T.w + 0.75); q.x = T.x + T.nx * k + T.dx * C.o - e.pos.x; q.z = T.z + T.nz * k + T.dz * C.o - e.pos.z; q.v = e.base; if (hypot(q.x, q.z) < 0.45) { C.f = 1; C.t = 0; } else if (C.t > 9) { e.cruz = null; this.volta(e); } }
-    else if (C.f === 1) { q.yaw = atan2(-T.nx * m, -T.nz * m); q.k = 5; C.v -= dt; if (C.v < 0) { C.v = 0.3 + Math.random() * 0.3; if (this.z.livre(T, e.base * 1.25, this.qv)) { C.f = 2; C.t = 0; } } if (C.t > 26) { e.cruz = null; this.volta(e); } }
+    else if (C.f === 1) { q.yaw = atan2(-T.nx * m, -T.nz * m); q.k = 5; C.v -= dt; if (C.v < 0) { C.v = 0.3 + Math.random() * 0.3; if (!this.game.fechada && this.z.livre(T, e.base * 1.25, this.qv)) { C.f = 2; C.t = 0; } } if (C.t > 26) { e.cruz = null; this.volta(e); } }
     else { const k = -m * (T.w + 1.7); q.x = T.x + T.nx * k + T.dx * C.o - e.pos.x; q.z = T.z + T.nz * k + T.dz * C.o - e.pos.z; const D = hypot(q.x, q.z), falta = T.sinal ? this.z.vermelho(T.n, T.ew) : 9; q.v = e.base * e.pressa * (falta < D / (e.base * 1.2) ? 1.9 : 1.2); if (D < 0.8 || C.t > (2 * T.w + 3) / e.base + 8) { const d = C.l ? T.a : T.b; e.L = d.L; e.s = d.s; e.dir = Math.random() < 0.5 ? 1 : -1; for (const t of d.L.tr) if (t.T === T) e.ult = t; e.cruz = null; e.tapado = 0; } }
   }
   // Quem vai em grupo segue ao lado de quem guia; onde não cabe, fica atrás
