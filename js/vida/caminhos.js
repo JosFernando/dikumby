@@ -80,12 +80,12 @@ export const OFICIOS = [
 export const feitos = (g, o) => o.k.reduce((a, k) => a + (S(g)[k] || 0), 0);
 export const servicos = g => OFICIOS.reduce((a, o) => a + feitos(g, o), 0);
 export function trabalho(g) {
-  const T = OFICIOS.reduce((a, o) => a + feitos(g, o), 0), D = OFICIOS.filter(o => feitos(g, o) > 0).length, kz = g.player.money, r = OFICIOS.filter(o => o.o && !feitos(g, o))[0] || OFICIOS[1], p = o => { const q = o.onde?.(g); return q ? { x: q.x, z: q.z } : null; };
+  const E = g.n.m.emprego, T = OFICIOS.reduce((a, o) => a + feitos(g, o), 0) + (S(g).turnos || 0), D = OFICIOS.filter(o => feitos(g, o) > 0).length, kz = g.player.money, r = OFICIOS.filter(o => o.o && !feitos(g, o))[0] || OFICIOS[1], p = o => { const q = o.onde?.(g); return q ? { x: q.x, z: q.z } : null; };
   return { estado: T ? `${T} ${T === 1 ? 'serviço feito' : 'serviços feitos'}` : 'Ainda não ganhaste nada a trabalhar', passos: [
     { t: 'Ganhar o primeiro kumbu', d: `O mais fácil: ${OFICIOS[0].t.toLowerCase()}. ${OFICIOS[0].d}`, ok: T > 0, onde: p(OFICIOS[0]), o: OFICIOS[0].o },
     { t: 'Fazer cinco serviços', d: `Sugestão: ${r.t.toLowerCase()}. ${r.d}`, ok: T >= 5, v: `${min(T, 5)} de 5`, onde: p(r), o: r.o }, { t: 'Experimentar quatro trabalhos', d: `Ainda não fizeste: ${r.t.toLowerCase()}. ${r.d}`, ok: D >= 4, v: `${min(D, 4)} de 4`, onde: p(r), o: r.o },
-    { t: 'Fazer trinta serviços', d: 'Quem trabalha seguido ganha mais por viagem.', ok: T >= 30, v: `${min(T, 30)} de 30`, onde: p(r), o: r.o }, { t: 'Juntar 50 000 Kz', d: 'Dá para comprar o T1 do Prenda e ainda sobra.', ok: kz >= 5e4 || (g.n.m.perfil?.c?.rico || 0) >= 5e4, v: fmtKz(kz), o: 'Junta 50 000 Kz' },
-  ], mais: [{ titulo: 'Todos os trabalhos' }, ...OFICIOS.map(o => ({ t: o.t, d: `${o.paga}. ${o.d}`, v: feitos(g, o) ? `${feitos(g, o)}×` : '', onde: p(o), feito: feitos(g, o) > 0 })), ...(g.n.m.contrabando ? [{ titulo: 'Fora da lei' }, g.n.m.contrabando.ficha] : [])] };
+    { t: 'Fazer trinta serviços', d: 'Quem trabalha seguido ganha mais por viagem.', ok: T >= 30, v: `${min(T, 30)} de 30`, onde: p(r), o: r.o }, ...(E ? [{ t: 'Ter emprego certo', d: 'Hipermercado, obra ou entregas de mota: faz um turno e recebe o salário.', ok: (S(g).turnos || 0) > 0, onde: E.porta(E.J || 'mota'), o: 'Fala com a chefia e pede emprego' }] : []), { t: 'Juntar 50 000 Kz', d: 'Dá para comprar o T1 do Prenda e ainda sobra.', ok: kz >= 5e4 || (g.n.m.perfil?.c?.rico || 0) >= 5e4, v: fmtKz(kz), o: 'Junta 50 000 Kz' },
+  ], mais: [...(E ? [{ titulo: 'Emprego com salário' }, ...E.linhas()] : []), { titulo: 'Todos os trabalhos' }, ...OFICIOS.map(o => ({ t: o.t, d: `${o.paga}. ${o.d}`, v: feitos(g, o) ? `${feitos(g, o)}×` : '', onde: p(o), feito: feitos(g, o) > 0 })), ...(g.n.m.contrabando ? [{ titulo: 'Fora da lei' }, g.n.m.contrabando.ficha] : [])] };
 }
 
 // ---------- Amor e família ----------

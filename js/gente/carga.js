@@ -25,6 +25,7 @@ export function comoSePega(o, gira, uma) {
 // Onde se arruma uma coisa num carro. Com mala: por trás, e fecha-se. Caixa aberta: por trás. Carro aberto ou sem mala: no banco de trás, por cima da porta
 // quem: de que lado está quem a leva
 export function sitioDe(v, quem) {
+  if (v.bau) return { tipo: 'caixa', p: V(0, v.bau[0], v.bau[1]), pe: V(0, 0, v.bau[1] - 0.74), yaw: 0 }; // a caixa das entregas, atrás do piloto
   const S = v.S, m = v.asp?.boca?.(); if (S.bed) return { tipo: 'caixa', p: V(0, S.bed[2] + 0.02, S.bed[0] + 0.5), pe: V(0, 0, S.bed[0] - 0.46), yaw: 0 };
   if (m && !(S.capota && v.asp.capAlvo)) return { tipo: 'mala', p: V(0, m.chao, m.meio), teto: m.alta ? 0 : m.teto, alto: m.alta ? S.H - m.chao - 0.16 : m.teto - 0.36, pe: V(0, 0, m.beira - 0.42), yaw: 0 };
   const a = lugar(v, 0), t = S.L < 8 && lugar(v, 2), z = t ? t.z : a ? a.z - 0.6 : -S.L * 0.16, y = t ? t.y + 0.04 : a ? a.y - 0.12 : (S.sill || 0.5), l = quem && v.local(quem, W).x < 0 ? -1 : 1; return { tipo: 'banco', p: V(0, y, z), pe: V(l * (S.W / 2 + 0.4), 0, z), yaw: -l * PI / 2 };

@@ -20,7 +20,8 @@ const casa = g => { for (const r of [24, 80, 260]) { const q = g.city.portas?.pe
 const hiper = k => g => { const p = g.city.hiper?.[k]?.porta; return p && { x: p.x, z: p.z }; };
 
 export const COISAS = [
-  { g: 'Ganhar kumbu', d: 'Táxi, mota, pesca e ofícios de rua', L: [
+  { g: 'Ganhar kumbu', d: 'Emprego com salário, táxi, mota e ofícios de rua', L: [
+    { t: 'Ter emprego com salário', d: 'Hipermercado, obra ou entregas de mota. Faz-se o turno, recebe-se no fim e sobe-se de posto.', onde: g => g.n.m.emprego?.porta(g.n.m.emprego.J || 'mota'), ok: g => (g.stats.turnos || 0) > 0, valor: (g, n) => n.m.emprego?.cargo() || '' },
     { t: 'Fazer de candongueiro', d: 'Ao volante de um táxi azul e branco, aceita o serviço e leva gente.', onde: paragem },
     { t: 'Trabalhar de piloto', d: 'Fala com quem manda nas praças de motas.', onde: marca('tr:praca') },
     { t: 'Pescar na baía', d: 'Pede a cana a quem está a pescar. De manhã e ao fim da tarde picam melhor.', onde: P('marginal') },

@@ -32,7 +32,7 @@ const VAO = { frente: [[-2.95, -1.85, 0, 10], [1.1, 2.9, 4, 10]], tras: [[-1.6, 
 const ran0 = s => { let r = s; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
 
 export class Terreno {
-  constructor(g, id) { const L = LOTES[id]; Object.assign(this, { g, id, L, x: L.x, z: L.z, yaw: L.yaw, C: cos(L.yaw), S: sin(L.yaw), M: null, chave: '' }); }
+  constructor(g, id, L = LOTES[id]) { Object.assign(this, { g, id, L, x: L.x, z: L.z, yaw: L.yaw, C: cos(L.yaw), S: sin(L.yaw), M: null, chave: '' }); }
   get y() { if (this._y === undefined) { let y = -99; for (const a of [-6.6, -3.3, 0, 3.3, 6.6]) for (const b of [-7, -3.5, 0, 3.5, 7]) { const [x, z] = this.p(a, b); y = max(y, this.g.city.ground(x, z)); } this._y = y + 0.03; } return this._y; }
   p(x, z) { return [this.x + this.C * x + this.S * z, this.z - this.S * x + this.C * z]; }
   em(x, z, h = 0) { const [X, Z] = this.p(x, z), fora = z > 7.3 || abs(x) > 7; return { x: X, z: Z, y: (fora ? this.g.city.ground(X, Z) : this.y) + h }; }
@@ -65,7 +65,7 @@ export function ergue(t, S) {
   const { f, p = 0, tel = 'zinco', meu } = S, k = new Montagem(t.g, t.x, t.y, t.z, t.yaw), a = k.a, C = (...q) => k.caixa(...q), r = ran0(11 + t.id.length * 37), feita = f >= 5, { x0, x1, z0, z1, base } = CASA;
   C(0, -0.62, 0, 14.2, 0.62, 15, TERRA, { solido: true }); for (let i = 0; i < 15; i++) C(-6 + r() * 12, 0, 2.8 + r() * 4, 0.5 + r() * 1.1, 0.006, 0.4 + r() * 0.8, shade(TERRA, 0.88 + r() * 0.18), { yaw: r() * 3 });
   if (!meu) { vende(k, t); return k.acaba(); }
-  if (f === 0) fundacao(k, p); else { C(0, -0.05, (z0 + z1) / 2, x1 - x0 + 0.24, base + 0.05, z1 - z0 + 0.24, BETAO, { solido: true }); if (f === 1) { const n = p * FIADAS, c = Math.ceil(n); for (const [i, [e, w, a0, a1, V]] of LADOS.entries()) parede(k, e, w, a0, a1, base, c, V, BLOCO, i ? 1 : c - n > 0.01 ? 1 - (c - n) : 1); if (c) solidos(k, max(0.2, (c - 1) * BL.h)); for (const x of [x0, x1]) for (const z of [z0, z1]) for (const d of [-0.05, 0.05]) k.tubo([[x + (x < 0 ? 0.1 : -0.1) + d, base, z + (z < 0 ? 0.08 : -0.08) - d], [x + (x < 0 ? 0.1 : -0.1) + d, base + CASA.h + 0.35, z + (z < 0 ? 0.08 : -0.08) - d]], 0.008, '#6b4a38', 4); if (c > 6) andaime(k, z1 + 0.75); } }
+  if (f === 0) fundacao(k, p); else { C(0, -0.05, (z0 + z1) / 2, x1 - x0 + 0.24, base + 0.05, z1 - z0 + 0.24, BETAO, { solido: true }); if (f === 1) { const n = p * FIADAS, c = Math.ceil(n); for (const [i, [e, w, a0, a1, V]] of LADOS.entries()) parede(k, e, w, a0, a1, base, c, V, BLOCO, i ? 1 : c - n > 0.01 ? 1 - (c - n) : 1); if (c) solidos(k, max(0.2, (c - 1) * BL.h)); for (const x of [x0, x1]) for (const z of [z0, z1]) for (const d of [-0.05, 0.05]) k.tubo([[x + (x < 0 ? 0.1 : -0.1) + d, base, z + (z < 0 ? 0.08 : -0.08) - d], [x + (x < 0 ? 0.1 : -0.1) + d, base + CASA.h + 0.35, z + (z < 0 ? 0.08 : -0.08) - d]], 0.008, '#6b4a38', 4); if (c > 7 || S.andaime) andaime(k, z1 + 0.75); } }
   if (f >= 2 && !feita) { const reb = f === 4 ? p : 0; for (const [e, w, a0, a1, V] of LADOS) if (reb < 0.3) parede(k, e, w, a0, a1, base, FIADAS, V, BLOCO); else lisa(k, e, w, a0, a1, base, base + CASA.h, V, reb < 0.6 ? col('#b9b4a8') : col(CORES_CASA[S.cor || 0].c)); solidos(k, CASA.h); }
   if (f === 2) { cobertura(k, tel, p); andaime(k, z1 + 0.75); } if (f > 2) cobertura(k, tel, 1); if (tel !== 'laje' && (f > 2 || f === 2 && p >= 0.85)) remate(k, f === 4 && p >= 0.6 || feita ? CORES_CASA[S.cor || 0].c : f === 4 && p >= 0.3 ? '#b9b4a8' : BLOCO, f === 4 && p >= 0.3 || feita ? 0.1 : 0.08);
   if (f === 3) vaos(k, p, S); if (f === 4) vaos(k, 1, S);
