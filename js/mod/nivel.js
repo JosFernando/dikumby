@@ -59,12 +59,12 @@ export default class Nivel {
   // Só se vê de perto, parado ou a passo, por cima de quem está mesmo à frente. É o mesmo dinheiro que sai num assalto
   quem() {
     const g = this.g, n = g.n, p = g.player, R = n.m.rua; if (!R?.kz || g.opt.nomes === false || p.st !== 'foot' || p.car || p.emb || p.swim || p.speed > 2.6 || g.cut || g.menuOpen || g.dying || n.vista || n.falando || n.act || n.dentro || g.missions.run || g.police.level) return null;
-    const y = p.cam.yaw, sx = sin(y), sz = cos(y); let b = null, m = 4.6; for (const e of g.peds.emRedor(p.pos.x, p.pos.z, 4.6, this.L ||= [])) { const x = e.pos.x - p.pos.x, z = e.pos.z - p.pos.z, d = hypot(x, z) || 1, v = d * (e === this.Q ? 0.75 : 1); if (v < m && (x * sx + z * sz) / d > 0.6 && Math.abs(e.pos.y - p.pos.y) < 1.5 && R.alveja(e)) { m = v; b = e; } } return b;
+    const y = p.cam.yaw, sx = sin(y), sz = cos(y); let b = null, m = 4.6; for (const e of g.peds.emRedor(p.pos.x, p.pos.z, 4.6, this.L ||= [])) { const x = e.pos.x - p.pos.x, z = e.pos.z - p.pos.z, d = hypot(x, z) || 1, v = d * (e === this.Q ? 0.75 : 1); if (v < m && (x * sx + z * sz) / d > 0.6 && Math.abs(e.pos.y - p.pos.y) < 1.5 && (e.rico || R.alveja(e))) { m = v; b = e; } } return b;
   }
   depois() {
     const g = this.g, B = this.B; if (!B) return; const T = performance.now(); if (T > this.tb) { this.tb = T + 160; const e = this.quem(); if (e !== this.Q) { this.Q = e; this.q0 = T; } }
     let e = this.Q, on = !!e && !e.gone && !g.missions.run && !g.n.vista && T - this.q0 > 420; if (on) { t1.set(e.pos.x, e.pos.y + 1.98 * (e._b?.root?.scale.x || 1), e.pos.z).project(g.camera); on = t1.z < 1 && Math.abs(t1.x) < 0.98 && Math.abs(t1.y) < 0.98 && !g.vida.fala.ocupa?.(e); } if (B.hidden === on) B.hidden = !on; if (!on) return;
-    const t = fmtKz(g.n.m.rua.kz(e)); if (t !== this.bt) this.bt = B.textContent = t; B.style.transform = `translate(${((t1.x * 0.5 + 0.5) * tela.w).toFixed(1)}px,${((0.5 - t1.y * 0.5) * tela.h).toFixed(1)}px) translate(-50%,-100%)`;
+    const t = (e.rico ? `${e.rico.nome} · ` : '') + fmtKz(g.n.m.rua.kz(e)); if (t !== this.bt) this.bt = B.textContent = t; B.style.transform = `translate(${((t1.x * 0.5 + 0.5) * tela.w).toFixed(1)}px,${((0.5 - t1.y * 0.5) * tela.h).toFixed(1)}px) translate(-50%,-100%)`;
   }
   // ---------- No perfil ----------
   quadro() {

@@ -50,7 +50,7 @@ export default class Telemovel {
   dePausa(id) { const a = this.g.n.apps.get(id); if (!a || this.h) return null; return this.hf = this.folha({ titulo: a.nome, sub: a.sub, fora: true, voltar: 'Voltar ao jogo', constroi: (c, h) => a.abre(c, h), fim: () => { this.hf = null; } }); }
   inicio(c) {
     const g = this.g, n = g.n, i = el('div', 'ini'), s = el('strong', 'hora', g.sky.clock); i.append(s, el('span', '', [n.m.perfil?.semana, { limpo: 'céu limpo', nublado: 'nuvens', chuva: 'chuva', cacimbo: 'cacimbo' }[g.sky.weather]].filter(Boolean).join(' · '))); const G = el('div', 'aps');
-    for (const a of [...n.apps.values()].sort((x, y) => x.ordem - y.ordem)) { const b = el('button'), k = a.conta?.() || 0; b.type = 'button'; b.dataset.app = a.id; b.append(quadrado(a), a.nome); if (k) b.append(el('em', '', k > 9 ? '9+' : k)); b.onclick = () => this.abreApp(a.id); G.append(b); } c.append(i); n.m.caminho?.cartao(c); c.append(G);
+    for (const a of [...n.apps.values()].filter(a => !a.quando || a.quando()).sort((x, y) => x.ordem - y.ordem)) { const b = el('button'), k = a.conta?.() || 0; b.type = 'button'; b.dataset.app = a.id; b.append(quadrado(a), a.nome); if (k) b.append(el('em', '', k > 9 ? '9+' : k)); b.onclick = () => this.abreApp(a.id); G.append(b); } c.append(i); n.m.caminho?.cartao(c); c.append(G);
   }
   linha(o, faz) { const b = el('button', 'lin' + (o.classe ? ' ' + o.classe : '')), s = el('span'); b.type = 'button'; if (o.bola) b.append(bola(o.bola)); s.append(el('strong', '', o.t)); if (o.d) s.append(el('small', '', o.d)); b.append(s); if (o.n) b.append(el('em', 'por', o.n)); else if (o.v) b.append(el('em', o.vc || '', o.v)); b.disabled = !faz; if (faz) b.onclick = faz; return b; }
   // ---------- O que fazer ----------

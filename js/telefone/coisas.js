@@ -21,6 +21,7 @@ export const COISAS = [
     { t: 'Trabalhar de piloto', d: 'Fala com quem manda nas praças de motas.', onde: marca('tr:praca') },
     { t: 'Pescar na baía', d: 'Pede a cana a quem está a pescar. De manhã e ao fim da tarde picam melhor.', onde: P('marginal') },
     { t: 'Dar uma mão', d: 'Quem precisa de ajuda acena. No mapa é um ponto de interrogação.', onde: marca('favor:') },
+    { t: 'Gente com muito kumbu', d: 'Sete pessoas ricas andam pela cidade com seguranças. Pede-lhes trabalho.', onde: g => g.n.m.ricos?.perto() },
     { t: 'Ofícios de rua', d: 'Engraxar, lavar carros, bater o pilão: fala com quem trabalha.' },
   ] },
   { g: 'De porta em porta', d: 'Casas, cantinas, salão, banco, cinema, hotel', quando: g => !!g.n.m.portas, L: [

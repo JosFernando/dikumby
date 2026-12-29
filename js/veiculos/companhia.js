@@ -24,14 +24,15 @@ export class Companhia {
   }
 
   // ---------- Entrar ----------
-  // A pessoa e dá a volta ao carro e entra. fim(k) quando está sentada, fim(null) se desistiu. o.max: segundos que espera; o.longe: metros
+  // A pessoa e dá a volta ao carro e entra. fim(k) quando está sentada, fim(null) se desistiu. o.max: segundos que espera; o.longe: metros;
+  // o.corre: a que velocidade vai; o.fica: o carro é dela, não sai por quem joga estar longe
   vem(e, v, fim, o = {}) {
     const q = this.livre(v), g = this.g; if (!q || !e || e.gone || e.st === 'rag') return null; const nome = nomePorta(q.s, q.tras), k = { ...q, v, e, fim, b: null, st: 'vem', t: 0, olha: null, gone: false, porta: v.asp?.tem?.(nome) ? nome : null, pes: g.n.m.gente.pes.de(e), max: 16, longe: 18, ...o };
     if (e.roda) g.peds.sai(e); e.lider = e.fita = e.cruz = null; e.keep = true; e.face = false; e.larga(); e.st = 'idle'; e.wt = 1e9; e.poseExtra = e.aposPose = null; guia(e); this.L.push(k); this.caminho(k); return k;
   }
   // Do lado de lá do carro passa-se pela frente ou por trás, conforme o que estiver mais à mão
   caminho(k) {
-    const { v, e, s } = k, g = this.g, W = v.S.W / 2 + 0.62, C = v.S.L / 2 + 0.75, l = v.local(e.pos, t2), lx = l.x, lz = l.z, de = lx < 0 ? -1 : 1, fz = lz < 0 ? -1 : 1, vel = hypot(lx, lz) > 9 || g.sky.rain > 0.4 ? 3.2 : 2, P = (x, z, r) => { const p = v.world(t1.set(x, 0, z), t1); return { x: p.x, z: p.z, v: vel, r }; };
+    const { v, e, s } = k, g = this.g, W = v.S.W / 2 + 0.62, C = v.S.L / 2 + 0.75, l = v.local(e.pos, t2), lx = l.x, lz = l.z, de = lx < 0 ? -1 : 1, fz = lz < 0 ? -1 : 1, vel = k.corre || (hypot(lx, lz) > 9 || g.sky.rain > 0.4 ? 3.2 : 2), P = (x, z, r) => { const p = v.world(t1.set(x, 0, z), t1); return { x: p.x, z: p.z, v: vel, r }; };
     e.vai = []; if (de !== s) { if (abs(lz) < C) e.vai.push(P(de * (W + 0.15), fz * C, 0.5)); e.vai.push(P(s * (W + 0.15), fz * C, 0.5)); } else if (abs(lx) < W && abs(lz) > C - 0.3) e.vai.push(P(s * (W + 0.15), fz * C, 0.5)); e.vai.push(P(s * W, k.z, 0.3)); k.x0 = v.pos.x; k.z0 = v.pos.z;
     e.chegou = () => { if (k.st === 'vem') { k.st = 'abre'; k.t = 0; } };
   }
@@ -56,7 +57,7 @@ export class Companhia {
       if (k.st === 'vem' || k.st === 'abre') {
         if (e.gone || e.st !== 'idle') { this.desiste(k, 'susto'); continue; } if (k.st === 'abre') { this.abre(k, dt); continue; } const d = hypot(e.pos.x - v.pos.x, e.pos.z - v.pos.z); if (d > k.longe || k.t > k.max) { this.desiste(k, 'longe'); continue; }
         if (v.speed > 1.6) { e.vai = []; e.olhar = v.pos; k.mexeu = true; } else if (k.mexeu || hypot(v.pos.x - k.x0, v.pos.z - k.z0) > 0.5) { k.mexeu = false; this.caminho(k); }
-      } else if (k.st === 'entra') { if (k.t > 1.6) this.sentou(k); } else { /* sozinho no carro, com quem conduz já longe: sai e segue a pé */ const J = g.player; k.fora = J.car === v ? 0 : k.fora + (hypot(F.x - v.pos.x, F.z - v.pos.z) > 25 ? 1 : 0.34) * dt; if (k.fora > 20) { const q = this.desce(k); k.saiu?.(q, 'esquecido'); } }
+      } else if (k.st === 'entra') { if (k.t > 1.6) this.sentou(k); } else { /* sozinho no carro, com quem conduz já longe: sai e segue a pé */ const J = g.player; k.fora = J.car === v || k.fica ? 0 : k.fora + (hypot(F.x - v.pos.x, F.z - v.pos.z) > 25 ? 1 : 0.34) * dt; if (k.fora > 20) { const q = this.desce(k); k.saiu?.(q, 'esquecido'); } }
     }
   }
   // Em cada desenho, como quem vai ao volante (carros/sentado.js)
