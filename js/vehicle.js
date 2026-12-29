@@ -47,7 +47,7 @@ export class Vehicle {
     // Visual
     this.asp = new Aspecto(this, o); this.mat = this.asp.mat; this.uL = this.mat.userData.uL.value; this.mesh = this.asp.mesh; this.mesh.position.copy(this.pos); this.mesh.quaternion.copy(this.quat); if (S.candongo) this.placa = this.asp; game.vehicles.add(this);
   }
-  remove() { if (this.removed) return; const g = this.game; for (const c of this.cols) g.phys.disown(c); g.phys.world.removeRigidBody(this.body); g.vehicles.delete(this); this.removed = true; g.onVehicleRemoved?.(this); this.asp.fim(); }
+  remove() { if (this.removed) return; const g = this.game; if (this.j) g.juntos.adeus(this); for (const c of this.cols) g.phys.disown(c); g.phys.world.removeRigidBody(this.body); g.vehicles.delete(this); this.removed = true; g.onVehicleRemoved?.(this); this.asp.fim(); }
   local(p, out = V()) { return out.copy(p).sub(this.pos).applyQuaternion(q.copy(this.quat).invert()); }
   world(p, out = V()) { return out.copy(p).applyQuaternion(this.quat).add(this.pos); }
 

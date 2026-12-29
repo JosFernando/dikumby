@@ -56,7 +56,7 @@ export class Nuvem {
 
   // ---- Ligações ----
   abre() {
-    if (this.nova) return; const u = new URL(this.url); u.searchParams.set('sala', this.sala); u.searchParams.set('eu', this.eu); u.searchParams.set('ap', aparelho()); u.searchParams.set('d', TEL ? 't' : 'p'); u.searchParams.set('v', '2'); let w; try { w = new WebSocket(u); w.binaryType = 'arraybuffer'; } catch { this.tenta = agora() + 5000; return; } this.nova = w; w.t = agora();
+    if (this.nova) return; const u = new URL(this.url); u.searchParams.set('sala', this.sala); u.searchParams.set('eu', this.eu); u.searchParams.set('ap', aparelho()); u.searchParams.set('d', TEL ? 't' : 'p'); u.searchParams.set('v', '2'); u.searchParams.set('r', '1'); let w; try { w = new WebSocket(u); w.binaryType = 'arraybuffer'; } catch { this.tenta = agora() + 5000; return; } this.nova = w; w.t = agora();
     w.onmessage = m => { if (typeof m.data !== 'string') { w.t = agora(); if (w === this.w || this.mais.includes(w)) this.move(w, new Uint8Array(m.data)); return; } let o; try { o = JSON.parse(m.data); } catch { return; } w.t = agora(); if (o.t === 'ola') { this.r.g.comum?.ouve(o); this.aceita(w, o); } else if (o.t === 'vivo') this.r.g.comum?.ouve(o); else if (w === this.w || this.mais.includes(w)) this.ouve(o, w); }; w.onclose = e => this.fechou(w, e.code, e.reason);
   }
   fecha(w, adeus) { if (!w) return; w.onclose = w.onmessage = null; try { if (adeus && w.readyState === 1) w.send('{"adeus":1}'); w.close(1000); } catch { /* já estava */ } }
@@ -66,7 +66,7 @@ export class Nuvem {
   // muda-se para onde se caiu, e o servidor manda os outros vir cá ter. Pelo meio ninguém desaparece: enquanto houver amigos que
   // só se vêem numa ligação antiga, ela fica aberta ao lado da nova
   aceita(w, o) {
-    if (w !== this.nova) return; this.nova = null; const T = agora(), v = this.w, G = o.todos || [], viva = v?.readyState === 1, igual = viva && v.casa === o.casa ? v : this.mais.find(m => m.casa === o.casa); let fica = true; w.casa = o.casa; w.fim = T + (o.vida || 280) * 1000; w.gente = new Set(G.map(a => a.id)); w.ult = {}; w.bin = o.b === 2; w.vagas = []; for (const a of G) w.vagas[a.s] = a.id; this.falhas = 0; this.max = o.max || 8; this.r.eu = o.id;
+    if (w !== this.nova) return; this.nova = null; const T = agora(), v = this.w, G = o.todos || [], viva = v?.readyState === 1, igual = viva && v.casa === o.casa ? v : this.mais.find(m => m.casa === o.casa); let fica = true; w.casa = o.casa; w.fim = T + (o.vida || 280) * 1000; w.gente = new Set(G.map(a => a.id)); w.ult = {}; w.bin = o.b === 2; w.rua = o.r === 1; w.vagas = []; for (const a of G) w.vagas[a.s] = a.id; this.falhas = 0; this.max = o.max || 8; this.r.eu = o.id;
     if (viva && o.casa !== (this.alvo || v.casa)) { const resta = v.fim - T, n = ++this.erros; fica = !(resta > 5000 && (this.alvo ? n < (this.la > v.gente.size + 1 ? 8 + Math.min(12, this.la) : 4) : v.gente.size && resta > 14000)); if (fica) w.send('{"mora":1}'); }
     if (igual) { this.fecha(igual); if (igual !== v) this.mais = this.mais.filter(m => m !== igual); } // o servidor já trocou uma pela outra
     if (fica || igual === v) { if (viva && igual !== v) this.mais.unshift(v); this.w = w; } else if (G.some(a => !this.ve(a.id))) this.mais.push(w); else this.fecha(w, true);
@@ -78,10 +78,11 @@ export class Nuvem {
   carro(c, d) { if (!('c' in d)) return; const f = Array.isArray(d.c) ? d.c : null; c.c0 = f && f.slice(0, 3); if (f?.length > 15) c.cd = f.slice(3); c.c = c.c0 && c.cd ? [...c.c0, ...c.cd] : null; }
   // O movimento de toda a gente que está à volta, numa só mensagem: de cada um, o lugar que tem na sala e os bytes (js/pacote.js)
   move(w, d) {
-    if (d[0] !== 2) return; for (let o = 1, n = 0; o < d.length; o += n + 1) { n = mede(d, o + 1); if (!n) return; const i = w.vagas?.[d[o]], c = i && this.ve(i) === w && this.cru.get(i); if (!c) continue; const m = abre(d, o + 1); if (m.c && !c.c0) continue; c.t = m.t; c.p = m.p; c.s = m.s; c.a = m.a; c.cd = m.c; c.c = m.c && [...c.c0, ...m.c]; this.r.recebe(i, c); }
+    if (d[0] === 3) { const i = w.vagas?.[d[1]]; if (i && this.ve(i) === w) this.r.g.juntos?.chega(i, d); return; } if (d[0] !== 2) return; for (let o = 1, n = 0; o < d.length; o += n + 1) { n = mede(d, o + 1); if (!n) return; const i = w.vagas?.[d[o]], c = i && this.ve(i) === w && this.cru.get(i); if (!c) continue; const m = abre(d, o + 1); if (m.c && !c.c0) continue; c.t = m.t; c.p = m.p; c.s = m.s; c.a = m.a; c.cd = m.c; c.c = m.c && [...c.c0, ...m.c]; this.r.recebe(i, c); }
   }
   ouve(o, w) {
     if (o.t === 'e') { w.gente.add(o.id); if (o.s !== undefined) w.vagas[o.s] = o.id; if (this.ve(o.id) !== w) return; const e = junta(this.cru.get(o.id) || {}, o.e); this.carro(e, o.e); this.cru.set(o.id, e); if (e.p) this.r.recebe(o.id, e); }
+    else if (o.t === 'rua') { if (this.ve(o.id) === w) this.r.g.juntos?.ouve(o.id, o.r); }
     else if (o.t === 'todos') { for (const a of o.todos) { w.gente.add(a.id); if (a.s !== undefined) w.vagas[a.s] = a.id; if (this.ve(a.id) === w) this.poe(a.id, a.e); } }
     else if (o.t === 'fora') { w.gente.delete(o.id); this.arruma(); }
     else if (o.t === 'recado' || o.t === 'prenda') this.r.daCasa(o); else if (o.t === 'mudo') this.r.calado(Number(o.ate) || 0);
@@ -122,6 +123,10 @@ export class Nuvem {
   // De quanto em quanto tempo se manda: sem ninguém, quase nada; com amigos à vista, dez vezes por segundo; ao pé uns dos outros, vinte
   passo() { if (!this.cru.size) return 0.5; const p = this.r.g.focus; let d = 1e9; for (const a of this.r.amigos.values()) d = Math.min(d, Math.hypot(a.pos.x - p.x, a.pos.z - p.z)); return d < 30 && this.w?.bin ? 0.05 : d < 240 ? 0.095 : d < 600 || !this.aberta ? 0.3 : 0.6; }
   envia(e) { for (const w of [this.w, ...this.mais]) this.segue(w, e); }
+  // A rua de todos (js/mod/juntos.js): o andamento dos carros e da gente em bytes, e o que cada um é por texto. para: só a essa pessoa
+  get rua() { return !!this.w?.rua && this.w.readyState === 1; }
+  ruaB(B) { for (const w of [this.w, ...this.mais]) if (w?.rua && w.readyState === 1 && w.bufferedAmount < 2500) w.send(B); }
+  ruaJ(L, a) { const s = JSON.stringify(a ? { rua: L, a } : { rua: L }); for (const w of a ? [this.ve(a)] : [this.w, ...this.mais]) if (w?.rua && w.readyState === 1 && w.bufferedAmount < 16000) w.send(s); }
   segue(w, e) {
     if (w?.readyState !== 1 || w.bufferedAmount > 8000) return; const T = agora(), U = w.ult, d = {}, tudo = !U.x; let n = 0; U.x ||= {};
     for (const k of w.bin ? FIXAS : CHAVES) { const v = w.bin && k === 'c' && e.c ? e.c.slice(0, 3) : e[k] ?? null, s = JSON.stringify(v); if (U[k] === s) continue; U[k] = s; d[k] = v; n++; }
