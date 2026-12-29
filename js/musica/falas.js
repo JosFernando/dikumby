@@ -166,6 +166,12 @@ export const ACONTECE = {
   carrinha: ['Uma carrinha de valores anda {em} com a porta aberta. Cai um maço em cada curva!', 'Se virem uma carrinha a perder kumbu {em}, não avisem o condutor!'],
   mala: ['Perderam-se malas de kumbu {em}. Quem as achar, não precisa de ligar para cá!', 'Há malas cheias escondidas {em}. Sigam o apito do telefone!'],
   bola: ['Penáltis na rua {em}! O guarda-redes diz que ninguém lhe marca.', '{Em} há baliza, bola e um guarda-redes vaidoso. Vão lá calá-lo!'],
+  meta: ['Corrida relâmpago! Há uma meta algures na cidade. Vale tudo menos asas.', 'Quem for a pé, corra. Quem for de carro, também!'],
+  buzio: ['Há um búzio de ouro escondido em Luanda. Eu já espreitei debaixo da mesa!', 'Procura-se um búzio dourado. Quem o achar, não o ponha a secar!'],
+  quente: ['Anda por aí uma mala que dá kumbu a quem a segura. Mas ninguém a segura muito tempo!', 'A mala quente está {em}. Cuidado, que queima!'],
+  procurado: ['Há uma pessoa procurada pela cidade inteira. Se fores tu, desliga o rádio e corre!', 'Procura-se! Quem apanhar, ganha. Quem fugir, ganha mais!'],
+  camiao: ['Um camião cheio de kumbu anda às voltas {em}. O dono jura que é tudo salário!', 'O camião do Dom Falcato passou {em}. Parece que ia com pressa!'],
+  kalema: ['O mar da baía está a fugir! Quem deixou a torneira aberta?', 'Atenção à baía: o mar foi-se embora, mas volta. E volta zangado!'],
   modo: ['Hoje a cidade acordou diferente. Se não notaram, olhem outra vez!', 'Não ajustem o rádio: hoje a banda está mesmo assim.'],
 };
 // Publicidade: negócios que só existem aqui

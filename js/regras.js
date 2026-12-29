@@ -5,16 +5,18 @@
 export const TEMPOS = ['limpo', 'nublado', 'chuva', 'cacimbo'];
 // Cada regra: uma lista fechada de valores, ou um intervalo { de, a }. O que não estiver aqui não entra, venha de onde vier.
 // Cidade: hora e tempo fixam o céu; transito e gente dizem quanta gente e quantos carros há na rua; policia 0 folga, 1 normal, 2 dura; auto 0
-//   tira os acontecimentos que a cidade marca sozinha.
-// Dinheiro: kz multiplica o que se ganha a trabalhar; precos multiplica o que custam as coisas.
+//   tira os acontecimentos que a cidade marca sozinha; stops é de quantas em quantas há operações stop (0 nenhuma), fila 1 deixa os carros a
+//   passo, e só as motas passam bem.
+// Dinheiro: kz multiplica o que se ganha a trabalhar; precos o que custam as coisas; viagens o que rende levar gente (candongueiro, mota,
+//   boleias) e contra o que paga a carga sem papéis.
 // Carros: forca do motor, nitro sem fim, dura 1 não se amassam nem ardem, bater 0 os dos jogadores passam uns pelos outros.
 // Corpo: corre, salto, peso (a gravidade: 0,17 é a da Lua), cabeca, vida (por quanto se multiplica o que magoa), cura 1 volta depressa.
 // Jogadores: fogo 0 ninguém magoa ninguém, armas 0 guardadas, nomes 0 escondidos, texto 0 só frases e gestos.
 // Técnica: leve 1 poupa a imagem nos telemóveis; cabe é quantas pessoas entram em cada cidade (só o servidor a usa).
 const F = (de, a) => ({ de, a }), tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const REGRAS = {
-  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), auto: [0],
-  kz: F(1, 5), precos: F(0.25, 2),
+  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), stops: F(0, 4), fila: [1], auto: [0],
+  kz: F(1, 5), viagens: F(1, 5), contra: F(1, 5), precos: F(0.25, 2),
   forca: F(0.5, 3), nitro: [1], dura: [1], bater: [0],
   corre: F(1, 1.6), salto: F(1, 4), peso: F(0.1, 1), cabeca: F(0.6, 2.5), vida: F(0, 3), cura: [1],
   fogo: [0], armas: [0], nomes: [0], texto: [0],
@@ -28,13 +30,14 @@ export const NORMAL = { precos: 1, forca: 1, nitro: 0, dura: 0, bater: 1, corre:
 // ---------- Acontecimentos ----------
 // dobro ganhos a dobrar · cabaz a caça ao kumbu · chuva de kumbu · festa de rua · corrida de rua · modo várias regras de uma vez, com o seu
 // tempo · apagao falta de luz · carrinha a dos valores, que perde maços pelo caminho · mala malas perdidas · bola penáltis na rua · ano a
-// passagem de ano, sempre na Marginal
-export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola', 'ano'];
+// passagem de ano, sempre na Marginal · meta a corrida relâmpago · buzio o búzio dourado · quente a mala quente · procurado · camiao o do
+// dinheiro · kalema o mar que foge, sempre na baía, do lado da Ilha
+export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola', 'ano', 'meta', 'buzio', 'quente', 'procurado', 'camiao', 'kalema'];
 // Os que se passam num sítio. Sem sítio marcado, calha-lhes um, o mesmo para toda a gente (a falta de luz precisa sempre de sítio)
-export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola'];
+export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola', 'meta', 'buzio', 'quente', 'camiao'];
 // O que pagam se quem marca não disser outra coisa (na passagem de ano, a prenda de quem lá está à meia-noite), e quantos: maços de cada vez,
-// voltas à pista, malas, minutos de festa depois da meia-noite
-export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5] };
+// voltas à pista, malas, minutos de festa depois da meia-noite, metas, búzios. Na mala quente é por segundo; no camião, por saco
+export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027, meta: 1500, buzio: 8000, quente: 40, procurado: 4000, camiao: 700, kalema: 300 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5], meta: [1, 12, 3], buzio: [1, 8, 2] };
 // Regras que não entram num modo: mexem com a ligação ou com a imagem, não com o jogo
 const FORA = new Set(['cabe', 'leve', 'auto']);
 // As regras de um modo, já verificadas; nada se não sobrar nenhuma
@@ -50,7 +53,10 @@ export const MODOS = [
   { n: 'Corpo de ferro', R: { vida: 0.4, cura: 1 } },
   { n: 'Estrada livre', R: { transito: 0.35, nitro: 1 } },
   { n: 'Chapa dura', R: { dura: 1, forca: 1.3 } },
-  { n: 'Pernas de corredor', R: { corre: 1.5, cura: 1 } }
+  { n: 'Pernas de corredor', R: { corre: 1.5, cura: 1 } },
+  { n: 'Operação stop', R: { stops: 4, policia: 1.6, contra: 3 } },
+  { n: 'Trânsito louco', R: { transito: 1.5, fila: 1 } },
+  { n: 'Hora do candongueiro', R: { viagens: 2 } }
 ];
 
 // ---------- Por palavras ----------
@@ -62,8 +68,12 @@ const DIZ = {
   transito: v => v === 0 ? 'ruas sem carros' : v < 1 ? 'pouco trânsito' : v > 1 ? 'muito trânsito' : 'trânsito normal',
   gente: v => v === 0 ? 'ruas sem gente' : v < 1 ? 'pouca gente na rua' : v > 1 ? 'ruas cheias de gente' : 'gente normal na rua',
   policia: v => v === 0 ? 'polícia de folga' : v < 1 ? 'polícia distraída' : v > 1 ? 'polícia dura' : 'polícia normal',
+  stops: v => v === 0 ? 'sem operações stop' : v < 1 ? 'poucas operações stop' : v > 1 ? 'polícia a parar carros em todo o lado' : 'operações stop normais',
+  fila: () => 'filas em toda a parte: só as motas passam bem',
   auto: () => 'sem os acontecimentos da cidade',
   kz: v => v === 1 ? 'ganhos normais' : v === 2 ? 'ganhos a dobrar' : `ganhos ×${v1(v)}`,
+  viagens: v => v === 1 ? 'viagens ao preço normal' : `levar gente rende ${vezes(v)}`,
+  contra: v => v === 1 ? 'contrabando ao preço normal' : `contrabando a pagar ${vezes(v)}`,
   precos: v => v === 0.5 ? 'preços a metade' : v < 1 ? `preços ${Math.round((1 - v) * 100)} % mais baixos` : v > 1 ? `tudo ${Math.round((v - 1) * 100)} % mais caro` : 'preços normais',
   forca: v => v < 1 ? 'carros mais fracos' : v === 2 || v === 3 ? `carros com ${vezes(v)} da força` : v > 1 ? 'carros mais fortes' : 'força normal',
   nitro: () => 'nitro sem fim',

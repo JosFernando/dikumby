@@ -22,6 +22,7 @@ export class Carrinha {
     for (const [x, z, t] of C) if ((L = yield* volta(g, x, z, t, s))) break; if (!L) { this.mau = true; return; } this.P = yield* faixa(g, L); this.onde(); this.M.marcaJ();
   }
   // Quantos segundos leva de caminho; antes de começar está parada na partida
+  get pausa() { return false; }
   get anda() { return max(0, (this.g.comum.agora - this.e.t0) / 1000); }
   onde() { const o = naFaixa(this.P, this.u = this.anda, this.o); (this.q ||= {}).x = o.x; this.q.z = o.z; this.q.y = o.y; return o; }
   // Aonde levar quem quer ir ter com ela: um bocado mais à frente, para a ver chegar
@@ -34,11 +35,11 @@ export class Carrinha {
 
   // ---------- A carrinha ----------
   poe(o) {
-    const g = this.g; g.traffic.desocupa?.(o.x, o.z, 9); const v = this.v = new Vehicle(g, 'valores', '#e9e6dc', new THREE.Vector3(o.x, o.y + 0.05, o.z), atan2(o.dx, o.dz), { dirt: 0.35 }); v.keep = v.moved = true; v.driver = this; v.lock = 'Esta não pára para ninguém'; v.abre = true; v.hazard = true; v.engineOn = true; v.body.setGravityScale(0, true); v.body.setLinvel({ x: o.dx * o.v, y: 0, z: o.dz * o.v }, true); v.step = dt => this.leva(v, dt); this.uv = this.u;
+    const g = this.g; g.traffic.desocupa?.(o.x, o.z, 9); const v = this.v = new Vehicle(g, 'valores', this.pinta || '#e9e6dc', new THREE.Vector3(o.x, o.y + 0.05, o.z), atan2(o.dx, o.dz), { dirt: 0.35 }); v.keep = v.moved = true; v.driver = this; v.lock = 'Esta não pára para ninguém'; v.abre = true; v.hazard = true; v.engineOn = true; v.body.setGravityScale(0, true); v.body.setLinvel({ x: o.dx * o.v, y: 0, z: o.dz * o.v }, true); v.step = dt => this.leva(v, dt); this.uv = this.u;
   }
   // Segue o caminho pela hora, mas é um carro a sério: cede às pancadas e empurra quem se puser à frente
   leva(v, dt) {
-    this.uv += dt; const o = naFaixa(this.P, this.uv, this.a ||= {}), b = v.body, p = b.translation(), r = b.rotation(), sp = this.anda > 0 ? o.v : 0; v.pp.copy(v.pos); v.pq.copy(v.quat); v.pos.set(p.x, p.y, p.z); v.quat.set(r.x, r.y, r.z, r.w); q1.setFromAxisAngle(CIMA, atan2(o.dx, o.dz)).multiply(q2.setFromAxisAngle(LADO, -Math.atan(o.sobe))); const ex = o.x - p.x, ey = o.y + 0.03 - p.y, ez = o.z - p.z, vx = o.dx * sp, vy = o.sobe * sp, vz = o.dz * sp;
+    const p0 = this.pausa; if (!p0) this.uv += dt; const o = naFaixa(this.P, this.uv, this.a ||= {}), b = v.body, p = b.translation(), r = b.rotation(), sp = this.anda > 0 && !p0 ? o.v : 0; v.pp.copy(v.pos); v.pq.copy(v.quat); v.pos.set(p.x, p.y, p.z); v.quat.set(r.x, r.y, r.z, r.w); q1.setFromAxisAngle(CIMA, atan2(o.dx, o.dz)).multiply(q2.setFromAxisAngle(LADO, -Math.atan(o.sobe))); const ex = o.x - p.x, ey = o.y + 0.03 - p.y, ez = o.z - p.z, vx = o.dx * sp, vy = o.sobe * sp, vz = o.dz * sp;
     if (ex * ex + ey * ey + ez * ez > 64) { b.setTranslation({ x: o.x, y: o.y + 0.03, z: o.z }, true); b.setRotation(q1, true); b.setLinvel({ x: vx, y: vy, z: vz }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); v.pos.set(o.x, o.y + 0.03, o.z); v.pp.copy(v.pos); v.quat.copy(q1); v.pq.copy(q1); }
     else { const l = b.linvel(), w = b.angvel(), k = 1 - Math.exp(-dt * 16), K = 6; b.setLinvel({ x: lerp(l.x, vx + ex * K, k), y: lerp(l.y, vy + ey * K, k), z: lerp(l.z, vz + ez * K, k) }, true); q2.copy(v.quat).invert().premultiply(q1); const s = (q2.w < 0 ? -2 : 2) * K; b.setAngvel({ x: lerp(w.x, q2.x * s, k), y: lerp(w.y, q2.y * s, k), z: lerp(w.z, q2.z * s, k) }, true); }
     v.vel.set(vx, vy, vz); v.speed = v.fwdSpeed = sp; v.fwd.set(0, 0, 1).applyQuaternion(v.quat); v.up.set(0, 1, 0).applyQuaternion(v.quat); const f = sp / v.S.R; for (const k of v.wheels) { k.omega = f; k.rot += f * dt; k.steer = k.rear ? 0 : this.vira || 0; }

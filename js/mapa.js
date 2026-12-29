@@ -11,6 +11,10 @@ export const N = 400, CELL = LADO / N;                     // malha do terreno
 export const NORTE = 56 * Math.PI / 180;                   // rumo verdadeiro de −z
 export const uvMundo = p => `((${p}-vec2(${OX.toFixed(1)},${OZ.toFixed(1)}))/${LADO.toFixed(1)})`; // GLSL
 
+// 1 na baía de Luanda, entre a Ilha e a Marginal, e 0 no resto do mar, com a mudança à boca da baía. É só aí que a Grande Kalema mexe na água
+export const baia = (x, z) => x < -665 || x > -110 || z < -545 || z > 470 ? 0 : smooth(-665, -640, x) * (1 - smooth(-140, -110, x)) * smooth(-545, -400, z) * (1 - smooth(430, 470, z));
+export const BAIA_GLSL = 'float baia(vec2 p){ return smoothstep(-665.,-640.,p.x)*smoothstep(-110.,-140.,p.x)*smoothstep(-545.,-400.,p.y)*smoothstep(470.,430.,p.y); }';
+
 // ---------- Centro ----------
 export const AV = [-340, -230, -120, 0, 120, 230, 340], ST = [-480, -360, -240, -120, 0, 120, 240, 360, 480];
 export const CX0 = -366, CX1 = 366, CZ0 = -504, CZ1 = 504, QUAY = [-300, -624, 258, -504];

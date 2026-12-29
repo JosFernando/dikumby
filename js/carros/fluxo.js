@@ -48,7 +48,7 @@ export class Rota {
     this.gates = []; this.e = G0.e; this.from = G0.from; this.lane = nova; this.to = G0.n; this.gate = { n: G0.n, p: L[L.length - 1], e: G0.e, from: G0.from, lane: nova }; return L.slice(i);
   }
   // Velocidade própria: rua, chuva e hora de ponta (na avenida larga anda-se aos soluços)
-  ritmo() { const g = this.g, e = this.aqui?.e || this.e; let k = g.sky.wet > 0.4 ? 0.85 : 1; if (!e || this.prioridade) return k; k *= e.ln > 2 ? 1.32 : e.ln > 1 ? 1.2 : e.main ? 1.05 : e.dirt ? 0.62 : 0.9; if (this.T.ponta && e.ln > 1) k *= clamp(0.64 + 0.42 * Math.sin(g.time * 0.23 + e.id * 1.7), 0.26, 1); return this.medo > g.time ? Math.max(1.5, k * 1.5) : k; }
+  ritmo() { const g = this.g, e = this.aqui?.e || this.e; let k = g.sky.wet > 0.4 ? 0.85 : 1; if (!e || this.prioridade) return k; if (!this.mota && g.comum?.regra('fila')) k *= 0.3; k *= e.ln > 2 ? 1.32 : e.ln > 1 ? 1.2 : e.main ? 1.05 : e.dirt ? 0.62 : 0.9; if (this.T.ponta && e.ln > 1) k *= clamp(0.64 + 0.42 * Math.sin(g.time * 0.23 + e.id * 1.7), 0.26, 1); return this.medo > g.time ? Math.max(1.5, k * 1.5) : k; }
   // Cruzamento sem semáforo: passa um de cada vez, ou vários se vão todos a direito na mesma rua. Quem tem alguém entre si e
   // a linha não reserva nada; ao fim de uns segundos a rua que cruza tem a sua vez. Devolve verdadeiro se é para esperar
   vez(N, G0, dg, gap) {

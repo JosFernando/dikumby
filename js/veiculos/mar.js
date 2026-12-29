@@ -3,7 +3,7 @@
 import { perto } from './agua.js';
 import * as THREE from 'three';
 import { SEA } from '../materials.js';
-import { waveHeight } from '../water.js';
+import { recuo, waveHeight } from '../water.js';
 import { Body } from '../people.js';
 import { Boat } from '../barco.js';
 import { GB } from '../geo.js';
@@ -52,7 +52,7 @@ export class Mar {
   update(dt) {
     const g = this.g; if (!this.M.sitios.pronto) return; if (!this.pronto) { const t0 = performance.now(); let r; do r = this.it.next(); while (!r.done && performance.now() - t0 < 1.4); if (r.done) this.pronto = true; return; } this.encalha(dt); this.canal(dt); this.poitas(); const C = this.cat; if (!C) return;
     // O tempo da viagem corre mesmo longe do jogador; o barco só existe perto
-    const R = C.r[C.k]; if (C.st === 'doca') { C.v = 0; C.t -= dt; if (C.t < 3.2 && !C.apito) { C.apito = true; this.apita(); } if (C.t <= 0) { C.st = 'vai'; C.s = 0; C.apito = false; C.fala = 7; } } else { const falta = R.L - C.s, i = clamp(Math.floor(C.s / R.u), 0, R.n); let vt = Math.min(R.vm[i], R.vm[Math.min(R.n, i + 5)], Math.sqrt(2 * 0.42 * Math.max(0, falta)) + 0.25, 1.2 + C.s * 0.24); C.v = damp(C.v, vt, 1.4, dt); C.s += C.v * dt; if (C.s >= R.L - 0.15) this.atraca(); } this.onde();
+    const R = C.r[C.k]; if (C.st === 'doca') { C.v = 0; C.t -= dt; if (C.t < 3.2 && !C.apito) { C.apito = true; this.apita(); } if (C.t <= 0) { C.st = 'vai'; C.s = 0; C.apito = false; C.fala = 7; } } else { const falta = R.L - C.s, i = clamp(Math.floor(C.s / R.u), 0, R.n); let vt = Math.min(R.vm[i], R.vm[Math.min(R.n, i + 5)], Math.sqrt(2 * 0.42 * Math.max(0, falta)) + 0.25, 1.2 + C.s * 0.24); if (recuo(C.x, C.z) < -1) vt = 0; C.v = damp(C.v, vt, 1.4, dt); C.s += C.v * dt; if (C.s >= R.L - 0.15) this.atraca(); } this.onde();
     const d = hip(C.x - g.focus.x, C.z - g.focus.z); if (!C.boat && d < 640) this.poeBarco(); else if (C.boat && d > 720) this.tiraBarco(); if (C.boat?.removed) { C.boat = null; this.tiraGente(); }
 
     if (this.via) this.viaja(dt);
@@ -136,7 +136,7 @@ export class Mar {
   }
   raso(b) { return this.g.city.height(b.pos.x, b.pos.z) > SEA - 0.75; }
   encalha(dt) {
-    const g = this.g, p = g.player, v = p.car; if (v?.boat && !v.voa && !v.remoto && v.driver === 'player') this.preso(v, dt);
+    const g = this.g, p = g.player, v = p.car; if (recuo(p.pos.x, p.pos.z) < -1) return; /* na Kalema não há água para onde os empurrar */ if (v?.boat && !v.voa && !v.remoto && v.driver === 'player') this.preso(v, dt);
     const E = this.emp; if (E) { E.t -= dt; const b = E.b; if (E.t < 0 || b.removed || p.car || p.st !== 'foot') { this.emp = null; p.poseExtra = null; return; } const v0 = b.vel.x * E.x + b.vel.z * E.z, k = b.S.mass * dt * (E.t > 0.2 && v0 < 3.4 ? 8.6 : 1.2); b.body.applyImpulse({ x: E.x * k, y: b.S.mass * dt * 4.4, z: E.z * k }, true); if (Math.random() < 0.3) g.fx.dust?.(t1.copy(p.pos).setY(p.pos.y + 0.1), t2.set(0, 1, 0), [0.6, 0.5, 0.36], 0.4, 0.4); return; }
     if (v || p.st !== 'foot') return; let b = null, m = 1e9; for (const o of g.meusV || []) { if (!o.boat || o.voa || o.remoto || o.driver || o.carreira || o.speed > 2.2) continue; const d = hip(o.pos.x - p.pos.x, o.pos.z - p.pos.z); if (d < o.S.L / 2 + 1.5 && d < m && Math.abs(o.pos.y - p.pos.y) < 2.5 && (this.raso(o) || (!o.lock && o.sub < 0.2))) { m = d; b = o; } } if (!b) return; const mao = this.raso(b) && b.S.mass <= 2500; if (!g.n.accao('tr:empurra', mao ? 'Empurrar o barco' : 'Pôr o barco na água', { tecla: 'G', d: m })) return; if (!mao) { this.solta(b); return; }
     let x = 0, z = 0, q = 1e9; for (let k = 0; k < 16; k++) { const a = k * 0.3927, h = g.city.height(b.pos.x + Math.sin(a) * 9, b.pos.z + Math.cos(a) * 9) + g.city.height(b.pos.x + Math.sin(a) * 18, b.pos.z + Math.cos(a) * 18) * 0.5; if (h < q) { q = h; x = Math.sin(a); z = Math.cos(a); } } this.emp = { b, x, z, t: 1 }; b.amarra = null; p.yaw = Math.atan2(x, z); p.poseExtra = { hold: true, lean: 0.3 }; g.audio.burst?.(0.5, 260, 120, 0.3, 'lowpass'); n_diz(g);

@@ -14,7 +14,7 @@ const { hypot, sin, cos, sqrt, max, min, round } = Math, LONGE = 180, RONDAS = 3
 let FECHADA = null, ABERTA = null;
 const COURO = '#7a3f1d', LATAO = '#d8a63a', NOTAS = [[0.3, 0.72, 0.55], [0.75, 0.48, 0.78], [0.95, 0.62, 0.3]];
 // A mala deitada no chão, com a pega virada para +z. A tampa roda no eixo de trás; a = quanto abre
-const mala = a => {
+export const mala = a => {
   const g = new GB(), c = col(COURO), d = shade(COURO, 0.72), l = col(LATAO); g.cbox(0, 0.085, 0, 0.74, 0.15, 0.5, c); for (const x of [-0.26, 0.26]) g.cbox(x, 0.085, 0, 0.07, 0.158, 0.51, d); for (const x of [-0.36, 0.36]) for (const z of [-0.24, 0.24]) g.cbox(x, 0.08, z, 0.05, 0.15, 0.05, l); g.tube([[-0.12, 0.1, 0.25], [-0.1, 0.11, 0.33], [0.1, 0.11, 0.33], [0.12, 0.1, 0.25]], 0.018, 6, d);
   if (a) { g.cbox(0, 0.162, 0, 0.68, 0.006, 0.44, [0.05, 0.02, 0.02]); /* maços arrumados, cada nota da sua cor */ const N = ['#2f7f6a', '#8d4f93', '#c9742a', '#3d6fa8'].map(col), T = col('#f4efe2'); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -0.245 + i * 0.163, z = -0.145 + j * 0.145, y = 0.185 + ((i * 7 + j * 5) % 3) * 0.012; g.cbox(x, y, z, 0.15, 0.05, 0.125, N[(i + j * 2) % 4]); g.cbox(x, y, z, 0.03, 0.053, 0.128, T); } }
   em(g, 0, -0.25, 0, () => { g.cbox(0, 0.045, 0.25, 0.74, 0.09, 0.5, c); for (const x of [-0.26, 0.26]) g.cbox(x, 0.046, 0.25, 0.07, 0.098, 0.51, d); for (const x of [-0.17, 0.17]) g.cbox(x, 0.03, 0.505, 0.08, 0.05, 0.02, l); if (a) g.cbox(0, 0.001, 0.25, 0.68, 0.004, 0.44, [0.42, 0.12, 0.1]); }, 0.162, -a); return g.build();

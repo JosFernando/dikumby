@@ -22,11 +22,18 @@ export const badalada = e => Math.max(e.t0 + 15000, e.t1 - e.q * 6e4);
 // O ano que entra: o que tem o Janeiro mais perto da meia-noite da festa
 export const anoNovo = e => new Date(badalada(e) + HORA + 183 * 864e5).getUTCFullYear();
 // A que há sem ninguém a marcar: das 23h30 de 31 de Dezembro à meia-hora de 1 de Janeiro, hora de Luanda
-export const datas = T => { const L = [], y = new Date(T + HORA).getUTCFullYear(); for (const a of [y - 1, y]) { const m = Date.UTC(a, 11, 31, 23); if (m + 18e5 > T) L.push({ i: 'anonovo' + (a + 1), k: 'ano', t0: m - 18e5, t1: m + 18e5, n: '', auto: true, x: ANO.x, z: ANO.z, q: 30, kz: a + 1 }); } return L; };
+export const datas = T => {
+  const L = [], y = new Date(T + HORA).getUTCFullYear(), P = k => ({ x: PLACES[k].x, z: PLACES[k].z }); for (const a of [y - 1, y]) { const m = Date.UTC(a, 11, 31, 23); if (m + 18e5 > T) L.push({ i: 'anonovo' + (a + 1), k: 'ano', t0: m - 18e5, t1: m + 18e5, n: '', auto: true, x: ANO.x, z: ANO.z, q: 30, kz: a + 1 }); }
+  /* os anos de Luanda (25 de Janeiro) e a Dipanda (11 de Novembro). h: a hora de Luanda a que começa; d: quanto dura, em minutos */ const D = (a, mes, dia, h, d, i, o) => { const t0 = Date.UTC(a, mes, dia, h - 1), t1 = t0 + d * 6e4; if (t1 > T) L.push(comSitio({ i: i + a, t0, t1, auto: true, x: null, z: null, q: 1, kz: PAGAM[o.k], ...o })); };
+  for (const a of [y, y + 1]) { D(a, 0, 25, 18, 60, 'luanda', { k: 'buzio', n: `${a - 1576} anos de Luanda`, q: 8, kz: 10000, ...P('fortaleza') }); D(a, 0, 25, 19, 45, 'farraluanda', { k: 'festa', n: 'Farra dos anos de Luanda', ...P('mutamba') }); D(a, 10, 11, 16, 45, 'dipanda', { k: 'corrida', n: 'Corrida da Dipanda', q: 2, kz: 6000, ...P('marginal') }); D(a, 10, 11, 17, 90, 'farradipanda', { k: 'festa', n: 'Festa da Dipanda', ...P('independencia') }); }
+  return L;
+};
 
 // Sem sítio marcado, calha-lhes um, o mesmo para todos
-export const comSitio = e => { if (e.k === 'ano') return { ...e, x: ANO.x, z: ANO.z }; if (!COM_SITIO.includes(e.k) || Number.isFinite(e.x)) return e; const p = daSorte(acaso(cifra(e.i), 5)); return { ...e, x: p.x, z: p.z }; };
-const evento = e => { if (!e || typeof e !== 'object' || !FEITIOS.includes(e.k) || typeof e.i !== 'string' || !/^[a-z0-9]{4,20}$/.test(e.i)) return null; const t0 = N(e.t0, 1.6e12, 4e12), t1 = N(e.t1, 1.6e12, 4e12); if (!t0 || !t1 || t1 <= t0) return null; const R = e.k === 'modo' ? doModo(e.R) : null; if (e.k === 'modo' && !R) return null; return { i: e.i, k: e.k, t0, t1, n: typeof e.n === 'string' ? e.n.replace(/[\p{C}\u2028\u2029]/gu, ' ').slice(0, 60) : '', x: N(e.x, -960, 1600), z: N(e.z, -1040, 1520), q: N(e.q, 1, 30) || QUANTOS[e.k]?.[2] || 12, kz: N(e.kz, 0, 100000) || 0, ...(R && { R }) }; };
+// O búzio dourado não diz onde está: o sítio vai à parte (sx, sz), e quem mostra acontecimentos só vê que é em toda a cidade
+export const BAIA = { x: -604, z: -60 };
+export const comSitio = e => { if (e.k === 'ano') return { ...e, x: ANO.x, z: ANO.z }; if (e.k === 'kalema') return { ...e, x: BAIA.x, z: BAIA.z }; if (!COM_SITIO.includes(e.k)) return e; const p = Number.isFinite(e.x) ? e : Number.isFinite(e.sx) ? { x: e.sx, z: e.sz } : daSorte(acaso(cifra(e.i), 5)); return e.k === 'buzio' ? { ...e, x: null, z: null, sx: p.x, sz: p.z } : p === e ? e : { ...e, x: p.x, z: p.z }; };
+const evento = e => { if (!e || typeof e !== 'object' || !FEITIOS.includes(e.k) || typeof e.i !== 'string' || !/^[a-z0-9]{4,20}$/.test(e.i)) return null; const t0 = N(e.t0, 1.6e12, 4e12), t1 = N(e.t1, 1.6e12, 4e12); if (!t0 || !t1 || t1 <= t0) return null; const R = e.k === 'modo' ? doModo(e.R) : null; if (e.k === 'modo' && !R) return null; return { i: e.i, k: e.k, t0, t1, n: typeof e.n === 'string' ? e.n.replace(/[\p{C}\u2028\u2029]/gu, ' ').slice(0, 60) : '', x: N(e.x, -960, 1600), z: N(e.z, -1040, 1520), q: N(e.q, 1, 30) || QUANTOS[e.k]?.[2] || 12, kz: N(e.kz, 0, 100000) || 0, ...(e.k === 'buzio' && typeof e.d === 'string' && e.d && { d: e.d.replace(/[\p{C}\u2028\u2029]/gu, ' ').slice(0, 90) }), ...(R && { R }) }; };
 
 // ---------- Acontecimentos que a cidade marca sozinha ----------
 // Três em cada hora, de oito minutos, aos 5, aos 25 e aos 45, por uma ordem que muda de hora para hora: um de apanhar dinheiro (a caça ou a
@@ -36,20 +43,21 @@ const evento = e => { if (!e || typeof e !== 'object' || !FEITIOS.includes(e.k) 
 export const SITIOS = ['marginal', 'ilha', 'mutamba', 'ginga', 'mercado', 'coqueiros', 'chicala', 'samba', 'catambor', 'independencia', 'cidadela', 'congolenses', 'saopaulo', 'sambizanga', 'hoji', 'cazenga', 'rangel', 'viana', 'zango', 'cacuaco', 'talatona', 'camama', 'kilamba', 'bita', 'benfica'];
 const CICLO = 1200, DURA = 480, ORDENS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], daSorte = n => PLACES[SITIOS[Math.floor(n * SITIOS.length)]];
 // Até NOVO valem as contas antigas: quem ainda tiver a página velha aberta tem de ver o mesmo que os outros
-const NOVO = Date.UTC(2026, 11, 27, 5), ANTES = [['cabaz', 'chuva'], ['dobro', 'modo'], ['festa', 'corrida']], SOZINHOS = [['cabaz', 'chuva', 'carrinha', 'mala'], ['dobro', 'modo', 'modo'], ['festa', 'corrida', 'bola']];
+const NOVO = Date.UTC(2026, 11, 27, 5), ANTES = [['cabaz', 'chuva'], ['dobro', 'modo'], ['festa', 'corrida']], DEPOIS = [['cabaz', 'chuva', 'carrinha', 'mala'], ['dobro', 'modo', 'modo'], ['festa', 'corrida', 'bola']];
+const NOVO2 = Date.UTC(2026, 11, 29, 6), SOZINHOS = [['cabaz', 'camiao', 'chuva', 'quente', 'carrinha', 'buzio', 'mala'], ['dobro', 'modo', 'modo', 'modo'], ['festa', 'meta', 'corrida', 'kalema', 'bola', 'procurado']];
 // O que sai do grupo g na hora h: um baralho por cada volta, e o primeiro de uma volta nunca é o último da anterior
-const baralho = (g, b) => { const L = [...SOZINHOS[g]]; for (let i = L.length; i > 1;) { const j = Math.floor(acaso(b * 8 + i, 95 + g) * i--); [L[i], L[j]] = [L[j], L[i]]; } return L; };
-const saida = (g, h) => { const n = SOZINHOS[g].length, b = Math.floor(h / n), L = baralho(g, b); if (L[0] === baralho(g, b - 1)[n - 1]) [L[0], L[1]] = [L[1], L[0]]; return L[h % n]; };
+const baralho = (g, b, S) => { const L = [...S[g]]; for (let i = L.length; i > 1;) { const j = Math.floor(acaso(b * 8 + i, 95 + g) * i--); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+const saida = (g, h, S) => { const n = S[g].length, b = Math.floor(h / n), L = baralho(g, b, S); if (L[0] === baralho(g, b - 1, S)[n - 1]) [L[0], L[1]] = [L[1], L[0]]; return L[h % n]; };
 export const automatico = k => {
-  const h = Math.floor(k / 3), g = ORDENS[Math.floor(acaso(h, 91) * 6)][k % 3], t0 = (k * CICLO + 300) * 1000, novo = t0 >= NOVO, v = novo ? saida(g, h) : ANTES[g][acaso(k, 93) < 0.5 ? 0 : 1], p = COM_SITIO.includes(v) ? daSorte(acaso(k, 92)) : null, m = v === 'modo' ? MODOS[Math.floor(acaso(k, 94) * (novo ? MODOS.length : 4))] : null;
-  return { i: 'auti' + k.toString(36), k: v, t0, t1: t0 + DURA * 1000, n: m?.n || '', auto: true, x: p ? p.x : null, z: p ? p.z : null, q: QUANTOS[v]?.[2] || 12, kz: PAGAM[v] || 0, ...(m && { R: m.R }) };
+  const h = Math.floor(k / 3), g = ORDENS[Math.floor(acaso(h, 91) * 6)][k % 3], t0 = (k * CICLO + 300) * 1000, novo = t0 >= NOVO, v = novo ? saida(g, h, t0 >= NOVO2 ? SOZINHOS : DEPOIS) : ANTES[g][acaso(k, 93) < 0.5 ? 0 : 1], p = COM_SITIO.includes(v) ? daSorte(acaso(k, 92)) : null, m = v === 'modo' ? MODOS[Math.floor(acaso(k, 94) * (t0 >= NOVO2 ? MODOS.length : novo ? 10 : 4))] : null;
+  return comSitio({ i: 'auti' + k.toString(36), k: v, t0, t1: t0 + DURA * 1000, n: m?.n || '', auto: true, x: p ? p.x : null, z: p ? p.z : null, q: QUANTOS[v]?.[2] || 12, kz: PAGAM[v] || 0, ...(m && { R: m.R }) });
 };
 // Como se chama cada um, no jogo e no painel. Quem marca pode dar-lhe outro nome
-const CHAMA = { cabaz: 'Caça ao kumbu', chuva: 'Chuva de kumbu', festa: 'Festa de rua', corrida: 'Corrida de rua', modo: 'Modo especial', apagao: 'Falta de luz', carrinha: 'Carrinha furada', mala: 'Malas perdidas', bola: 'Penáltis na rua', ano: 'Passagem de ano' };
+const CHAMA = { cabaz: 'Caça ao kumbu', chuva: 'Chuva de kumbu', festa: 'Festa de rua', corrida: 'Corrida de rua', modo: 'Modo especial', apagao: 'Falta de luz', carrinha: 'Carrinha furada', mala: 'Malas perdidas', bola: 'Penáltis na rua', ano: 'Passagem de ano', meta: 'Corrida relâmpago', buzio: 'Búzio dourado', quente: 'A mala quente', procurado: 'Procurado', camiao: 'Camião de dinheiro', kalema: 'A Grande Kalema' };
 export const titulo = e => e.n || (e.k === 'dobro' ? (e.kz === 2 ? 'Ganhos a dobrar' : `Ganhos ×${String(e.kz).replace('.', ',')}`) : CHAMA[e.k]);
-const JUNTA = new Set([...COM_SITIO, 'chuva']), tapa = (o, e) => o.t0 < e.t1 && o.t1 > e.t0 && (o.k === e.k || o.k === 'ano' || (JUNTA.has(e.k) && JUNTA.has(o.k)) || (e.k === 'modo' && o.k === 'dobro'));
+const JUNTA = new Set([...COM_SITIO, 'chuva', 'procurado', 'kalema']), tapa = (o, e) => o.t0 < e.t1 && o.t1 > e.t0 && (o.k === e.k || o.k === 'ano' || (JUNTA.has(e.k) && JUNTA.has(o.k)) || (e.k === 'modo' && o.k === 'dobro'));
 // O que está a decorrer e o que vem a seguir, por ordem. E: os marcados por alguém; T: que horas são, em milésimos; n: quantos dos outros se querem
-export function programa(E, T, n = 2, sozinhos = true) { const L = E.filter(e => e.t1 > T), D = sozinhos ? datas(T).filter(d => d.t0 - T < 864e5 && !E.some(o => o.k === 'ano' && tapa(o, d))) : [], X = [...E, ...D]; L.push(...D); if (sozinhos) for (let k = Math.floor((T / 1000 - 300) / CICLO), m = 0; m < n; k++) { const e = automatico(k); if (e.t1 <= T) continue; m++; if (!X.some(o => tapa(o, e))) L.push(e); } return L.sort((a, b) => a.t0 - b.t0); }
+export function programa(E, T, n = 2, sozinhos = true) { const L = E.filter(e => e.t1 > T), D = sozinhos ? datas(T).filter(d => d.t0 - T < 864e5 && !E.some(o => (o.k === 'ano' || o.k === d.k) && tapa(o, d))) : [], X = [...E, ...D]; L.push(...D); if (sozinhos) for (let k = Math.floor((T / 1000 - 300) / CICLO), m = 0; m < n; k++) { const e = automatico(k); if (e.t1 <= T) continue; m++; if (!X.some(o => tapa(o, e))) L.push(e); } return L.sort((a, b) => a.t0 - b.t0); }
 
 export class Comum {
   constructor(g) { this.g = g; g.mundo = { ...NORMAL }; this.V = {}; this.tv = 0; this.tm = 0; this.desvio = 0; this.rtt = Infinity; this.tR = 0; this.R = {}; this.E = []; this.t = 0; this.sem = 0; this.prog = []; this.tp = 0; this.meus = []; }
@@ -77,7 +85,7 @@ export class Comum {
   // A cidade marca acontecimentos sozinha, a não ser que a regra auto esteja posta
   get sozinha() { const a = this.R.auto; return !(a && (!a[1] || a[1] > this.agora)); }
   // A próxima noite de 31 de Dezembro, a partir de cinco dias antes, para se ir sabendo: { e, dia: 'hoje' | 'amanhã' | 'quinta-feira'… }
-  get vesperas() { const T = this.agora, e = datas(T)[0]; if (!e || e.t0 <= T || e.t0 - T > 432e6 || !(this.sozinha || this.E.some(o => o.k === 'ano' && Math.abs(badalada(o) - badalada(e)) < 6e5))) return null; const d = Math.floor((e.t0 + HORA) / 864e5), n = d - Math.floor((T + HORA) / 864e5); return { e, dia: n < 1 ? 'hoje' : n < 2 ? 'amanhã' : ['quinta-feira', 'sexta-feira', 'sábado', 'domingo', 'segunda-feira', 'terça-feira', 'quarta-feira'][d % 7] }; }
+  get vesperas() { const T = this.agora, e = datas(T).find(d => d.k === 'ano'); if (!e || e.t0 <= T || e.t0 - T > 432e6 || !(this.sozinha || this.E.some(o => o.k === 'ano' && Math.abs(badalada(o) - badalada(e)) < 6e5))) return null; const d = Math.floor((e.t0 + HORA) / 864e5), n = d - Math.floor((T + HORA) / 864e5); return { e, dia: n < 1 ? 'hoje' : n < 2 ? 'amanhã' : ['quinta-feira', 'sexta-feira', 'sábado', 'domingo', 'segunda-feira', 'terça-feira', 'quarta-feira'][d % 7] }; }
   vivos(k) { const T = this.agora; return this.programa.filter(e => e.t0 <= T && e.t1 > T && (!k || e.k === k)); }
   // A passagem de ano, se estiver a decorrer
   get ano() { return this.on ? this.vivos('ano')[0] || null : null; }

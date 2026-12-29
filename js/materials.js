@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { comGemeos } from './gemeos.js';
 import { atlas } from './carros/atlas.js';
-import { SEA, uvMundo } from './mapa.js';
+import { BAIA_GLSL, SEA, uvMundo } from './mapa.js';
 import { soNaPlaca } from './ficheiros.js';
 export { SEA };
 
@@ -11,7 +11,7 @@ export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 },
   uLamp: { value: null }, uSkyLUT: { value: null }, uNoise: { value: null }, uOcc: { value: null }, uShH: { value: null }, uCity: { value: null }, uTex: { value: null }, uTexN: { value: null },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
-  uFogD: { value: 0.0006 }, uFogH: { value: 0.012 }, uWind: { value: 1 },
+  uFogD: { value: 0.0006 }, uFogH: { value: 0.012 }, uWind: { value: 1 }, uMar: { value: 0 }, /* quanto o mar da baía está acima ou abaixo do costume */
   uCalcada: { value: null }, uSand: { value: null }, uRipple: { value: null },
   // Corte de luz (ver mod/apagao.js): x, z, raio e força. A força desce de 1 a 0 e as janelas voltam uma a uma
   uCorte: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -33,7 +33,7 @@ vec3 skyLUT(vec3 d){ float el=asin(clamp(d.y,-1.,1.))/1.5707963; return texture2
 `;
 const F_PARS = /* glsl */`
 varying vec3 vWP;
-uniform float uTime,uNight,uWet,uRain,uFogD,uFogH; uniform sampler2D uLamp,uNoise,uOcc,uShH,uCity; uniform vec3 uSunDir,uSunCol; uniform highp sampler2DArray uTex,uTexN; uniform float uDentro,uEx; uniform vec3 uSala,uFocoC[6],uRaioC; uniform vec4 uFocoP[6],uCorte,uFica,uRaioP;
+uniform float uTime,uNight,uWet,uRain,uFogD,uFogH,uMar; ${BAIA_GLSL} uniform sampler2D uLamp,uNoise,uOcc,uShH,uCity; uniform vec3 uSunDir,uSunCol; uniform highp sampler2DArray uTex,uTexN; uniform float uDentro,uEx; uniform vec3 uSala,uFocoC[6],uRaioC; uniform vec4 uFocoP[6],uCorte,uFica,uRaioP;
 ${SKY_FN}
 float gSun=1.;
 float corte(vec2 p){ return uCorte.w<=0.?1.:max(1.-(1.-smoothstep(uCorte.z-9.,uCorte.z+9.,distance(p,uCorte.xy)))*smoothstep(.04,.3,uCorte.w),uFica.w*(1.-smoothstep(uFica.z*.55,uFica.z,distance(p,uFica.xy)))); }
@@ -242,7 +242,7 @@ export function makeMaterials(T, Q) {
       float sl=1.-vNW.y; float y=vWP.y+(b-.5)*5.+(c2-.5)*1.2; float k=fract(y/15.);
       vec3 strat=k<.22?vec3(.72,.6,.48):k<.4?vec3(.62,.3,.16):k<.55?vec3(.78,.52,.36):k<.78?vec3(.47,.17,.09):vec3(.8,.7,.58); strat*=.72+.4*n1(vec2(y*.09,a));
       col=mix(col,strat*(.75+lum(tl)*4.),smoothstep(.12,.3,sl)*(1.-vSand)); col=mix(col,beach,vSand);
-      float wetS=smoothstep(1.5,.1,vWP.y-(${SEA.toFixed(1)}))*vSand; col*=mix(1.,.5,max(wetS,uWet*.6)); if(vWP.y<${SEA.toFixed(1)}) col*=mix(vec3(1.),vec3(.45,.8,.85),smoothstep(0.,4.,${SEA.toFixed(1)}-vWP.y));
+      float wetS=smoothstep(1.5,.1,vWP.y-(${SEA.toFixed(1)}))*vSand; col*=mix(1.,.5,max(wetS,uWet*.6)); if(vWP.y<${SEA.toFixed(1)}){ float mar_=${SEA.toFixed(1)}+uMar*baia(vWP.xz); col*=mix(vec3(1.),vec3(.45,.8,.85),smoothstep(0.,4.,mar_-vWP.y)); /* o fundo à mostra: molhado, com lodo e limos */ float a_=smoothstep(0.,1.2,vWP.y-mar_)*smoothstep(0.,1.4,${SEA.toFixed(1)}-vWP.y); if(a_>0.) col=mix(col,col*mix(vec3(.5,.52,.46),vec3(.26,.34,.2),smoothstep(.5,.72,n1(vWP.xz*.09)*.6+n1(vWP.xz*.6)*.5)),a_); }
       diffuseColor.rgb=col;`,
     fRough: 'roughnessFactor=mix(.96,.32,max(wetS*.85,uWet*.35));',
     fNormal: `{ vec3 NW=normalize(vNW+vec3(tn.x,0.,-tn.y)*.8*nr+vec3(s.g*2.-1.,0.,s.b*2.-1.)*.3*vSand/(1.+length(fwidth(vWP.xz))*1.6)); normal=${W2V}; }`,

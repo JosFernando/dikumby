@@ -1,15 +1,17 @@
 // Mar: a mesma função de ondas corre na GPU (imagem) e no CPU (flutuação).
 import * as THREE from 'three';
-import { SEA, patch } from './materials.js';
-import { uvMundo } from './mapa.js';
+import { SEA, U, patch } from './materials.js';
+import { BAIA_GLSL, baia, uvMundo } from './mapa.js';
 
 // dir x, dir z, comprimento, amplitude, velocidade
 const WAVES = [[0.94, 0.34, 34, 0.30, 5.6], [0.78, -0.62, 21, 0.19, 4.6], [0.99, -0.12, 11, 0.085, 3.7], [0.4, 0.92, 7.3, 0.05, 3.0]];
 let heightFn = null, abrigo = () => 1; export const setHeightFn = (f, a) => { heightFn = f; if (a) abrigo = a; }; // abrigo: 1 no mar aberto, menos na baía, no porto e atrás do Mussulo
-export let seaState = { amp: 1 };
+export let seaState = { amp: 1, nivel: 0 }; // nivel: quanto o mar da baía está acima (ou abaixo) do costume, na Grande Kalema (js/acontece/kalema.js)
 
+// Quanto a água desceu ou subiu aqui: só mexe na baía
+export const recuo = (x, z) => seaState.nivel && seaState.nivel * baia(x, z);
 export function waveHeight(x, z, t) {
-  const depth = SEA - heightFn(x, z), k = Math.min(1, Math.max(0.12, depth / 7)) * seaState.amp * abrigo(x, z); let h = SEA;
+  const mar = SEA + recuo(x, z), depth = mar - heightFn(x, z), k = Math.min(1, Math.max(0.12, depth / 7)) * seaState.amp * abrigo(x, z); let h = mar;
   for (const w of WAVES) { const f = 6.28318 / w[2]; h += w[3] * k * (Math.exp(Math.sin((x * w[0] + z * w[1]) * f + t * w[4] * f) - 1) * 2.2 - 1.0); }
   return h;
 }
@@ -23,7 +25,7 @@ export function makeWater(scene, heightTex) {
   const F = `uniform sampler2D uHeight; uniform float uAmp; vec2 leito(vec2 p){ vec2 u=${uvMundo('p')}; return u.x<0.||u.y<0.||u.x>1.||u.y>1.?vec2(-14.,1.):texture2D(uHeight,u).rg; } float bed(vec2 p){ return leito(p).x; }
     float wave(vec2 p,out vec2 dd){ float h=0.; dd=vec2(0.); ${wv} vec2 q=leito(p); float k=clamp((${SEA.toFixed(2)}-q.r)/7.,.12,1.)*uAmp*q.g; dd*=k; return h*k; }`;
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, transparent: true }), {
-    key: 'water', dentro: false, uniforms: uni, vPars: F + ' uniform vec2 uOff;', vBegin: 'vec2 dd; vec2 wpp=position.xz+uOff; float dist=length(position.xz); transformed.y+=wave(wpp,dd)*smoothstep(700.,200.,dist);',
+    key: 'water', dentro: false, uniforms: uni, vPars: F + ' uniform vec2 uOff; uniform float uMar; ' + BAIA_GLSL, vBegin: 'vec2 dd; vec2 wpp=position.xz+uOff; float dist=length(position.xz); transformed.y+=wave(wpp,dd)*smoothstep(700.,200.,dist)+uMar*baia(wpp);',
     fPars: 'uniform sampler2D uRipple; uniform vec3 uFg[4], uFgC[4]; uniform int uFgN;' + F,
     fColor: /* glsl */`vec2 P=vWP.xz, dd; wave(P,dd); float dist=length(cameraPosition-vWP), ft=length(fwidth(P)); dd/=1.+ft*ft*.14; float dep=max(vWP.y-bed(P),0.);
       vec2 r1=texture2D(uRipple,P*.071+uTime*vec2(.018,.011)).gb*2.-1., r2=texture2D(uRipple,P*.19-uTime*vec2(.021,-.027)).gb*2.-1., r3=texture2D(uRipple,P*.011+uTime*.0021).gb*2.-1.;
@@ -43,6 +45,6 @@ export function makeWater(scene, heightTex) {
         if(uFgN>0){ vec3 f_=vec3(0.); vec2 h2_=normalize(R_.xz+rp*.3); float r_=sqrt(max(-V_.y,0.)); for(int i=0;i<4;i++){ if(i>=uFgN) break; vec3 l_=normalize(uFg[i]-vWP); vec2 g_=normalize(l_.xz); float c_=h2_.x*g_.y-h2_.y*g_.x, e_=R_.y-l_.y, v_=V_.x*g_.y-V_.z*g_.x; f_+=uFgC[i]*step(0.,dot(h2_,g_))*exp(-c_*c_*140.)*exp(-e_*e_*2.6)*smoothstep(.42,.66,texture2D(uNoise,vec2(v_*.9+float(i)*.37,r_*3.4+uTime*.05)).a); } reflectedLight.indirectSpecular+=f_*F_*.7*(1.-foam); } }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.position.y = SEA; mesh.receiveShadow = true; mesh.renderOrder = 5; scene.add(mesh);
-  mesh.fogo = uni; mesh.follow = cam => { const s = 4; mesh.position.x = Math.round(cam.x / s) * s; mesh.position.z = Math.round(cam.z / s) * s; uni.uOff.value.set(mesh.position.x, mesh.position.z); uni.uAmp.value = seaState.amp; };
+  mesh.fogo = uni; mesh.follow = cam => { const s = 4; mesh.position.x = Math.round(cam.x / s) * s; mesh.position.z = Math.round(cam.z / s) * s; uni.uOff.value.set(mesh.position.x, mesh.position.z); uni.uAmp.value = seaState.amp; U.uMar.value = seaState.nivel; };
   return mesh;
 }
