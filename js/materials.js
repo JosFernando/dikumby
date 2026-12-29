@@ -20,6 +20,8 @@ export const U = {
   // Clarão: a luz de um tiro, de uma explosão ou de uma faísca (posição e alcance; cor). Ver fx.luz
   uRaioP: { value: new THREE.Vector4(0, 0, 0, 0) }, uRaioC: { value: new THREE.Vector3() },
   // Dentro das salas (ver interior.js): luz de base, até seis focos e acerto da exposição
+  // Luz de cinema: nos planos com câmara própria, a cara de quem está à sombra não fica às escuras
+  uCheio: { value: 0 },
   uDentro: { value: 0 }, uSala: { value: new THREE.Color(0, 0, 0) }, uEx: { value: 1 }, uFocoP: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uFocoC: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) },
 };
 
@@ -38,7 +40,7 @@ ${SKY_FN}
 float gSun=1.;
 float corte(vec2 p){ return uCorte.w<=0.?1.:max(1.-(1.-smoothstep(uCorte.z-9.,uCorte.z+9.,distance(p,uCorte.xy)))*smoothstep(.04,.3,uCorte.w),uFica.w*(1.-smoothstep(uFica.z*.55,uFica.z,distance(p,uFica.xy)))); }
 float corteJ(vec2 p,float h){ return uCorte.w>0.&&distance(p,uCorte.xy)<uCorte.z&&uFica.w*step(distance(p,uFica.xy),uFica.z*.8)<.5?mix(h<.45?.1+.03*sin(uTime*8.+h*150.)*sin(uTime*5.3+h*61.):0.,1.+1.6*smoothstep(.05,0.,h-uCorte.w),step(uCorte.w,h)):1.; }
-vec3 lampLight(vec3 p){ if(uNight<.004) return vec3(0.); vec2 uv=${uvMundo('p.xz')}; vec3 l=texture2D(uLamp,uv).rgb; l*=l; return l*exp(-max(p.y-1.-texture2D(uOcc,uv).a*80.,0.)*.16)*uNight*8.5*corte(p.xz); }
+vec3 lampLight(vec3 p){ if(uNight<.004) return vec3(0.); vec2 uv=${uvMundo('p.xz')}; vec3 l=texture2D(uLamp,uv).rgb; l*=l; l/=1.+max(max(l.r,l.b)-.3,0.)*1.5; /* onde se juntam vários candeeiros não queima */ return l*exp(-max(p.y-1.-texture2D(uOcc,uv).a*80.,0.)*.16)*uNight*8.5*corte(p.xz); }
 vec3 airFog(vec3 col, vec3 wp){ vec3 rd=wp-cameraPosition; float d=length(rd); rd/=max(d,1e-3); float k=rd.y*uFogH; k=abs(k)<1e-5?1e-5:k;
   float a=uFogD*exp(-max(cameraPosition.y,0.)*uFogH)*(1.-exp(-clamp(d*k,-20.,20.)))/k; float f=1.-exp(-max(a,0.));
   return mix(col, skyLUT(normalize(vec3(rd.x,max(rd.y,0.)+0.035,rd.z))), clamp(f,0.,1.)); }
@@ -305,13 +307,13 @@ export function makeMaterials(T, Q) {
   M.person = o => { const v4 = (h, k) => { const c = new THREE.Color(h || '#ffffff'); return new THREE.Vector4(c.r, c.g, c.b, h ? 1 / Math.max(k, 0.012) : 0); }; const u = { uPano: { value: o.pano }, uTop: { value: v4(o.top, o.lum[0]) }, uBot: { value: v4(o.bot, o.lum[1]) }, uW: { value: new THREE.Vector3(o.waist, o.k, o.dress) }, uAcc: { value: new THREE.Color(o.acc) } };
     return patch(baca({ map: o.map, normalMap: o.nor || null, roughness: 0.8 }), { key: 'pessoa', lamp: 0.36, uniforms: u,
       vPars: 'attribute float aCloth; varying float vC; varying vec3 vBP;', vMain: 'vC=aCloth; vBP=position;',
-      fPars: 'varying float vC; varying vec3 vBP; uniform highp sampler2DArray uPano; uniform vec4 uTop,uBot; uniform vec3 uW,uAcc;',
+      fPars: 'varying float vC; varying vec3 vBP; uniform highp sampler2DArray uPano; uniform vec4 uTop,uBot; uniform vec3 uW,uAcc; uniform float uCheio;',
       fColor: /* glsl */`float al=diffuseColor.a, rg=.86; diffuseColor.a=1.;
-        if(vC<.5){ float cl=clamp((1.-al)*1.55,0.,1.); vec4 tn=vBP.y>uW.x?uTop:uBot; float L=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 tc=tn.rgb*clamp(L*tn.w,.12,1.75);
+        if(vC<.5){ float cl=clamp((1.-al)*1.55,0.,1.); vec4 tn=vBP.y>uW.x?uTop:uBot; float L=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 tc=tn.rgb*clamp(L*tn.w,.12+.66*smoothstep(1.16,1.26,vBP.y)*step(vBP.z,.0)*(1.-smoothstep(.1,.17,abs(vBP.x))),1.75);
           if(uW.z>.5&&vBP.y>.48) { tc=texture(uPano,vec3(atan(vBP.x,vBP.z)*.64,vBP.y*2.2,uW.y)).rgb*clamp(L*48.,.35,1.5); cl*=1.; diffuseColor.rgb=mix(diffuseColor.rgb,tc,cl); } else diffuseColor.rgb=mix(diffuseColor.rgb,tc,cl*step(.001,tn.w)*smoothstep(.1,.14,vBP.y)); rg=mix(.5,.9,cl); }
         else if(vC<1.5) rg=mix(.9,.52,smoothstep(.012,.05,dot(diffuseColor.rgb,vec3(.4,.5,.1)))); else if(vC<2.5){ if(al<.42) discard; rg=.62; } else if(vC<3.5) rg=.6;
         else if(vC<4.5){ diffuseColor.rgb=texture(uPano,vec3(vMapUv,uW.y)).rgb*.86; rg=.92; } else if(vC<5.5) diffuseColor.rgb=vec3(.075,.034,.02); else if(vC<6.5) diffuseColor.rgb=vec3(.012,.009,.008); else { diffuseColor.rgb=uAcc; rg=.7; }`,
-      fRough: 'roughnessFactor=rg;', fNormal: o.nor ? 'if(vC>1.5) normal=normalize(vNormal);' : '' }); };
+      fRough: 'roughnessFactor=uDentro>.5?max(rg,.74):rg;', fLight: 'if(uCheio>.001){ /* só a pele muito escura; o resto fica como está */ vec3 c_=cameraPosition+vec3(0.,.35,0.)-vWP; float d_=dot(c_,c_), k_=max(dot(gNW,c_*inversesqrt(d_)),0.); float l_=dot(diffuseColor.rgb,vec3(.3,.6,.1))/.022; reflectedLight.indirectDiffuse+=diffuseColor.rgb*step(vC,.5)*clamp(1.-(1.-al)*1.55,0.,1.)*uCheio*(.2+.8*k_)/((1.+l_*l_)*(1.+.09*d_)); }', fNormal: o.nor ? 'if(vC>1.5) normal=normalize(vNormal);' : '' }); };
   M.pano = patch(baca({ side: THREE.DoubleSide, roughness: 0.95, vertexColors: true }), { key: 'pano', dentro: false, lamp: 0.36, uniforms: { uPano: M.uPano = { value: null } }, vPars: 'attribute vec4 aK; varying vec4 vK; varying vec2 vPu;', vBegin: '{ float s_=aK.y*(.5+.5*uWind); transformed.xz+=vec2(sin(uTime*2.1+position.x*1.7+position.z*1.1),cos(uTime*1.7+position.z*1.9+position.x))*s_*.1; }', vMain: 'vK=aK; vPu=uv;',
     fPars: 'varying vec4 vK; varying vec2 vPu; uniform highp sampler2DArray uPano;', fColor: 'if(vK.x>-.5) diffuseColor.rgb*=texture(uPano,vec3(vPu,vK.x)).rgb*.95; diffuseColor.rgb*=mix(1.,.55+.75*n1(vWP.xz*.13+vWP.y*.17),vK.z);', fLight: 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*.06*vK.y;' });
   M.flag = t => patch(baca({ map: t, side: THREE.DoubleSide, roughness: 0.85 }), { key: 'flag', dentro: false, vBegin: '{ float k=position.x*.21; transformed.z+=sin(position.x*1.5-uTime*5.)*k*.34+sin(position.x*.7-uTime*2.3+position.y)*k*.25; transformed.y-=k*k*.35; }' });

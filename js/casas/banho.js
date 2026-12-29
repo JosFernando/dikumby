@@ -22,13 +22,13 @@ const chega = (b, lado, q, w, p, d, abre = 0.6) => mao(b, lado, q, w, p, d, abre
 
 // Coisas pequenas, feitas à medida
 const G0 = {}, geo = (id, f) => G0[id] ||= (() => { const b = new GB(); f(b); return b.build(); })();
-const COISA = {
+export const COISA = {
   caneca: g => { g.lathe(0, 0, [[0.001, 0], [0.045, 0], [0.052, 0.1], [0.046, 0.1], [0.04, 0.012], [0.001, 0.012]], 11, col('#e6b32a')); g.tube([[0.05, 0.085, 0], [0.085, 0.07, 0], [0.085, 0.03, 0], [0.047, 0.02, 0]], 0.007, 5, col('#c99a1c')); },
   sabonete: g => g.sphere(0, 0, 0, 0.042, 0.02, 0.028, col('#8fc7b4'), null, 9, 6),
   toalha: g => { for (const [x, y, z, a, b, c] of [[0, 0, 0, 0.12, 0.05, 0.075], [0.06, -0.05, 0.01, 0.07, 0.075, 0.05], [-0.06, -0.06, 0, 0.065, 0.085, 0.045], [0.01, -0.12, 0.01, 0.06, 0.08, 0.035]]) g.sphere(x, y, z, a, b, c, col('#e9e3d3'), null, 9, 6); g.cbox(0.005, -0.185, 0.012, 0.09, 0.018, 0.03, col('#2f7f86')); },
   dobrada: g => { g.cbox(0, 0, 0, 0.3, 0.05, 0.22, col('#e9e3d3')); g.cbox(0, 0.012, 0.1115, 0.302, 0.012, 0.002, col('#2f7f86')); g.cbox(0, 0.05, 0, 0.29, 0.035, 0.21, col('#ddd6c4')); },
 };
-const malha = (g, id, f) => { const m = new THREE.Mesh(geo(id, f || COISA[id]), g.M.prop); m.receiveShadow = true; return m; };
+export const malha = (g, id, f) => { const m = new THREE.Mesh(geo(id, f || COISA[id]), g.M.prop); m.receiveShadow = true; return m; };
 // Peça de roupa: dobrada no banco, ou pendurada das mãos, com pregas, e sempre a cair a direito
 const roupa = (g, cor, tipo) => malha(g, `r${tipo}${cor}`, k => { const c = col(cor), e = c.map(v => v * 0.78); if (tipo === 'd') { k.cbox(0, 0, 0, 0.27, 0.045, 0.2, c); k.cbox(0, 0.012, 0.101, 0.272, 0.012, 0.002, e); } else if (tipo === 'cima') { for (let i = 0; i < 8; i++) k.cbox(-0.1575 + i * 0.045, -0.25 + (i % 3) * 0.006, (i % 2) * 0.02, 0.05, 0.5, 0.022, i % 2 ? c : e); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.cbox(s * (0.2 + i * 0.035), -0.1 - i * 0.035, (i % 2) * 0.018, 0.04, 0.19, 0.022, i % 2 ? e : c); } else for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.cbox(s * (0.028 + i * 0.036), -0.33 + (i === 0 ? 0.03 : 0), (i % 2) * 0.022 + (s > 0 ? 0.01 : 0), 0.04, 0.66 - (i === 0 ? 0.06 : 0), 0.026, i % 2 ? c : e); });
 
@@ -65,7 +65,7 @@ export function fatos(av) {
   const n = (L, id) => L.findIndex(c => c.id === id), f = !!av.corpo, calcao = { baixo: n(BAIXO, 'desporto'), baixoC: 17, baixoP: 0 }, cima = { cima: n(CIMA, f ? 'topo' : 'nu'), cimaP: 0, chapeu: 0, oculos: 0, mochila: 0, ...(f ? { cimaC: 20, cimaD: 5 } : null) }, c = CIMA[av.cima], tudo = c?.inteiro || c?.com || c?.id === 'bubu'; return [{ ...av, ...cima, ...(tudo ? calcao : null) }, { ...av, ...cima, ...calcao, pes: n(PES, 'descalco') }].map(a => lookDe(escreve(a)));
 }
 
-// o: { chao, agua: {x, y, z} (balde ou cabeça do chuveiro), balde: true|false, poeBalde, torneira, pe: [x, z, yaw] onde se fica
+// o: { chao, agua: {x, y, z} (balde ou cabeça do chuveiro), balde: true|false, poeBalde, caneca (malha que já lá está dentro), torneira, pe: [x, z, yaw] onde se fica
 //      debaixo de água, alto (o degrau da base), banco: {x, y, z}, seco: [x, z, yaw], olho, vista: (P, A) => campo, sabao, fim(), hora(k) }
 export class Banho {
   constructor(g, o) { this.g = g; this.o = o; this.G = new Guia(g); this.v = 1; this.t = 0; this.T = 1; this.f = null; this.W = 0; this.molha = 0; this.espuma = 0; this.res = 0; this.coisas = []; }
@@ -75,7 +75,7 @@ export class Banho {
   mao(m, dx = 0, dy = -0.085, dz = 0.02, rx = 0) { if (this.m) this.m.removeFromParent(); this.m = m; if (m) { m.position.set(dx, dy, dz); m.rotation.set(rx, 0, 0); } }
   async ate(f, seg = 9) { const n = this.g.n; let t = this.g.time + seg; while (!f() && !this.o.fim() && this.g.time < t) await n.espera(0.03); return !this.o.fim(); }
   // Um passo com as mãos: nome do gesto, segundos, meio (0 a 1) e o que acontece a meio
-  async faz(nome, T, { q, meio, em = 0.5, cada, cola } = {}) { this.f = FAZ[nome]; this.q = q; this.t = 0; this.T = T; this.cola = cola; let ok = false; await this.ate(() => { const k = this.t / this.T; cada?.(k); if (!ok && k >= em) { ok = true; meio?.(); } return k >= 1; }, T + 4); if (!ok) meio?.(); }
+  async faz(nome, T, { q, meio, em = 0.5, cada, cola } = {}) { this.f = typeof nome === 'function' ? nome : FAZ[nome]; this.q = q; this.t = 0; this.T = T; this.cola = cola; let ok = false; await this.ate(() => { const k = this.t / this.T; cada?.(k); if (!ok && k >= em) { ok = true; meio?.(); } return k >= 1; }, T + 4); if (!ok) meio?.(); }
   async anda(x, z, yaw, vel = 1.25) { this.f = null; this.G.vai(x, z, yaw, vel); await this.ate(() => this.G.la, 6); await this.ate(() => Math.abs(Math.atan2(sin(this.g.player.yaw - yaw), cos(this.g.player.yaw - yaw))) < 0.25, 1); }
   // Roupa pendurada: vai com a mão direita (ou com as duas) mas cai sempre a direito
   pende(m) { this.pe0?.removeFromParent(); this.pe0 = m; if (m) { m.visible = false; this.g.scene.add(m); } }
@@ -103,7 +103,7 @@ export class Banho {
       const larga = async (gesto, look, c) => { await this.faz(gesto, gesto === 'cima' ? 1.5 : 1.7, { em: gesto === 'cima' ? 0.56 : 0.5, meio: () => { this.veste(look); this.pende(roupa(g, c, gesto)); }, cola: true }); let m = null; await this.faz('vai', 0.95, { q: V(B.x, B.y + 0.1 + (rc ? 0.05 : 0), B.z), em: 0.62, meio: () => { this.pende(null); m = this.poe(roupa(g, c, 'd'), B.x + 0.01, B.y + 0.085 + (rc ? 0.045 : 0), B.z, (B.yaw || 0) + (rc ? 0.12 : -0.06)); som(0.09, 700, 300, 0.05, 'lowpass', 0.7); } }); return m; };
       if (this.pronto) { rc = await larga('cima', meio, cor(av.cimaC)); if (o.fim()) return; rb = await larga('baixo', banho, cor(av.baixoC)); if (o.fim()) return; }
       hora(0.2); this.G.alto = 0; await this.anda(...o.pe); this.G.alto = o.alto || 0; if (o.fim()) return;
-      const molha = async (vezes, seg) => { if (!o.balde) { await this.faz(vezes > 1 ? 'cabelo' : 'agua', seg, { cola: true }); return; } for (let i = 0; i < vezes && !o.fim(); i++) { this.mao(can, 0.0, -0.1, 0.03, -1.5); await this.faz('vai', 0.85, { q: V(o.agua.x, o.chao + 0.3, o.agua.z), em: 0.6, meio: () => { som(0.3, 900, 380, 0.13, 'lowpass', 0.7); g.fx.smoke.add({ x: o.agua.x, y: o.chao + 0.3, z: o.agua.z, vy: 0.5, l: 0.3, s0: 0.05, s1: 0.16, r: 0.85, g: 0.93, b: 0.98, a: 0.5, grav: 6 }); }, cola: true }); await this.faz('despeja', 1.55, { em: 0.42, meio: () => { this.verte = 0.62 / this.v; som(0.62, 1700, 420, 0.17, 'lowpass', 0.7); }, cola: true }); } this.mao(null); };
+      const molha = async (vezes, seg) => { if (!o.balde) { await this.faz(vezes > 1 ? 'cabelo' : 'agua', seg, { cola: true }); return; } for (let i = 0; i < vezes && !o.fim(); i++) { const la = o.caneca?.visible; if (!la) this.mao(can, 0.0, -0.1, 0.03, -1.5); await this.faz('vai', 0.85, { q: V(o.agua.x, o.chao + 0.3, o.agua.z), em: 0.6, meio: () => { if (la) { o.caneca.visible = false; this.mao(can, 0.0, -0.1, 0.03, -1.5); } som(0.3, 900, 380, 0.13, 'lowpass', 0.7); g.fx.smoke.add({ x: o.agua.x, y: o.chao + 0.3, z: o.agua.z, vy: 0.5, l: 0.3, s0: 0.05, s1: 0.16, r: 0.85, g: 0.93, b: 0.98, a: 0.5, grav: 6 }); }, cola: true }); await this.faz('despeja', 1.55, { em: 0.42, meio: () => { this.verte = 0.62 / this.v; som(0.62, 1700, 420, 0.17, 'lowpass', 0.7); }, cola: true }); } this.mao(null); if (o.caneca) o.caneca.visible = true; };
       const vira = async () => { this.G.yaw = o.pe[2]; await this.ate(() => false, 0.4 / this.v); }, torneira = async abre => { if (o.balde) return; await this.faz('vai', 0.8, { q: o.torneira, em: 0.7, meio: () => { this.cai = abre; g.audio.tone?.(abre ? 320 : 240, abre ? 420 : 180, 0.09, 0.03, 'triangle'); } }); this.G.yaw = o.mira ?? o.pe[2] + PI; await this.ate(() => false, 0.5 / this.v); };
       await torneira(true); if (o.fim()) return; await molha(2, 2.6); if (o.fim()) return; hora(0.3);
       // Com a água fechada, sabão nos braços e no peito

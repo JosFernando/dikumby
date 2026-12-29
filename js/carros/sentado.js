@@ -94,7 +94,7 @@ export class AoVolante {
       this.t = 0.2; const F = this.F; F.length = 0; const R = J.car ? 9 : 11; if (!g.n?.dentro) for (const v of g.vehicles) { if (!this.serve(v)) continue; const d = v.rp.distanceTo(C), rel = J.car ? hypot(v.vel.x - J.car.vel.x, v.vel.z - J.car.vel.z) : v.speed; if (d < R * (this.L.has(v) ? 1.3 : 1) && (rel < 6 || this.L.has(v))) { v.dVol = v.susto || v.entrando || v.leva ? -9 : d - (this.L.has(v) ? 1.5 : 0); F.push(v); } } F.sort((a, b) => a.dVol - b.dVol); F.length = min(F.length, this.max);
       for (const [v, b] of this.L) if (!F.includes(v)) this.tira(v, b); if (g.time - this.novo > 0.35) for (const v of F) if (!this.L.has(v) && temMalha(condutor(g, v).look, v.dVol)) { this.novo = g.time; this.corpo(v); break; }
     }
-    for (const [v, b] of this.L) { if (!this.serve(v)) { this.tira(v, b); continue; } v.asp && senta(b, v, 0, dt, v.susto || NADA); if (b.capacete) b.capacete.visible = false; }
+    for (const [v, b] of this.L) { if (!this.serve(v)) { this.tira(v, b); continue; } v.asp && senta(b, v, 0, dt, v.susto || v.atento || NADA); if (b.capacete) b.capacete.visible = false; }
     /* os amigos fizeram a pose no passo da física: aqui só acompanham o sítio onde o carro se desenha */ if (g.rede?.amigos) for (const a of g.rede.amigos.values()) if (a.b?.sent) poe(a.b, a.b.sent.v);
     /* e quem vai à boleia */ g.companhia?.desenha(dt);
   }

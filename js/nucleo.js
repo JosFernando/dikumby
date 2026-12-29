@@ -40,7 +40,7 @@ export class Nucleo {
   espera(seg) { return new Promise(r => this.daqui(seg, r)); }
   // ---------- Aviso com tecla: chamar em todos os fotogramas; verdadeiro quando a pessoa carrega. Ganha o mais perto ----------
   accao(id, texto, { d = 1, tecla = 'E', sempre = false } = {}) {
-    if (!sempre && !this.livre({ carro: true })) return false; const c = this.cand[tecla]; if (!c || d < c.d) this.cand[tecla] = { id, texto, d };
+    if (!sempre && (this.plano /* há uma cena à frente: só vale o que ela pede */ || !this.livre({ carro: true }))) return false; const c = this.cand[tecla]; if (!c || d < c.d) this.cand[tecla] = { id, texto, d };
     const I = this.g.input, k = 'Key' + tecla; if (this.venc[tecla] !== id || !I.hit[k]) return false; I.hit[k] = 0; this.g.audio.ui?.(0); return true;
   }
   avisos() {

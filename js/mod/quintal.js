@@ -29,7 +29,7 @@ class Lugar {
     const g = this.g, k = this.k = new Montagem(g, this.x, this.y, this.z, this.yaw), a = k.a, C = (...q) => k.caixa(...q); let r = 7; const ran = () => (r = (r * 16807) % 2147483647) / 2147483647;
     C(0, -0.62, 0, 10.5, 0.62, 7.8, '#b1905f', { solido: true }); for (let i = 0; i < 9; i++) C(-4 + ran() * 8, 0, -0.2 + ran() * 3.4, 0.5 + ran() * 0.9, 0.006, 0.4 + ran() * 0.6, shade('#b1905f', 0.9 + ran() * 0.16), { yaw: ran() * 3 });
     // Os três quartos
-    k.solido(0, 0, -2.3, 10.1, 2.62, 2.8); for (let i = 0; i < 3; i++) { const x = PORTAS[i]; a.box(x - 1.75, 0, -3.7, x + 1.75, 2.7, FRENTE, col(CASA[i]), null); a.box(x - 1.75, 0, FRENTE, x + 1.75, 0.38, FRENTE + 0.015, shade(CASA[i], 0.62), null); C(x, 0, FRENTE + 0.02, 1.04, 2.1, 0.07, '#e4d9c2'); C(x, 0.03, FRENTE + 0.045, 0.84, 1.98, 0.05, CORES[i]); for (const h of [0.35, 1.15]) C(x, h, FRENTE + 0.075, 0.6, 0.62, 0.02, shade(CORES[i], 0.82)); cil(a, x + 0.33, 1.02, FRENTE + 0.09, 0.028, 0.05, col('#d8b24a'), 8); C(x, 0, FRENTE + 0.28, 1.1, 0.07, 0.42, '#8f887c'); const w = x + 0.98; C(w, 1.08, FRENTE + 0.01, 0.68, 0.74, 0.05, '#e4d9c2'); C(w, 1.13, FRENTE + 0.03, 0.56, 0.62, 0.04, '#23303a'); for (let j = 0; j < 4; j++) C(w - 0.21 + j * 0.14, 1.13, FRENTE + 0.06, 0.018, 0.62, 0.018, '#5b534a'); a.sphere(x, 2.3, FRENTE + 0.16, 0.05, 0.06, 0.05, col('#f3e7c4'), null, 8, 6); }
+    k.solido(0, 0, -2.3, 10.1, 2.62, 2.8); for (let i = 0; i < 3; i++) { const x = PORTAS[i], xa = x - (i ? 1.65 : 1.75), xb = x + (i < 2 ? 1.65 : 1.75); /* cada quarto acaba onde o outro começa */ a.box(xa, 0, -3.7, xb, 2.7, FRENTE, col(CASA[i]), null); a.box(xa, 0, FRENTE, xb, 0.38, FRENTE + 0.015, shade(CASA[i], 0.62), null); C(x, 0, FRENTE + 0.02, 1.04, 2.1, 0.07, '#e4d9c2'); C(x, 0.03, FRENTE + 0.045, 0.84, 1.98, 0.05, CORES[i]); for (const h of [0.35, 1.15]) C(x, h, FRENTE + 0.075, 0.6, 0.62, 0.02, shade(CORES[i], 0.82)); cil(a, x + 0.33, 1.02, FRENTE + 0.09, 0.028, 0.05, col('#d8b24a'), 8); C(x, 0, FRENTE + 0.28, 1.1, 0.07, 0.42, '#8f887c'); const w = x + 0.98; C(w, 1.08, FRENTE + 0.01, 0.68, 0.74, 0.05, '#e4d9c2'); C(w, 1.13, FRENTE + 0.03, 0.56, 0.62, 0.04, '#23303a'); for (let j = 0; j < 4; j++) C(w - 0.21 + j * 0.14, 1.13, FRENTE + 0.06, 0.018, 0.62, 0.018, '#5b534a'); a.sphere(x, 2.3, FRENTE + 0.16, 0.05, 0.06, 0.05, col('#f3e7c4'), null, 8, 6); }
     // Zinco com pedras em cima, para o vento não o levar
     a.m = new THREE.Matrix4().makeRotationX(0.085).setPosition(0, 2.74, -2.3); for (let i = 0; i < 26; i++) a.box(-5.25 + i * 0.404, 0, -1.6, -5.25 + i * 0.404 + 0.4, 0.03 + (i % 2) * 0.025, 1.78, shade(i % 7 === 3 ? '#a8623a' : '#9aa1a5', 0.86 + ran() * 0.2), null, true); for (const [x, z] of [[-4.2, -1.1], [-1.4, 0.6], [0.9, -0.9], [2.8, 0.9], [4.6, -0.3]]) a.sphere(x, 0.11, z, 0.17, 0.11, 0.14, shade('#8b8478', 0.8 + ran() * 0.3), null, 7, 5); a.m = null;
     // Muros dos lados e o bocado da frente que já está feito
@@ -51,10 +51,10 @@ class Lugar {
 }
 
 // À noite, uma luz fraca por quintal (vai com as luzes da rua, não custa nada)
-export function constroi(c) { for (const [x, z, w] of Object.values(SITIOS)) c.lamps.push([x + Math.sin(w) * 0.4, z + Math.cos(w) * 0.4, 7.5, 1, 0.76, 0.44]); }
+export function constroi(c) { for (const [x, z, w] of Object.values(SITIOS)) c.lamps.push([x + Math.sin(w) * 0.4, z + Math.cos(w) * 0.4, 7.5, 0.6, 0.45, 0.26, [w, 5.3, 4.1, 0.42]]); /* os muros tapam a luz da rua */ }
 
 export default class Quintal {
-  constructor(g) { this.g = g; this.n = g.n; this.t = 0; this.Q = {}; for (const k in SITIOS) { this.Q[k] = new Lugar(g, k, SITIOS[k]); (g.city.livre ||= []).push([SITIOS[k][0], SITIOS[k][1], 6.6]); } }
+  constructor(g) { this.g = g; this.n = g.n; this.t = 0; this.Q = {}; for (const k in SITIOS) { this.Q[k] = new Lugar(g, k, SITIOS[k]); (g.city.livre ||= []).push([SITIOS[k][0], SITIOS[k][1], 6.6]); (g.city.quintais ||= []).push([SITIOS[k][0], SITIOS[k][1], 6.6]); } }
   // O quintal de uma banda, ou o mais perto dela
   de(nome) { if (this.Q[nome]) return this.Q[nome]; const p = this.n.m.perfil?.partida?.(), x = p?.x ?? -351, z = p?.z ?? 18; let m = 1e9, r = null; for (const k in this.Q) { const q = this.Q[k], d = hyp(q.x - x, q.z - z); if (d < m) { m = d; r = q; } } return r; }
   // O meu: onde arranjei o quarto ou, antes disso, o da minha banda
