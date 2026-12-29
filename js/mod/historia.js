@@ -1,4 +1,4 @@
-// Quem toma nota do prólogo e dos nove capítulos de «Formar família» (js/vida/capitulos.js): vê o que já se fez, paga o que há a pagar e passa o recado da
+// Quem toma nota dos nove capítulos de «Formar família» (js/vida/capitulos.js): vê o que já se fez, paga o que há a pagar e passa o recado da
 // Mamã Joaquina. O que fica feito fica feito, mesmo que depois a vida dê voltas: um namoro que acaba não apaga capítulos.
 import { CAPS, TOTAL, migra, quantos, rotulo } from '../vida/capitulos.js';
 import { fmtKz } from '../util.js';
@@ -8,10 +8,11 @@ export default class Historia {
   feito(i) { return this.F.has(CAPS[i].id); }
   // Já se passou por este capítulo, mesmo sem ter jogado a missão dele (jogos guardados antigos)
   passou(id) { return this.F.has(id); }
-  // Quem deixou o assalto para depois começa logo no primeiro capítulo
-  get salta() { return !!this.n.m.missoes?.esc.salto; }
+  // O prólogo (o assalto e a fuga) saiu do princípio do jogo: só conta para quem já o tinha começado
+  get pro() { return !!this.n.m.missoes?.feitas.golpe; }
+  get salta() { return !this.pro || !!this.n.m.missoes?.esc.salto; }
   // O capítulo em que se vai (índice); −1 quando já se contou tudo
-  get actual() { const L = CAPS.map((c, i) => i).filter(i => !this.feito(i)); return L.find(i => i > 1 || !this.salta) ?? L[0] ?? -1; }
+  get actual() { const L = CAPS.map((c, i) => i).filter(i => !this.feito(i) && (this.pro || !CAPS[i].pro)); return L.find(i => !CAPS[i].pro || !this.salta) ?? L[0] ?? -1; }
   get feitos() { return quantos([...this.F]); }
   rotulo(id) { const i = CAPS.findIndex(c => c.id === id); return i < 0 ? '' : CAPS[i].pro ? 'Formar família · Prólogo' : `${rotulo(i)} de ${TOTAL}`; }
   // Agora dá para dizer alguma coisa sem tapar nada?

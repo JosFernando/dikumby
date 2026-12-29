@@ -3,13 +3,14 @@
 import { wrapAngle } from './util.js';
 import { el, rico } from './nucleo.js';
 import { Avisos, agora } from './avisos.js';
+import { Atalhos } from './atalhos.js';
 const $ = s => document.querySelector(s);
 // [o que se lê, quanto tempo espera no máximo]
 const PASSOS = [['<b>W A S D</b> andar', 16], ['<b>Rato</b> olhar em volta', 9], ['Segue as setas cor de laranja', 12], ['<b>B</b> ver o que há para fazer', 9]], VOLANTE = '<b>W S</b> acelerar e travar <b>A D</b> virar <b>F</b> sair';
 
 export class Ecra extends Avisos {
   constructor(g) {
-    super(g); const H = this.H, placa = H.zona.bind(H), nome = H.vehicle.bind(H); this.zonas = new Map(); this.zT = 0;
+    super(g); this.atalhos = new Atalhos(g); const H = this.H, placa = H.zona.bind(H), nome = H.vehicle.bind(H); this.zonas = new Map(); this.zT = 0;
     H.toast = (txt, k = '') => this.poe({ txt, k }); H.hint = (h, s = 6) => { if (h) this.poe({ txt: g.input.cm.rotula(h), k: 'dica', p: 1, ja: true, seg: Math.min(s, 7), gr: 'dica' }); }; H.objective = t => { this.objectivo(t); };
     H.vehicle = t => { if (t && !this.modelos.has(t)) { this.modelos.add(t); nome(t); } };
     // A placa do bairro aparece quando se chega a um sítio novo, não a cada esquina
@@ -17,7 +18,7 @@ export class Ecra extends Avisos {
   }
   dizDica(o) { return this.g.input.cm.rotula(o.txt); }
   chega() { this.zonas.clear(); this.larga(); }
-  corre(T, dt, play) { if (play) this.passos(this.g.time); }
+  corre(T, dt, play) { this.atalhos.corre(T, play); if (play) this.passos(this.g.time); }
 
   // ---------- Primeiros passos ----------
   larga() { this.eP?.remove(); this.eP = null; }

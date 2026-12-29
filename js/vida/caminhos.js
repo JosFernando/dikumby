@@ -33,7 +33,7 @@ export function daMissao(g, id) {
   return { t: q.t, nome: q.t, d: FAZ[id] || '', quem: q.quem, ok: !!H.feitas[id], o: `Vai falar com ${artigo(q.quem)} ${q.quem}${s ? `, ${com('em', bairro(s))}` : ''}`, onde: s ? { x: s.x, z: s.z } : null, hora: q.hora, kz: typeof q.premio === 'number' ? q.premio : 0 };
 }
 export function missoes(g) {
-  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: c.t, nome: c.t, d: M.fechado ? 'Abre depois da fuga da Comarca.' : d, quem, ok: M.done > i, o, onde: M.fechado ? null : { x: c.at[0], z: c.at[1] }, kz }); });
+  const n = g.n, H = n.m.missoes, M = g.missions, P = [], mais = []; M.list.forEach((c, i) => { const [quem, d, kz, o] = CAP[i] || ['Tio Beto', '', 0, 'Vai ter com o Tio Beto']; P.push({ t: c.t, nome: c.t, d: M.fechado ? 'Abre quando tiveres um quarto na banda.' : d, quem, ok: M.done > i, o, onde: M.fechado ? null : { x: c.at[0], z: c.at[1] }, kz }); });
   const disp = new Set((H?.disp || []).map(d => d.q.id)), feitas = H?.feitas || {}; for (const L of LINHAS) for (const q of L.historia ? [] : L.missoes) {
     if (L.principal) { P.push(daMissao(g, q.id)); continue; }
     if (!disp.has(q.id)) continue; if (!mais.length) mais.push({ titulo: 'Quem também te chama' }); const s = H.onde(q); mais.push({ t: q.t, d: `${q.quem} · ${bairro(s)}. ${FAZ[q.id] || ''}`, onde: { x: s.x, z: s.z }, feito: !!feitas[q.id] });

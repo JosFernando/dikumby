@@ -233,6 +233,7 @@ export default class Combate {
   antes(dt) {
     const g = this.g, pl = g.player, I = g.input, L = this.L, P = L.pose, t = g.time, b = pl.b; if (this.lentoT > 0 && (this.lentoT -= dt / (g.ritmo || 1)) <= 0) this.lento();
     this.conta(); const arma = pl.arma && !pl.arma.corpo, al = arma ? null : this.trancado; L.v = null; L.mira = undefined; L.puxa = 0; L.kMira = 15; L.lim = 1; L.folgo = 1; L.perto = this.perto; L.foco = al ? this.foco.copy(al.pos) : null; P.guarda = P.bloqueio = P.carga = P.tonto = 0; P.olha = undefined;
+    if (g.n.act?.nome === 'futebol') { this.cg = 0; this.buf = null; this.r = null; pl.luta = null; return; } /* no campo, os botões são da bola */
     if (!g.n.livre() || pl.guia || pl.man || pl.colo || pl.agarrado || pl.rolaT > 0 || pl.swim) { this.cg = 0; this.buf = null; this.esq = null; this.guardaOn = false; this.r = null; pl.luta = al && !g.cut ? L : null; return; }
     // A câmara olha a luta de lado: perto do adversário, «em frente» é para ele e não para o fundo do ecrã
     const mx = I.moveX, my = I.moveY, ml = Math.hypot(mx, my), cy = pl.cam.yaw; if (al && ml > 0.3 && !I.run) { const x = al.pos.x - pl.pos.x, z = al.pos.z - pl.pos.z, d = wrapAngle(Math.atan2(x, z) - cy); L.puxa = d * (1 - smooth(0.95, 1.5, Math.abs(d))) * (1 - smooth(3.4, 6.5, Math.hypot(x, z))); }

@@ -4,16 +4,21 @@
 // 2) A resolução interna segue o tempo que a placa gráfica demora mesmo, medido nela. O tempo entre imagens engana: quando quem se
 //    atrasa é o processador, baixar a resolução não dá uma imagem a mais, só a estraga.
 // 3) Cada modo tem uma verba: a parte do tempo de cada imagem que a placa pode gastar. O que sobra fica por gastar.
+// 4) Aperto: quando é o processador que não chega, a física anda a metade do passo, há menos gente e carros à volta, e o mapa, o som e
+//    as sombras refazem-se menos vezes. 0 = tudo, 1 = máquina lenta, 2 = muito lenta. Fica guardado para a vez seguinte.
 // Mudar de resolução não custa nada (ver post.js), por isso acerta-se aos poucos e não se dá por isso.
 import { clamp, lerp } from './util.js';
 import { TEL } from './versao.js';
+import { DT, G } from './physics.js';
 const CHEIO = 1000 / 60, MEIO = 1000 / 30, PARADO = 110, agora = () => performance.now();
 export const VERBA = { auto: 0.55, poupa: 0.36, solta: 0.9 };
+
+const PARTE = [1, 0.66, 0.45], MAPAT = [TEL ? 0.06 : 0.03, 0.09, 0.13], SOMT = [0, 0.045, 0.08];
 
 export class Economia {
   constructor(g, gl = g.renderer.getContext()) {
     this.g = g; this.gl = gl; this.ex = gl?.getExtension?.('EXT_disjoint_timer_query_webgl2') || null; this.fila = []; this.livres = []; this.iv = []; this.base = CHEIO; this.tv = 0; this.td = -1e9; this.k = 0; this.volta = 0; this.iu = 0; this.zera();
-    const o = g.opt.esc || {}; this.alvo = this.modo === 'poupa' || (this.modo === 'auto' && o.q === g.qname && o.a > 20) ? MEIO : CHEIO; this.castigo = 12000; this.subirT = this.alvo > 20 ? agora() + 25000 : 0; this.provaT = agora() + 6000;
+    const o = g.opt.esc || {}; this.alvo = this.modo === 'poupa' || (this.modo === 'auto' && o.q === g.qname && o.a > 20) ? MEIO : CHEIO; this.castigo = 12000; this.subirT = this.alvo > 20 ? agora() + 25000 : 0; this.provaT = agora() + 6000; this.apT = this.apM = 0; this.apC = 45; this.aperta(o.q === g.qname && o.p >= 0 ? Math.min(2, o.p | 0) : this.palpite());
     navigator.getBattery?.().then(b => { const v = () => { this.bateria = !b.charging; }; v(); b.addEventListener?.('chargingchange', v); }).catch(() => {});
   }
   // Quem gere o jogo pode pedir aos telemóveis que poupem, se houver muitos a perder a imagem (regra leve, js/comum.js)
@@ -25,13 +30,35 @@ export class Economia {
   get chao() { return this.g.Q.min ?? 0.6; }
   get maxima() { return this.g.maxS || this.g.Q.max; }
 
+  // Primeira vez nesta máquina: o tempo que levou a levantar a cidade diz se o processador é lento
+  palpite() { const C = this.g.city?.crono, s = C ? Object.values(C).reduce((a, b) => a + (+b || 0), 0) : 0; return s > 20000 ? 2 : s > 9000 || (TEL && (navigator.deviceMemory || 8) <= 3) ? 1 : 0; }
+  get parte() { return PARTE[this.ap | 0]; }
+  get mapaT() { return MAPAT[this.ap | 0]; }
+  get somT() { return SOMT[this.ap | 0]; }
+  aperta(n) { this.ap = n; if (this.g.post) this.g.post.meia = n > 0 || this.g.qname === 'movel'; this.finoT = 0; this.g.phys?.passo(n ? DT * 2 : DT); }
+  // A meio passo, um carro lançado entra demais naquilo em que bate e salta pelo ar. Quando vai bater (um terço de segundo antes) ou há alguém caído
+  // por perto, a física volta ao passo certo por um bocado. Devolve o passo desta imagem
+  afina() {
+    const g = this.g, F = g.phys; if (!this.ap) return F.dt; const p = g.player, v = p.car, T = g.time;
+    if (T >= (this.finoT || 0)) {
+      if (p.st === 'rag' || p.b?.rag) this.finoT = T + 0.4; else { const V = v?.vel, s = V && v.speed > 6 ? v.speed : 0; for (const e of g.peds.list) { const x = e.pos.x - g.focus.x, z = e.pos.z - g.focus.z; if (e.st === 'rag' ? Math.abs(x) + Math.abs(z) < 45 : s && Math.abs(x * V.z - z * V.x) < s * 2 && x * V.x + z * V.z > 0 && x * V.x + z * V.z < s * (s * 0.33 + 4)) { this.finoT = T + 0.4; break; } } }
+      if (v?.S && v.body && !v.boat && v.speed > 6) { const l = v.vel, s = v.speed, dx = l.x / s, dy = l.y / s, dz = l.z / s, w = v.S.W * 0.44, L = s * 0.33 + v.S.L / 2 + 0.6; for (let k = -1; k < 2; k++) if (F.cast(v.pos.x - dz * w * k, v.pos.y + 0.42, v.pos.z + dx * w * k, dx, dy, dz, L, G.RAY_ALL, v.body)) { this.finoT = T + 0.5; break; } }
+    }
+    const d = T < (this.finoT || 0) ? DT : DT * 2; if (F.dt !== d) F.passo(d); return d;
+  }
+  // Só o processador conta para aqui. Sobe depressa, desce devagar, e cada descida que falha adia mais a seguinte
+  mede2(dt) {
+    const g = this.g; if (g.state !== 'play' || g.paused || this.modo === 'solta' || g.fixedAp !== undefined) return; const c = this.cpu, T = MEIO;
+    this.apM = c > T * 0.72 ? this.apM + dt : Math.max(0, this.apM - dt * 2); this.apT = c < T * (this.ap > 1 ? 0.42 : 0.3) ? this.apT + dt : 0;
+    if (this.apM > 3 && this.ap < 2) { this.apM = -4; this.aperta(this.ap + 1); if (this.desceu && g.time - this.desceu < 60) this.apC = Math.min(600, this.apC * 2); this.guarda(); } else if (this.apT > this.apC && this.ap) { this.apT = 0; this.desceu = g.time; this.aperta(this.ap - 1); this.guarda(); }
+  }
   // Corre em cada volta do ecrã: diz se é a vez de desenhar uma imagem
   vez(t) {
     const g = this.g, d = t - this.tv; this.tv = t; if (d > 3.5 && d < 60) { const L = this.iv; L.push(d); if (L.length > 48) L.shift(); if (++this.k % 16 === 0) this.base = clamp([...L].sort((a, b) => a - b)[L.length >> 3], 4, 34); }
     const parado = (g.state === 'play' || !!g.meio) && !!g.paused && !g.n?.vista && !g.n?.dentro?.vivo, m = this.modo; if (parado !== this.parado) { this.parado = parado; this.td = -1e9; this.paT = t; }
     /* ao entrar em pausa ainda se desenha um segundo, para a imagem acabar de se juntar */ const alvo = parado ? t - this.paT < 900 ? MEIO : PARADO : m === 'solta' ? 0 : g.state === 'menu' || m === 'poupa' ? MEIO : this.alvo; if (t - this.td < alvo - this.base * 0.45) return false; this.iu = t - this.td; this.td = t; return true;
   }
-  antes() { this.t0 = agora(); this.qa = null; const { gl, ex } = this; if (!ex || this.fila.length > 4) return; const q = this.livres.pop() || gl.createQuery(); gl.beginQuery(ex.TIME_ELAPSED_EXT, q); this.qa = q; }
+  antes() { this.t0 = agora(); const sm = this.g.renderer.shadowMap, v = this.g.player?.car, n = this.limpo || this.g.state !== 'play' || !this.ap || (this.ap < 2 && v && v.speed > 5) ? 1 : 2; if (n < 2) { if (this.pula) { sm.autoUpdate = true; this.pula = 0; } } else { this.pula = 1; sm.autoUpdate = false; if (this.g.quadros % n === 0) sm.needsUpdate = true; } this.qa = null; const { gl, ex } = this; if (!ex || this.fila.length > 4) return; const q = this.livres.pop() || gl.createQuery(); gl.beginQuery(ex.TIME_ELAPSED_EXT, q); this.qa = q; }
   depois() {
     const { gl, ex, g } = this, c = agora() - this.t0; if (this.qa) { gl.endQuery(ex.TIME_ELAPSED_EXT); this.fila.push([this.qa, this.volta]); this.qa = null; }
     if (this.fila.length && gl.getQueryParameter(this.fila[0][0], gl.QUERY_RESULT_AVAILABLE)) {
@@ -45,7 +72,7 @@ export class Economia {
 
   // c: tempo do processador nesta imagem; iv: tempo desde a anterior
   regula(c, iv) {
-    const g = this.g, T = agora(); this.cpu = lerp(this.cpu, Math.min(c, 120), 0.06); this.nq++; if (g.fixedScale) return; const m = this.modo;
+    const g = this.g, T = agora(); this.cpu = lerp(this.cpu, Math.min(c, 120), 0.06); this.nq++; this.mede2(Math.min(iv, 200) / 1000); if (g.fixedScale) return; const m = this.modo;
     // Ritmo: 60 quando se aguenta, 30 certas quando não. Cada tentativa falhada adia mais a seguinte
     if (g.state === 'play' && !g.paused) {
       this.falha = lerp(this.falha, iv > this.alvo * 1.35 ? 1 : 0, 0.03);
@@ -66,7 +93,7 @@ export class Economia {
   }
   muda(a, T) { const desce = a > this.alvo; this.alvo = a; this.falha = 0; this.tecto = 9; if (desce) { this.subirT = T + this.castigo; this.castigo = Math.min(this.castigo * 2, 180000); } else this.provaT = T + 2500; this.guarda(); }
   escala(n, T) { const g = this.g; if (Math.abs(n - g.scale) < 0.008) return; g.scale = n; g.poeEscala(); this.volta++; this.gpu = 0; this.ng = 0; this.nq = 0; this.falha *= 0.5; this.med = 0; if (T - (this.gT || 0) > 5000 && !this.limpo) this.guarda(); }
-  guarda() { const g = this.g; this.gT = agora(); g.opt.esc = { q: g.qname, s: +g.scale.toFixed(3), a: +this.alvo.toFixed(1) }; }
+  guarda() { const g = this.g; this.gT = agora(); g.opt.esc = { q: g.qname, s: +g.scale.toFixed(3), a: +this.alvo.toFixed(1), p: this.ap }; }
   // Percentagem da placa que o jogo está a usar, para quem quer ver os números
   get uso() { return this.gpu && this.iu < 400 ? Math.min(100, Math.round(100 * this.gpu / Math.max(this.iu, this.gpu))) : null; }
 }

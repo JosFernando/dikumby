@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { GB, col } from './geo.js';
 import { clamp, lerp, rng } from './util.js';
 import { ficheiro, imagem, leve } from './ficheiros.js';
-import { carregaPecas, temFino, trazFino } from './perfil/pecas.js';
+import { carregaPecas, temFino, temPerto, trazFino, trazPerto } from './perfil/pecas.js';
 import { juntasDe } from './perfil/monta.js';
-import { veste, costuraDe, chegouFino } from './perfil/malha.js';
+import { veste, troca, costuraDe, chegouFino, chegouPerto } from './perfil/malha.js';
 import { tinta, usaPano } from './perfil/tinta.js';
 import { le, escreve, acerta, MODELOS, CABELO } from './perfil/aspecto.js';
 import { povo, escolhe, soNovas } from './perfil/povo.js';
@@ -40,10 +40,12 @@ export async function loadPeople(renderer, M, Q, tick) {
   LIB = M; COMO = { base: leve(Q) ? 'assets/m/' : 'assets/gente/', nor: Q.normals, fino: !leve(Q), aberto: false, poupa: leve(Q) && !window.__leve }; if (COMO.poupa) { trocaAntigas(LOOKS); soNovas(); }
   const [meta, im] = await Promise.all([COMO.poupa ? { F: {}, M: {} } : ficheiro('assets/b/gente.json', 'json'), imagem('assets/panos.webp'), carregaPecas(renderer, Q, tick, () => primeiras(Q.peds > 14 ? 14 : 6))]); DATA = meta.F; MED = meta.M; for (const n in DATA) Object.assign(DATA[n], { ok: false, falhou: false, vem: null, b: null, ab: [], map: null, nor: null });
   const c = document.createElement('canvas'); c.width = 256; c.height = 2048; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); PANO = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, 256, 2048).data.buffer), 256, 256, 8); PANO.colorSpace = THREE.SRGBColorSpace; PANO.wrapS = PANO.wrapT = THREE.RepeatWrapping; PANO.minFilter = THREE.LinearMipmapLinearFilter; PANO.magFilter = THREE.LinearFilter; PANO.generateMipmaps = true; PANO.anisotropy = 4; PANO.needsUpdate = true; usaPano(PANO);
-  if (window.__leve || window.__tudo) await Promise.all([...Object.keys(DATA).map(traz), COMO.fino && trazFino()]); // ensaios: tudo cá antes de começar
+  if (window.__leve || window.__tudo) { await Promise.all([...Object.keys(DATA).map(traz), dePerto(), COMO.fino && trazFino()]); } else dePerto(); // ensaios: tudo cá antes de começar
   // Sem costureiro, as primeiras fazem-se já aqui
   for (let k = 0; costura.modo === 'casa' && costura.fila.size; k++) { costura.adianta(40); await tick?.(Math.min(0.99, 0.85 + k * 0.01)); }
 }
+// Chegou o que é de perto: quem já estava feito com as peças de longe refaz-se por trás, sem sair do sítio (a chave leva um ~)
+async function dePerto() { if (temPerto()) return; if (!await trazPerto()) { if (!COMO.vezes || COMO.vezes < 5) { COMO.vezes = (COMO.vezes || 0) + 1; setTimeout(dePerto, 4000); } return; } chegouPerto(); for (const [id, o] of LONGES) if (geos[id]) costura.pede(id + '~', { ...o, nv: 1, troca: id }, 50); LONGES.clear(); }
 // Algumas pessoas prontas para a primeira rua: encomendam-se assim que há peças, e fazem-se noutro fio enquanto a cidade se levanta
 function primeiras(n) { for (let k = 0; k < n; k++) { const p = escolhe({ x: -356, z: 8, hora: 17 }); if (p?.novo) pede(p.look, 99); } }
 // ---------- Figuras antigas: a malha e as folhas de cada uma vêm quando alguém precisa delas ----------
@@ -102,7 +104,7 @@ function dressUp(d, J, o) {
   if (o.baby) { const C = [I.chest, 0.7, I.spine, 0.3], z = J[2][2] - 0.17; K.ball(0, 1.2, z, 0.15, 0.17, 0.1, 4, C, 1.6, 14, 10); K.ball(0.02, 1.395, z - 0.03, 0.066, 0.078, 0.07, 5, C, 1, 10, 8); K.ball(0.02, 1.41, z - 0.045, 0.069, 0.074, 0.068, 6, C, 1, 10, 8); }
   return { K, hide };
 }
-const geos = {}, mats = {}, usadas = [], tintas = [], GROSSAS = new Set(); // GROSSAS: malhas de quem joga feitas antes de chegar o corpo de perto
+const geos = {}, mats = {}, usadas = [], tintas = [], GROSSAS = new Set(), LONGES = new Map(); // GROSSAS: malhas de quem joga feitas antes de chegar o corpo fino; LONGES: as de toda a gente feitas antes de chegar o de perto
 // Avatares: só estes campos mexem na malha (o resto é tinta), por isso mudar de cor não a refaz. As malhas e tintas
 // que não se usam há mais tempo largam a memória da placa (se voltarem a ser precisas, sobem outra vez)
 const MALHA = ['corpo', 'altura', 'largura', 'forca', 'curvas', 'rosto', 'nariz', 'labios', 'queixo', 'cabelo', 'oculos', 'brincos', 'colar', 'pulso', 'chapeu', 'cima', 'baixo', 'pes', 'mochila'], malhaDe = o => o.mk ||= 'malha' + MALHA.map(k => o.a[k].toString(36)).join('');
@@ -111,9 +113,9 @@ function visto(L, k, max, larga) { const i = L.lastIndexOf(k); if (i >= 0) { if 
 const largaMalha = k => { for (let l = 0; l < 2; l++) { geos[k + l]?.dispose(); delete geos[k + l]; } }, largaTinta = k => { mats[k]?.dispose(); delete mats[k]; };
 // Quem costura (perfil/costureiro.js) trabalha noutro fio; aqui só chega a malha pronta. Quem joga e os amigos têm no computador um corpo mais fino
 // ao perto: uma malha feita antes de essas peças chegarem fica marcada, para ser trocada
-const medidaDe = (o, id, lod) => { const fino = !lod && !o.perto; if (fino && !temFino()) GROSSAS.add(id); return { a: o.a, nv: lod ? 2 : fino && temFino() ? 0 : 1, fino }; };
+const medidaDe = (o, id, lod) => { const fino = !lod && !o.perto, q = { a: o.a, nv: lod || !temPerto() ? 2 : fino && temFino() ? 0 : 1, fino, perto: !lod }; if (fino && !temFino()) GROSSAS.add(id); if (!lod && !temPerto()) LONGES.set(id, q); return q; };
 const feita = l => { if (geos[l + 0] && geos[l + 1]) { const i = fila.indexOf(l); if (i >= 0) fila.splice(i, 1); } };
-export const costura = costuraDe((o, q) => { if (o.fino && o.nv && temFino()) { costura.pede(o.k, { ...o, nv: 0 }, o.prazo); return; } geos[o.k] = veste(q); feita(o.l); }, k => !!geos[k]);
+export const costura = costuraDe((o, q) => { if (o.troca) { if (geos[o.troca]) troca(geos[o.troca], q); return; } if (o.perto && o.nv === 2 && temPerto()) { costura.pede(o.k, { ...o, nv: 1 }, o.prazo); return; } if (o.fino && o.nv && temFino()) { costura.pede(o.k, { ...o, nv: 0 }, o.prazo); return; } geos[o.k] = veste(q); feita(o.l); }, k => !!geos[k]);
 const encomenda = (look, prazo) => { const o = LOOKS[look], l = o.av ? malhaDe(o) : malha(look), D = o.av ? o : LOOKS[l]; for (const lod of [1, 0]) if (!geos[l + lod]) costura.pede(l + lod, { ...medidaDe(D, l + lod, lod), l }, prazo + (lod ? 0 : 0.5)); };
 export function geoFor(look, lod) {
   const o = LOOKS[look], mk = o.av ? malhaDe(o) : malha(look), id = mk + (o.av && lod ? 1 : lod); if (o.av) visto(usadas, mk, 22, largaMalha); if (geos[id]) return geos[id]; if (o.a) { const q = medidaDe(o, id, lod); geos[id] = veste(costura.ja(id, q)); feita(mk); return geos[id]; } const D = DATA[o.of || look], d = abre(D, Math.min(lod, D.lods.length - 1)); let { K, hide } = dressUp(d, D.J, o); /* uma ponta de pele solta por trás do pescoço, que se via nas costas */ if ((o.of || look) === 'kiala') { const h0 = hide; hide = i => Math.abs(d.uv[i * 2] - 0.875) < 0.004 && Math.abs(d.uv[i * 2 + 1] - 0.7) < 0.004 && d.p[i * 3 + 2] < -0.146 && d.p[i * 3 + 1] > 1.33 || !!h0?.(i); } const nv = d.f.length, n = nv + K.count, g = new THREE.BufferGeometry(), F = (a, b, s, T = Float32Array) => { const r = new T(n * s); r.set(a); r.set(b, nv * s); return new THREE.BufferAttribute(r, s); };

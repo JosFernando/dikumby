@@ -30,14 +30,14 @@ for (const [k, preco, aluguer, carta, desc] of [['chata', 110000, 1000, 'barco',
 for (const k in TIPOS) FABRICA[k] = (g, pos, yaw, cor) => TIPOS[k].faz(g, pos, yaw, cor || TIPOS[k].cor);
 
 // Como se conduz cada coisa: aparece da primeira vez que se entra e fica no guia
-const MANUAL = {
-  mota: ['Mota', '<b>W</b> acelera, <b>S</b> trava, <b>A D</b> deitam a mota. <b>Shift</b> com <b>W</b> levanta a roda da frente.', 'O manípulo acelera, trava e deita a mota. Com Nitro levantas a roda da frente.'],
-  bicicleta: ['Kinga', '<b>W</b> pedala, <b>Shift</b> pedala de pé e cansa, <b>S</b> trava, <b>Espaço</b> derrapa.', 'Manípulo para a frente para pedalar. Nitro para pedalar de pé.'],
+export const MANUAL = {
+  mota: ['Mota', '<b>W</b> acelera, <b>S</b> trava, <b>A D</b> deitam a mota. <b>Shift</b> com <b>W</b> levanta a roda da frente.', 'A alavanca deita a mota. Com Nitro levantas a roda da frente.'],
+  bicicleta: ['Kinga', '<b>W</b> pedala, <b>Shift</b> pedala de pé e cansa, <b>S</b> trava, <b>Espaço</b> derrapa.', 'Acelerar pedala, a alavanca vira. Nitro para pedalar de pé.'],
   tresrodas: ['Três rodas', '<b>W S</b> gás e travão, <b>A D</b> guiador. Entra devagar nas curvas, que ela tomba.', 'Entra devagar nas curvas, que ela tomba.'],
   heli: ['Helicóptero', '<b>Espaço</b> sobe, <b>Shift</b> desce, <b>W A S D</b> inclinam, <b>Q E</b> rodam. Larga tudo e fica parado no ar.', 'Subir e Descer à direita, manípulo para andar. Larga tudo e fica parado no ar.'],
   aviao: ['Avião', '<b>W</b> dá gás e, aos 90 km/h, <b>Espaço</b> sobe. Para pousar, <b>S</b> corta o gás; no fim, levanta o nariz.', 'Acelera e, aos 90 km/h, Subir. Para pousar, Corta; no fim, levanta o nariz.'],
-  barco: ['Barco', '<b>W S</b> gás e marcha atrás, <b>A D</b> leme, <b>Shift</b> força. Se encalhares, usa o <b>S</b>.', 'O manípulo dá o gás, o leme e a marcha atrás. Se encalhares, puxa-o para trás.'],
-  canoa: ['Canoa', '<b>W</b> rema, <b>S</b> rema para trás, <b>A D</b> viram. <b>Shift</b> rema forte e cansa.', 'Manípulo para remar e virar. Nitro rema forte e cansa.'],
+  barco: ['Barco', '<b>W S</b> gás e marcha atrás, <b>A D</b> leme, <b>Shift</b> força. Se encalhares, usa o <b>S</b>.', 'A alavanca é o leme. Se encalhares, usa a marcha-atrás.'],
+  canoa: ['Canoa', '<b>W</b> rema, <b>S</b> rema para trás, <b>A D</b> viram. <b>Shift</b> rema forte e cansa.', 'Acelerar rema, a alavanca vira. Nitro rema forte e cansa.'],
   motadagua: ['Mota de água', '<b>W</b> acelera, <b>A D</b> deitam-na. Sem gás quase não vira.', 'Sem gás quase não vira. Uma pancada forte atira-te à água.'],
   queda: ['Queda livre', '<b>W</b> mergulha, <b>S</b> trava a queda, <b>A D</b> viram. <b>Espaço</b> abre a vela.', 'Manípulo para mergulhar e virar. Abrir solta a vela.'],
   vela: ['Pára-quedas', '<b>A D</b> viram, <b>W</b> acelera, <b>S</b> trava. Perto do chão segura <b>S</b> e pousas leve.', 'Manípulo para virar. Perto do chão segura Travar e pousas leve.'],
@@ -45,7 +45,7 @@ const MANUAL = {
   travessia: ['Catamarã', '<b>C</b> muda a câmara, <b>E</b> salta a travessia, <b>F</b> atira-te à água.', 'Arrasta para olhar em volta. Os botões em baixo saltam a travessia ou deitam-te à água.'],
   servico: ['Serviço de piloto', 'Pára junto de quem acena. Travagens e curvas bruscas gastam-lhe a paciência. <b>T</b> parado acaba o turno.', 'Pára junto de quem acena. Travagens e curvas bruscas gastam-lhe a paciência.'],
 };
-MANUAL.rapida = MANUAL.mota; const manual = v => MANUAL[v.kind] ? v.kind === 'rapida' ? 'mota' : v.kind : v.boat ? 'barco' : null;
+MANUAL.rapida = MANUAL.mota; export const manual = v => MANUAL[v.kind] ? v.kind === 'rapida' ? 'mota' : v.kind : v.boat ? 'barco' : null;
 
 // Uma aeronave de onde o piloto saltou fica entregue a si própria: o helicóptero pousa onde está
 // (sobre o mar espera a rasar a água), o avião segue a direito e volta à base sem se ver

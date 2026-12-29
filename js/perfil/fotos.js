@@ -6,7 +6,7 @@ import { Body, lookDe } from '../people.js';
 import { U } from '../materials.js';
 import { juntasDe } from './monta.js';
 import { monta } from './malha.js';
-import { temFino } from './pecas.js';
+import { temFino, temPerto } from './pecas.js';
 import { tinta, uniformes } from './tinta.js';
 import { escreve } from './aspecto.js';
 
@@ -42,7 +42,7 @@ export class Fotos {
   esquece() { this.fila.length = 0; }
   pinta(c, d) { if (c.width !== d.width) c.width = c.height = d.width; c.getContext('2d').putImageData(d, 0, 0); c.classList.add('feita'); }
   // Uma por fotograma
-  passo() { if (this.pend > 2) return false; let f; do { f = this.fila.shift(); if (!f) return false; f.ecras = f.ecras.filter(e => e._foto === f.k); } while (!f.ecras.length); try { this.tira(f); } catch (e) { console.error('fotos', e); } return true; }
+  passo() { if (this.pend > 2 || !temPerto()) return false; /* as fotografias querem as peças de perto */ let f; do { f = this.fila.shift(); if (!f) return false; f.ecras = f.ecras.filter(e => e._foto === f.k); } while (!f.ecras.length); try { this.tira(f); } catch (e) { console.error('fotos', e); } return true; }
   luz(s) {
     const e = 2 / 2; U.uDentro.value = 1; U.uEx.value = 1; U.uSala.value.setRGB(0.3 * e, 0.29 * e, 0.3 * e); const L = [[1.5, 1.25, 2.1, 1.0, 0.9, 0.76, 2.1], [-1.9, 0.5, 1.4, 0.5, 0.62, 0.78, 0.85], [0.9, 1.3, -1.9, 1.0, 0.86, 0.66, 1.9], [-1.3, 1.1, -1.7, 0.5, 0.66, 0.85, 1.0]];
     for (let i = 0; i < 6; i++) { const f = L[i], P = U.uFocoP.value[i], C = U.uFocoC.value[i]; if (!f) { P.set(0, 0, 0, 0); continue; } const c = Math.cos(s.volta), n = Math.sin(s.volta), k = Math.max(0.8, s.h * 0.75); P.set(s.x + (f[0] * c + f[2] * n) * k, s.y + f[1] * k, s.z + (-f[0] * n + f[2] * c) * k, 9 * k); C.set(f[3], f[4], f[5]).multiplyScalar(f[6] * (1 + 0.36 * k * k)); }

@@ -58,7 +58,7 @@ export default class Fama {
   // Quem já jogava antes: faz-se a conta pelo que já fez
   estreia() { const S = this.g.stats || {}, C = this.conta(), p = this.n.m.perfil?.c || {}; this.novo = 0; this.r = min(60, 12 + C.t * 0.6 + C.b * 1.2 + (S.casamentos ? 8 : 0) + min(6, S.votos || 0)); this.s = min(35, (S.assaltos || 0) * 1.5 + (p.detido || 0)); }
   // Contactos que vêm das histórias já contadas
-  liga() { const f = this.n.m.missoes?.feitas || {}; for (const id in CONTACTOS) if (CONTACTOS[id].veio && f[CONTACTOS[id].veio] && !this.K.has(id)) this.K.set(id, 1); }
+  liga() { const f = this.n.m.missoes?.feitas || {}; for (const id in CONTACTOS) if (!this.K.has(id) && [CONTACTOS[id].veio].flat().some(k => k && f[k])) this.K.set(id, 1); }
   update(dt) {
     const g = this.g; if (g.state !== 'play') return; if (this.s > 0 && !g.police.level && g.time - this.ult > 30) this.s = max(0, this.s - dt / 34); if ((this.t -= dt) > 0) return; this.t = 2; if (this.novo) this.estreia(); this.liga();
     const C = this.conta(), A = this.ja0; this.ja0 = C; if (!A) return; const a = max(0, min(4, C.t - A.t)), b = max(0, min(4, C.b - A.b)); if (a || b) this.muda({ r: (a + b * 1.5) * (this.r > 70 ? 0.4 : this.r > 45 ? 0.7 : 1), s: -2 * (a + b) });

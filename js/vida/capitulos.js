@@ -1,5 +1,5 @@
-// A história principal: formar família, do assalto que abre o jogo até ao nascer do sol com a casa cheia. São um prólogo (o assalto e a fuga) e
-// nove capítulos. Uns são missões (js/missoes/ e, com três caminhos à escolha, js/trilhos/), outros são a própria vida: namorar, arranjar casa,
+// A história principal: formar família, da chegada à banda até ao nascer do sol com a casa cheia. São nove capítulos; o prólogo (o assalto e a fuga)
+// só aparece a quem já o tinha começado. Uns são missões (js/missoes/ e, com três caminhos à escolha, js/trilhos/), outros são a própria vida: namorar, arranjar casa,
 // casar, ter filhos. Cada capítulo diz quando está feito (ok), de onde vem o passo seguinte (os caminhos de js/vida/caminhos.js), o que rende e o
 // recado da Mamã Joaquina que abre o seguinte. Só dados: quem os regista é js/mod/historia.js.
 import { trabalho, casa, amor, daMissao } from './caminhos.js';
@@ -31,7 +31,7 @@ export function migra(ids) { const L = Array.isArray(ids) ? ids : [], S = new Se
 
 // O caminho «Formar família» do guia: { estado, passos, mais }
 export function historia(g) {
-  const M = g.n.m.historia; if (!M) return { estado: '', passos: [], mais: [] }; const i = M.actual, P = CAPS.map((c, k) => ({ t: c.t, nome: c.t, d: '', ok: M.feito(k), rot: `${rotulo(k)} · ${c.t}`, cap: rotulo(k), num: NUM[k] || '·' }));
-  if (i >= 0) { const p = CAPS[i].passo(g), q = P[i]; if (p) Object.assign(q, { d: p.d, ja: p.nome || p.t === q.t ? '' : p.t, o: p.o || p.t, onde: p.onde, fio: p.fio, vai: p.vai, v: p.v, quem: p.quem, hora: p.hora, kz: p.kz || CAPS[i].kz || 0 }); else q.d = 'Já está quase.'; }
-  const f = M.feitos; return { estado: i < 0 ? 'História completa' : i < 2 ? 'O prólogo' : `${f} de ${TOTAL} capítulos`, passos: P, mais: [], tapa: true, agora: i, conta: [f, TOTAL] };
+  const M = g.n.m.historia; if (!M) return { estado: '', passos: [], mais: [] }; const i = M.actual, K = CAPS.map((c, k) => k).filter(k => M.pro || !CAPS[k].pro), j = K.indexOf(i), P = K.map(k => [CAPS[k], k]).map(([c, k]) => ({ t: c.t, nome: c.t, d: '', ok: M.feito(k), rot: `${rotulo(k)} · ${c.t}`, cap: rotulo(k), num: NUM[k] || '·' }));
+  if (i >= 0) { const p = CAPS[i].passo(g), q = P[j]; if (p) Object.assign(q, { d: p.d, ja: p.nome || p.t === q.t ? '' : p.t, o: p.o || p.t, onde: p.onde, fio: p.fio, vai: p.vai, v: p.v, quem: p.quem, hora: p.hora, kz: p.kz || CAPS[i].kz || 0 }); else q.d = 'Já está quase.'; }
+  const f = M.feitos; return { estado: i < 0 ? 'História completa' : CAPS[i].pro ? 'O prólogo' : `${f} de ${TOTAL} capítulos`, passos: P, mais: [], tapa: true, agora: j, pro: M.pro, conta: [f, TOTAL] };
 }

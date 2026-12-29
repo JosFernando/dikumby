@@ -36,6 +36,8 @@ export class VeiculoBase {
   paint(c) { this.color = c; this.mat.userData.uPaint.value.set(c); }
   repair() { this.health = 100; this.dead = false; this.burn = 0; this.nitro = 1; this.dents = 0; this.paint(this.cor0 || this.color); }
   teleport(x, y, z, yaw) { const b = this.body; b.setTranslation({ x, y, z }, true); b.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); b.setLinvel(ZERO, true); b.setAngvel(ZERO, true); this.pos.set(x, y, z); this.pp.copy(this.pos); this.rp.copy(this.pos); this.quat.setFromAxisAngle(Y, yaw); this.pq.copy(this.quat); this.rq.copy(this.quat); this.fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); this.up.set(0, 1, 0); this.vel.set(0, 0, 0); this.pancada = 0; }
+  get podeEndireitar() { return this.speed < 6 && (!!this.caida || this.up.y < 0.55); }
+  endireita() { if (!this.podeEndireitar) return false; this.flip(); return true; }
   flip() { this.teleport(this.pos.x, this.pos.y + 0.5, this.pos.z, Math.atan2(this.fwd.x, this.fwd.z)); }
   remove() { const g = this.game; if (this.removed) return; this.removed = true; this.capsula(false); this.larga?.(); for (const c of this.cols) g.phys.disown(c); g.phys.world.removeRigidBody(this.body); g.scene.remove(this.mesh); this.mat.dispose(); g.vehicles.delete(this); g.meusV.delete(this); g.onVehicleRemoved?.(this); }
   // Lê o corpo físico. Devolve false quando está a dormir e não há nada a fazer

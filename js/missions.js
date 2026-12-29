@@ -39,8 +39,8 @@ export class Missions {
   car(kind, x, z, yaw, c, o = {}) { this.g.traffic.desocupa(x, z); const v = new Vehicle(this.g, kind, c || kindColor(kind), V(x, this.g.city.ground(x, z) + 0.1, z), yaw, { rosto: 0, dirt: 0.2, ...o }); v.keep = true; v.ctl.hand = 1; this.temp.push(v); return v; }
   person(look, x, z, yaw) { const p = this.g.peds.spawn({ pos: V(x, this.g.city.ground(x, z), z), look, set: { keep: true, friend: true, st: 'idle', yaw, face: true } }); if (p) p.yaw = yaw; this.temp.push({ ped: p }); return p; }
   guard(v, msg = 'O carro ficou destruído') { this.guards.push(() => v.dead || v.removed ? msg : v.pos.y < -4 ? 'O carro foi ao fundo' : null); }
-  // A história começa na kixikila (js/missoes/kixikila.js): enquanto não se contou a fuga, os capítulos da oficina esperam. A quem já os tinha começado, nada se fecha
-  get fechado() { const H = this.g.n?.m?.missoes; return !!H && !this.done && !H.feitas.fuga && !H.esc.salto; }
+  // A história começa na banda (js/trilhos/banda.js): enquanto não há um quarto com chave, os capítulos da oficina esperam. A quem já os tinha começado, nada se fecha
+  get fechado() { const H = this.g.n?.m?.missoes; return !!H && !this.done && !H.feitas.fuga && !H.feitas.banda && !H.esc.salto && !this.g.n.m.historia?.passou('banda'); }
   get capitulo() { return this.fechado ? undefined : this.list[this.done]; }
   // Como se chama cada uma nos avisos e nas listas: os capítulos numerados são os da história principal (js/vida/capitulos.js)
   rotulo(i = this.done) { return `A oficina do Tio Beto · ${i + 1} de ${this.list.length}`; }

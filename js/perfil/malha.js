@@ -11,5 +11,7 @@ export const monta = (a, nv) => veste(inteira(a, nv));
 // Cada encomenda leva o aspecto (a) e o nível de detalhe (nv: 0 fino, 1 perto, 2 longe). Ao chegar, o costureiro recebe a sua cópia das peças
 let costura = null;
 export const costuraDe = (pronta, tem) => costura = new Oficina({ nome: 'costura', url: new URL('./costureiro.js', import.meta.url).href, abre: w => w.postMessage(crus()), ordem: o => ({ a: o.a, nv: o.nv }), faz: o => passos(o.a, o.nv), pronta, tem });
-// As peças finas chegaram depois dele: também lhe fazem falta
-export const chegouFino = () => costura?.w?.postMessage({ F: crus().F });
+// As peças de perto e as finas chegaram depois dele: também lhe fazem falta
+export const chegouPerto = () => costura?.w?.postMessage({ P: crus().P }), chegouFino = () => costura?.w?.postMessage({ F: crus().F });
+// A mesma pessoa com melhor malha: muda-se por dentro, e quem já a tem vestida nem dá por isso
+export function troca(g, q) { const n = veste(q); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); }

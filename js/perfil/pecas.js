@@ -1,7 +1,7 @@
 // Leitura das peças (corpos, rostos, roupa, cabelos): malhas compactadas em pecas.bin e fino.bin, e folhas de textura em camadas.
 import * as THREE from 'three';
 import { ficheiro, imagem, leve } from '../ficheiros.js';
-import { poeBlocos, poeFino } from './blocos.js';
+import { poeBlocos, poeFino, poePerto } from './blocos.js';
 export * from './blocos.js';
 
 export const TX = { roupa: null, relevo: null, rosto: null };
@@ -16,6 +16,7 @@ export async function carregaPecas(renderer, Q, tick, aoChegar) {
   const nw = n.width, nh = Math.round(n.height / K), NN = new Uint8Array(nw * nh * 2 * K); for (let k = 0; k < K; k++) { const a = rec(n, 0, k * nh, nw, nh); let o = k * nw * nh * 2; for (let i = 0; i < a.length; i += 4, o += 2) { NN[o] = a[i]; NN[o + 1] = a[i + 1]; } } TX.relevo = pilha(NN, nw, nh, K, THREE.RGFormat); await espera();
   const fs = c.width >> 1, C = new Uint8Array(fs * fs * 4 * 14); for (let k = 0; k < 14; k++) { C.set(rec(c, (k % 2) * fs, (k >> 1) * fs, fs, fs), k * fs * fs * 4); if (k % 4 === 3) await espera(); } TX.rosto = pilha(C, fs, fs, 14, THREE.RGBAFormat, 8); await tick?.(0.8);
 }
-// O corpo e a roupa de perto (só para quem joga) vêm depois, com o menu já aberto; até lá serve o nível a seguir
-let pf = null;
+// O corpo e a roupa de perto vêm com o menu a abrir, e os mais finos (só para quem joga, no computador) depois; até lá serve o nível a seguir
+let pf = null, pp = null;
+export const trazPerto = () => pp ||= ficheiro('assets/b/perto.bin').then(b => { poePerto(new Uint8Array(b)); return true; }, () => { pp = null; return false; });
 export const trazFino = () => pf ||= ficheiro('assets/b/fino.bin').then(b => { poeFino(new Uint8Array(b)); return true; }, () => { pf = null; return false; });
