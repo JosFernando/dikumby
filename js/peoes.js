@@ -155,7 +155,7 @@ export class Peds {
   }
   // O jogador não atravessa as pessoas: afasta-as com o ombro
   encontros(dt) {
-    const g = this.game, J = g.player; if (!J || J.car || J.swim || J.st === 'rag' || g.cut) return; for (const e of this.qg.em(J.pos.x, J.pos.z, 0.6, this.We)) { if (e.eu || e.gone || e.st === 'rag' || e.sala || abs(e.pos.y - J.pos.y) > 1.3) continue; const x = e.pos.x - J.pos.x, z = e.pos.z - J.pos.z, d = hypot(x, z); if (d > 0.52) continue; if (!e.fixo && !e.senta) { const k = min(0.52 - d, dt * 3.4) / (d || 1); e.pos.x += (x || 0.01) * k; e.pos.z += z * k; } if (e.lod2 === undefined || g.time - e.lod2 > 4) { e.lod2 = g.time; this.ouve?.('encontrao', e, J.speed || 0); } }
+    const g = this.game, J = g.player; if (!J || J.car || J.swim || J.st === 'rag' || g.cut) return; for (const e of this.qg.em(J.pos.x, J.pos.z, 0.6, this.We)) { if (e.eu || e === J.emb?.e /* estão os dois na mesma cena */ || e.gone || e.st === 'rag' || e.sala || abs(e.pos.y - J.pos.y) > 1.3) continue; const x = e.pos.x - J.pos.x, z = e.pos.z - J.pos.z, d = hypot(x, z); if (d > 0.52) continue; if (!e.fixo && !e.senta) { const k = min(0.52 - d, dt * 3.4) / (d || 1); e.pos.x += (x || 0.01) * k; e.pos.z += z * k; } if (e.lod2 === undefined || g.time - e.lod2 > 4) { e.lod2 = g.time; this.ouve?.('encontrao', e, J.speed || 0); } }
   }
   // ---------- Cair, ser ajudado, levantar ----------
   // o: { zona, tensao } para a queda (corpo.js); e.fica: segundos no chão antes de se levantar. Devolve true se caiu

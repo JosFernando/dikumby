@@ -29,7 +29,7 @@ const AJUDA = [
   ['salta', 'Saltar', 'Em frente a um muro ou carro, trepa.'], ['bate', 'Bater', 'Segura para um murro mais forte. Com arma na mão, dispara.'],
   ['pontape', 'Pontapé, esquiva e guarda', 'Só aparecem durante uma luta.'], ['carro', 'Entrar e sair', 'Aparece ao pé de um carro, mota ou barco. Em andamento, segura o botão para te atirares.'],
   ['', 'Travar a câmara', 'O cadeado azul: a personagem olha para onde tu olhas.'], ['cabo', 'Cabo', 'Aparece quando há algo para puxar.'],
-  ['acelera', 'Conduzir', 'A alavanca da esquerda vira. À direita tens acelerar, travar e marcha-atrás.'], ['nitro', 'Nitro e buzina', 'Aparece por cima do acelerador quando está cheio. A buzina está em Mais.'],
+  ['acelera', 'Conduzir', 'A alavanca da esquerda vira. À direita tens acelerar e travar. Com o carro parado, o travar passa a marcha-atrás.'], ['nitro', 'Nitro e buzina', 'Aparece por cima do acelerador quando está cheio. A buzina está em Mais.'],
   ['mapa', 'Mapa', 'Toca no mapa do canto. Um toque marca o destino.'], ['fone', 'Telemóvel', 'Mensagens, contactos, banco e o que há para fazer.'],
   ['mais', 'Mais', 'Vista, música, gestos, lanterna e o que levas. No carro: rádio, luzes e buzina.'], ['cao', 'Cão', 'Aparece quando tens um. Um toque chama-o, segurar dá ordens.'],
 ];
@@ -86,6 +86,11 @@ export class Tel extends Avisos {
   // O botão «Falar» fecha o painel que abriu: com ele aberto passa a cruz, mesmo a jogar só
   fala(on) { const f = $('#falar'); if (!f) return; f.hidden = !on && !this.g.rede.on; f.setAttribute('aria-expanded', !!on); veste(f, on ? 'fecha' : 'fala', on ? 'Fechar' : 'Falar'); }
   // Começou um jogo
+  // Um só pedal para travar e recuar: em andamento trava; com o carro parado passa a dizer «Marcha-atrás». Um toque no telefone avisa da troca
+  pedalRe(v) {
+    const f = v.fwdSpeed ?? v.speed ?? 0, S = this.est, T = agora(); if (Math.abs(f) > 0.5 && v.gear !== -1) S.reT = T; const re = f < -0.3 || v.gear === -1 || (f < 0.6 && T - (S.reT || 0) > 220 && !this.g.input.throttle);
+    if (re === S.re) return; const b = this.pTrava ||= this.R.querySelector('.mao.roda .trava'); S.re = re; b.classList.toggle('recua', re); veste(b, re ? 're' : 'trava', re ? 'Marcha-atrás' : 'Travar'); if (re && b.classList.contains('on')) this.g.input.treme(0.2);
+  }
   chega() { this.bolhas.length = 0; this.ditos = new Map(); }
 
   // ---------- Só o essencial ----------
@@ -157,7 +162,7 @@ export class Tel extends Avisos {
     const g = this.g, p = g.player, R = this.R, v = p.car, T = g.time, S = this.est, V = (c, on) => { on = !!on; if (!!S[c] === on) return false; S[c] = on; R.classList.toggle(c, on); return on; };
     const q = !v && p.st === 'foot' && !p.agarrado ? p.nearestCar() : null, c = q && !q.exposto && q.speed < 9 ? q : null; if (c) { const k = c.S.kind, mar = c.boat && !c.voa; veste(this.entra, mar ? 'entra' : 'carro', c.chamado ? c.chamado.convite : c.remoto ? 'Apanhar boleia' : k === 'heli' || k === 'aviao' ? 'Entrar no aparelho' : mar ? 'Subir a bordo' : c.S.W < 1 ? 'Montar' : 'Entrar no carro'); } if (V('perto', c)) this.diz(this.entra, 3.5, 'entra');
     const nada = !v && p.swim; if (V('nada', nada)) this.diz('.mao.pe [data-k=KeyZ]', 3.5, 'mergulha'); V('preso', g.cable); V('acto', !v && p.guia && g.n.act); if (S.lant !== !!g.n.m.apagao?.tocha) { S.lant = !!g.n.m.apagao?.tocha; this.lant.setAttribute('aria-pressed', S.lant); } this.vira.hidden = !(v && !p.alheio && v.podeEndireitar);
-    classe(this.B, 'volante', v); V('devagar', v && (v.speed < (S.devagar ? 7 : 3) || (v.health ?? 100) < 30));
+    classe(this.B, 'volante', v); if (v && !v.voa) this.pedalRe(v); V('devagar', v && (v.speed < (S.devagar ? 7 : 3) || (v.health ?? 100) < 30));
     // Cabo: só com um alvo certo e parado à frente (ou atrás do carro), e não pisca quando se passa por ele
     const al = g.cable || g.n.dentro ? null : v ? v.boat || p.alheio || v.speed > 3 ? null : p.atras?.() : nada || p.st !== 'foot' || p.speed > 2.6 ? null : p.alvoCabo?.(9); if (al) { this.cb0 ??= T; this.cb1 = T; } else if (T - (this.cb1 ?? -9) > 1.2) this.cb0 = undefined; if (V('podecabo', this.cb0 !== undefined && this.cb1 - this.cb0 > 0.5)) this.diz(v ? '.mao.roda .so-cabo' : '.mao.pe .so-cabo', 3.5, 'cabo');
     const nt = v && !p.alheio && !v.voa ? v.nitro || 0 : 0; if (V('temnitro', S.temnitro ? (nt > 0.02 && v.speed > 2) || !!R.querySelector('.so-nitro.on') : nt > 0.3 && v.speed > 7)) this.diz('.so-nitro', 3, 'nitro'); if (g.input.emLuta && !S.lutou) { for (const [k, i] of [['KeyX', 'pontape'], ['KeyZ', 'esquiva']]) this.diz(`.mao.pe [data-k=${k}]`, 3.5, i); } S.lutou = g.input.emLuta;
@@ -167,7 +172,7 @@ export class Tel extends Avisos {
 
   // ---------- Primeiros passos: andar e olhar, uma vez por aparelho. Com «Todas», também o nome dos botões ----------
   passos(T) {
-    const g = this.g, p = g.player, I = g.input, t = g.stats.tut ||= {}, v = p.car; if (v && !v.boat && !p.alheio && !v.voa && !t.passosR && !this.R.dataset.voo) { t.passosR = 1; this.bolhas = ['.anda', '.trava', '.re', '[data-k=KeyF]'].map(s => '.mao.roda ' + s); this.bolhaT = agora() + 500; }
+    const g = this.g, p = g.player, I = g.input, t = g.stats.tut ||= {}, v = p.car; if (v && !v.boat && !p.alheio && !v.voa && !t.passosR && !this.R.dataset.voo) { t.passosR = 1; this.bolhas = ['.anda', '.trava', '[data-k=KeyF]'].map(s => '.mao.roda ' + s); this.bolhaT = agora() + 500; }
     if (!this.passo) return; const pode = !g.cut && !g.menuOpen && !g.n.falando && !g.n.act && !v && !p.emb && p.st === 'foot'; let S = this.ps; if (!S) { if (!pode) return; S = this.ps = { i: 0, e: null }; } const vai = (i, cl, txt) => { S.e?.remove(); S.e = null; S.i = i; S.t = T; S.x = p.pos.x; S.z = p.pos.z; S.y = p.cam.yaw; S.s = 0; if (!cl) return; const e = S.e = el('p', 'passo ' + cl); e.innerHTML = icone(cl === 'setas' ? 'sobe' : 'toca'); e.append(el('span', '', txt)); $('#hud').append(e); };
     const fim = () => { S.e?.remove(); this.passo = 0; this.ps = null; t.passos = 1; g.opt.passosT = 1; g.guardaOpt?.(); }; if (v || g.opt.passosT) { fim(); return; } if (S.e) S.e.hidden = !pode; if (S.i > 2 && g.n.m.telemovel?.h) { fim(); return; } if (!pode) return;
     if (!S.i) vai(1, 'anda', 'Arrasta para andar'); else if (S.i === 1) { if (Math.hypot(p.pos.x - S.x, p.pos.z - S.z) > 2.5 || T - S.t > 12) vai(2, 'olha', 'Arrasta para olhar em volta'); } else if (S.i === 4) { if (!g.rumo.n || S.d - g.rumo.d > 7 || T - S.t > 11) vai(3, 'fone', 'Aqui vês o que há para fazer'); } else if (S.i === 3) { if (T - S.t > 11) fim(); } else if (S.i === 2) { if (I.dedos?.size) S.s += Math.abs(wrapAngle(p.cam.yaw - S.y)); S.y = p.cam.yaw; if (S.s > 0.6 || T - S.t > 9) { S.d = g.rumo?.n ? g.rumo.d : 0; if (S.d) vai(4, 'setas', 'Segue as setas cor de laranja'); else if (g.n.m.caminho) vai(3, 'fone', 'Aqui vês o que há para fazer'); else fim(); this.bolhas = ['.mao.pe [data-k=Space]', '.mao.pe [data-k=M0]', '.mao.pe .cadeado', '[data-k=Mais]']; this.bolhaT = agora() + 700; } }

@@ -36,7 +36,7 @@ export class Comandos {
     // Os botões do lado do rato não podem mandar a página para trás enquanto se joga
     for (const t2 of ['mousedown', 'mouseup', 'auxclick']) addEventListener(t2, e => { if (e.button > 0 && this.joga()) e.preventDefault(); }); document.head.append(Object.assign(document.createElement('style'), { textContent: CSS })); navigator.keyboard?.getLayoutMap?.().then(m => { this.layout = m; }).catch(() => {});
   }
-  carrega(opt) { this.opt = opt; opt.teclas ||= {}; opt.botoes ||= {}; const T = opt.toque ||= {}; if (T.v !== 5) { for (const k of T.v >= 2 ? ['roda'] : ['pe', 'roda', 'cima']) delete T[k]; T.v = 5; } /* os sítios guardados eram da grelha antiga dos botões; na 5 há três pedais */ this.monta(); }
+  carrega(opt) { this.opt = opt; opt.teclas ||= {}; opt.botoes ||= {}; const T = opt.toque ||= {}; if (T.v !== 6) { for (const k of T.v >= 2 ? ['roda'] : ['pe', 'roda', 'cima']) delete T[k]; T.v = 6; } /* os sítios guardados eram da grelha antiga dos botões; na 6 há dois pedais */ this.monta(); }
   // ---------- Contas ----------
   fis(e) { const v = this.opt.teclas?.[e.id]; return v === undefined ? e.c : v; }
   pad(e, i) { const v = this.opt.botoes?.[e.id]; return v === undefined ? e.pad[i] : e.pad[i] < 0 && e.onde !== 'sempre' && CTX[i] !== e.onde ? -1 : v; }
