@@ -43,6 +43,8 @@ export function missoes(g) {
 }
 
 // ---------- Casa ----------
+// Quem prefere fazer a sua: o terreno e a fase em que a obra vai (js/mod/lote.js)
+const obra = g => { const O = g.n.m.lote, l = O?.linhas()[0]; if (!l) return []; const p = O.S ? O.sitio : O.livre1(); return [{ titulo: 'Fazer a tua' }, { t: l.nome, d: l.desc, onde: { x: p.x, z: p.z } }]; };
 export function casa(g) {
   const n = g.n, C = n.m.casas, F = C?.F || {}, ids = Object.keys(F).filter(id => !LISTA[id].solta).sort((a, b) => LISTA[a].renda - LISTA[b].renda), minhas = C?.proprias || [], tem = minhas.length > 0, kz = g.player.money, cem = v => round(v / 100) * 100, entrada = id => cem(LISTA[id].renda) * 3, barata = ids[0], alvo = tem ? null : ids.filter(id => entrada(id) <= kz).pop() || barata, pt = id => (F[id] ? { x: F[id].x, z: F[id].z } : null), eu = C?.morada && minhas.includes(C.morada) ? C.morada : minhas[0], c = eu && C.c[eu]; if (!barata) return { estado: '', passos: [], mais: [] };
   const L = LISTA[alvo || barata]; return {
@@ -52,7 +54,7 @@ export function casa(g) {
       { t: 'Arrendar ou comprar', d: 'Pergunta «Quanto custa?» e pede desconto antes de fechar negócio.', ok: tem, onde: pt(alvo || barata), o: `Arrenda ou compra: ${L.curto}` },
       { t: 'Comprar os móveis', d: 'Lá dentro, em Obras: cama, fogão, sofá, televisão e pintura.', ok: !!c && Object.values(c.niv || {}).filter(v => v > 0).length >= 3, onde: eu && pt(eu), o: 'Compra móveis para a tua casa' },
       { t: 'Ter casa própria', d: 'Quem compra deixa de pagar renda. A casa nunca se perde por ficares uns dias sem jogar.', ok: minhas.some(id => C.c[id].t === 'compra'), onde: eu && pt(eu), o: 'Junta kumbu e compra a tua casa' },
-    ], mais: [{ titulo: 'As casas de Luanda' }, ...ids.map(id => ({ t: LISTA[id].nome, d: C.tem(id) ? C.estado(id) : `${fmtKz(cem(LISTA[id].renda))} por semana, ou ${fmtKz(LISTA[id].preco)} para comprar`, onde: pt(id), feito: C.tem(id) }))],
+    ], mais: [{ titulo: 'As casas de Luanda' }, ...ids.map(id => ({ t: LISTA[id].nome, d: C.tem(id) ? C.estado(id) : `${fmtKz(cem(LISTA[id].renda))} por semana, ou ${fmtKz(LISTA[id].preco)} para comprar`, onde: pt(id), feito: C.tem(id) })), ...obra(g)],
   };
 }
 

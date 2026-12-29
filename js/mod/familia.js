@@ -63,7 +63,7 @@ export default class Familia {
   livre1() { const C = this.casas; if (!C) return null; const L = C.proprias.filter(id => !C.c[id].fora); return L.includes(C.morada) ? C.morada : L[0] || null; }
   leva(id) { const F = this.casas?.F[id]; if (F) { this.g.userGoal(F.x, F.z); this.g.hud.toast(`Caminho marcado: ${LISTA[id].curto}`); } }
   // Com casa, vai-se lá à espera da mala; sem casa, mostra-se a mais barata que esteja livre
-  combina(id) { if (id) { this.s.vem = 1; this.leva(id); } else { const v = Object.keys(this.casas?.F || {}).sort((a, b) => LISTA[a].renda - LISTA[b].renda)[0]; if (v) this.leva(v); } this.g.save(); }
+  combina(id) { if (id) { this.s.vem = 1; this.leva(id); } else { const v = Object.keys(this.casas?.F || {}).filter(i => !LISTA[i].solta && !LISTA[i].propria).sort((a, b) => LISTA[a].renda - LISTA[b].renda)[0]; if (v) this.leva(v); } this.g.save(); }
   async depoisDoPedido(a, e, vivo) { const id = this.livre1(); if (vivo()) await this.fala(a.p, e, this.l(id ? T.JUNTOS.malas : T.JUNTOS.sem)); this.combina(id); }
   temCasa(id) { const a = this.a, S = this.s; if (!a || a.fase < 4 || S.vem || S.casa || S.malas) return; S.vem = 1; const F = this.casas.F[id]; this.n.daqui(3, () => { if (this.s.vem) this.recado(a.fase === 5 ? T.JUNTOS.volta : T.JUNTOS.chaves); }); if (F && !this.n.dentro) this.leva(id); }
   semCasa(id) { const S = this.s, a = this.a; if (S.casa !== id) return; S.casa = null; this.filhos.larga(); const o = this.livre1(); if (o) { this.mora(o); return; } if (a?.fase === 5) this.n.daqui(4, () => this.recado(T.JUNTOS.semCasa)); }

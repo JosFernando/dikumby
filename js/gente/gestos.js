@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { noCorpo, POSE } from './poses.js';
 import { mao, maoLivre } from './maos.js';
 import { COISA, naMao } from '../lojas/lista.js';
+import { OBRA, tiraFerramentas } from './ferramentas.js';
 import { smooth, damp, clamp } from '../util.js';
 const { sin, cos, max, hypot } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = V(), L = V(), A = V(), P = V(), D = V(), Q = V(), CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0);
 // Frente e esquerda do corpo, no mundo
@@ -42,11 +43,13 @@ const FAZ = {
   // Mão num puxador que se mexe: o alvo pode mudar de sítio a meio (alavancas, manivelas)
   pega: { a: 0.26, b: 0.3, min: 0.9, f(b, w, S) { eixos(b); perto(A, b, S.o.alvo, 0.5, 1.95, 0.68); mao(b, 'D', A, w, P.copy(F).addScaledVector(BAIXO, 0.2), D.copy(L).addScaledVector(CIMA, 0.5), 0.15); } },
   agarra: { a: 0.18, b: 0.3, min: 0.9, f(b, w, S) { eixos(b); perto(A, b, S.o.alvo, 1.05, 1.4, 0.56); A.y = b.root.position.y + 1.28; A.addScaledVector(L, -0.16); mao(b, 'D', A, w, P.copy(L).addScaledVector(F, 0.3), D.copy(F).addScaledVector(CIMA, 0.2)); A.addScaledVector(L, 0.34); mao(b, 'E', A, w, P.copy(L).negate().addScaledVector(F, 0.3), D.copy(F).addScaledVector(CIMA, 0.2)); } },
+  // Com ferramenta: cava, martela, reboca, pinta (ferramentas.js)
+  ...Object.fromEntries(Object.entries(OBRA).map(([k, f]) => [k, { a: 0.3, b: 0.3, min: 1, f }])),
 };
 // alvo: { x, y, z } ou uma pessoa. Se quem joga se mexer a meio, o gesto larga-se com jeito
 export function gesto(g, nome, o = {}) {
   const J = g.player, f = FAZ[nome]; if (!f || J.car || J.guia || J.st !== 'foot' || J.swim || J.aposPose || J.b.rag) return false; const q = o.alvo, S = { g, t: o.de ? 0.42 : 0, w: 0, p: o.de?.clone(), seg: max(o.seg || 0, f.min), o: { coisa: o.coisa, meio: o.meio, alvo: q && (q.pos ? { x: q.pos.x, y: q.pos.y + 1.2, z: q.pos.z } : q) } };
-  const passo = (b, dt) => { S.t += dt; S.dt = dt; if (J.speed > (f.anda ? 4 : 1.1) || J.emb || J.car || J.st !== 'foot' || b.rag) S.fora = true; S.w = S.fora ? damp(S.w, 0, 14, dt) : smooth(0, f.a, S.t) * (1 - smooth(S.seg - f.b, S.seg, S.t)); if (S.t >= S.seg || (S.fora && S.w < 0.04) || b.rag) { S.item?.removeFromParent(); S.item = null; maoLivre(b, 'E'); maoLivre(b, 'D'); if (J.aposPose === passo) J.aposPose = null; return; } f.f(b, S.w, S); };
+  const passo = (b, dt) => { S.t += dt; S.dt = dt; if (J.speed > (f.anda ? 4 : 1.1) || J.emb || J.car || J.st !== 'foot' || b.rag) S.fora = true; S.w = S.fora ? damp(S.w, 0, 14, dt) : smooth(0, f.a, S.t) * (1 - smooth(S.seg - f.b, S.seg, S.t)); if (S.t >= S.seg || (S.fora && S.w < 0.04) || b.rag) { tiraFerramentas(S); maoLivre(b, 'E'); maoLivre(b, 'D'); if (J.aposPose === passo) J.aposPose = null; return; } f.f(b, S.w, S); };
   J.aposPose = passo; return true;
 }
 // Se ninguém disser que gesto é: baixar-se quando a coisa está no chão, mexer-lhe quando está à altura das mãos

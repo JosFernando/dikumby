@@ -45,7 +45,8 @@ export const sentados = (v, i) => !!v.reais && v.game.time - (v.reais[i] ?? -9) 
 
 // ---------- A pose ----------
 // Senta o corpo b no lugar i do carro v. o: { guia: false para quem não leva as mãos ao volante, olha: rumo da cabeça, mira: { s, dir, longa } }
-export function senta(b, v, i, dt, o = NADA) {
+export function senta(b, v, i, dt, o) {
+  o ||= NADA; /* quem já não está assustado passa null */
   const L = lugar(v, i); if (!L || b.rag) return false; const r = b.root, B = b.bones; let M = b.sent;
   if (!M || M.v !== v || M.i !== i) { const e = M ? M.e : r.scale.x; M = b.sent = { v, i, e, o: V(), rc: 0, k: 1, dl: 0, sw: 0, pt: 0, ol: 0, cx: 0, br: 0, y: undefined, s: v.fwdSpeed || 0, fase: Math.random() * 9, m: 0 }; for (const m of b.meshes) m.castShadow = false; }
   /* de capota em baixo endireita-se um pouco, mas os olhos ficam por trás do pára-brisas */ const cima = L.alto + (v.asp.aberta ? 0.08 : 0), alto = M.alto = v.S.capota ? damp(M.alto ?? cima, cima, 3, dt) : L.alto;

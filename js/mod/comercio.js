@@ -3,9 +3,10 @@
 // js/lojas/temas.js. Vem depois de todas as obras: os letreiros antigos ficam com o número que tinham (é por ele que se guardam as compras).
 import { col, shade } from '../geo.js';
 import { rng } from '../util.js';
+import { LOTES } from '../casas/obra_fases.js';
 const { floor, round, hypot, min, max, abs } = Math, E = [9, 1, 1, 0.3];
 
-// Letreiros por género de zona (js/textures.js). O 68 fica para a loja de materiais, quando se puder construir a casa
+// Letreiros por género de zona (js/textures.js). O 68 é a loja de materiais: ver FERRAGENS
 const KILAMBA = [69, 53, 52, 48, 59, 54, 60, 50, 57, 49, 67, 62, 58, 64, 71, 66, 56, 70, 65, 55, 63, 51], CIDADE = [61, 48, 56, 54, 66, 52, 55, 60, 53, 58, 67, 49, 64, 57, 69, 59, 62, 50, 63, 71, 70, 65], BAIRRO = [51, 53, 50, 59, 71, 69, 62, 58, 70, 52, 60, 64, 63, 55, 49, 56];
 // Quantas lojas novas leva cada bairro
 const QUANTAS = {
@@ -13,6 +14,8 @@ const QUANTAS = {
   mutamba: [6, CIDADE], ingombota: [10, CIDADE], ingombotas: [4, CIDADE], kinaxixi: [8, CIDADE], baixa: [4, CIDADE], coqueiros: [3, CIDADE], maculusso: [10, CIDADE], maianga: [8, CIDADE], martires: [4, CIDADE], combatentes: [5, CIDADE], clotilde: [5, CIDADE], vilaalice: [5, CIDADE], cruzeiro: [4, CIDADE], valodia: [6, CIDADE], prenda: [4, CIDADE], miramar: [2, CIDADE],
   camama: [4, BAIRRO], viana: [6, BAIRRO], cacuaco: [5, BAIRRO], bita: [4, BAIRRO], golf2: [3, BAIRRO], zango: [8, BAIRRO], calemba: [2, BAIRRO], catambor: [2, BAIRRO], samba: [2, BAIRRO], kikolo: [2, BAIRRO], cassequel: [4, BAIRRO], palanca: [3, BAIRRO], rangel: [3, BAIRRO], patricio: [3, BAIRRO], popular: [2, BAIRRO], precol: [3, BAIRRO], terranova: [2, BAIRRO], triangulo: [2, BAIRRO], ctt: [3, BAIRRO], nelito: [2, BAIRRO], sambizanga: [3, BAIRRO], cuca: [1, BAIRRO],
 };
+// Onde se compra material para a obra: uma ao pé de cada terreno (js/mod/lote.js) e outras espalhadas pela cidade
+const FERRAGENS = [...Object.values(LOTES).map(l => [l.x, l.z]), [1380, 700], [866, -345], [1210, -500], [805, -850], [1080, 500], [525, -345], [-60, 330]];
 const DENSO = /^(novavida|kilamba|sequele)$/, NAO = /^(porto|armazens|industria|cervejeira|prisao|aterro|escola|hospital|universidade|campo|parque|mausoleu2?|palacio|ministerios|assembleia|tribunal|condominio)$/;
 
 export function constroi(c) {
@@ -27,6 +30,10 @@ export function constroi(c) {
       if (pos) { f.usada = true; const m = pos > 1 ? 0 : L[0].u, q = ponto(f, m, 2); c.lamps.push([q.x, q.z, 8.5, 1, 0.84, 0.6]); }
     }
     n += ha;
+  }
+  /* sempre no fim, para as outras ficarem com o número que têm */ const rf = rng(61031); for (const [x, z] of FERRAGENS) {
+    const D = f => hypot(f.x - x, f.z - z), L = c.fachadas.filter(f => !f.usada && D(f) < 330 && f.st < 6.5 && abs(f.st - 4) > 0.4 && f.alt >= 2.9 && f.larg >= (f.st > 4.5 ? 5.6 : 4.4) && f.folga >= 1.5 && !NAO.test(f.kind) && !c.sagrado(f.x, f.z, 4)).sort((a, b) => D(a) - D(b));
+    for (const f of L) { const v = vaos(f, 1)[0], p = ponto(f, v.u); if (T.some(t => hypot(t.x - p.x, t.z - p.z) < 8) || !desimpedido(c, G, f, v.u)) continue; abre(c, f, v, 68, f.bairro, rf); f.usada = true; T.push({ x: p.x, z: p.z, i: 68 }); n++; const q = ponto(f, v.u, 2); c.lamps.push([q.x, q.z, 8.5, 1, 0.84, 0.6]); break; }
   }
   c.comercio = { n, T };
 }

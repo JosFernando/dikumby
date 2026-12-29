@@ -94,7 +94,7 @@ export const RECADOS = [
 
 // ---------- Quem está ao balcão de cada loja ----------
 const ATENDE = {
-  cantina: [['f', 'kota'], ['f', 'adulto'], ['m', 'jovem'], ['m', 'adulto'], ['f', 'jovem']], farmacia: [['f', 'adulto'], ['m', 'adulto']], comida: [['f', 'kota'], ['f', 'adulto'], ['m', 'adulto']], salao: [['f', 'jovem'], ['f', 'adulto']], roupa: [['f', 'adulto'], ['f', 'jovem'], ['m', 'jovem']], oficina: [['m', 'adulto'], ['m', 'jovem']],
+  cantina: [['f', 'kota'], ['f', 'adulto'], ['m', 'jovem'], ['m', 'adulto'], ['f', 'jovem']], farmacia: [['f', 'adulto'], ['m', 'adulto']], comida: [['f', 'kota'], ['f', 'adulto'], ['m', 'adulto']], salao: [['f', 'jovem'], ['f', 'adulto']], roupa: [['f', 'adulto'], ['f', 'jovem'], ['m', 'jovem']], oficina: [['m', 'adulto'], ['m', 'jovem']], ferragem: [['m', 'kota'], ['f', 'kota'], ['m', 'adulto']],
   hotel: [['f', 'jovem'], ['m', 'jovem']], telefones: [['m', 'jovem'], ['f', 'jovem']], livros: [['f', 'kota'], ['m', 'kota']], banco: [['f', 'adulto'], ['m', 'adulto']], ginasio: [['m', 'jovem'], ['f', 'jovem']], cinema: [['f', 'jovem'], ['m', 'jovem']], discos: [['m', 'kota'], ['m', 'jovem']], fotos: [['m', 'adulto'], ['f', 'jovem']],
 };
 // O fato do ofício, quando o há

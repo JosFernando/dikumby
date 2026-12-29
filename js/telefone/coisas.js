@@ -48,6 +48,7 @@ export const COISAS = [
     { t: `${HIPER.kilamba}, no Kilamba`, d: 'Leva um carrinho, enche-o e paga na caixa. Das 7h às 23h.', onde: hiper('hiperk') },
     { t: `${HIPER.novavida}, na Nova Vida`, d: 'Fresco, talho, frios e electrodomésticos. Das 8h às 23h.', onde: hiper('hiperv') },
     { t: 'Encher a despensa', d: 'Compra comida, arruma-a na cozinha de casa e cozinha sem pagar.', onde: loja('mercearia', 'talho', 'peixaria'), valor: (g, n) => { const C = n.m.casas, c = C?.minhas.length && C.c[C.morada], k = c ? doses(c) : 0; return k ? `Em casa: ${k} ${k === 1 ? 'dose' : 'doses'}` : ''; } },
+    { t: 'Material de construção', d: 'Ferragem Bom Alicerce: cimento, zinco e tinta para a tua obra.', onde: loja('ferragem') },
     { t: 'Mobilar a casa', d: 'Loja de móveis ou balcão do hipermercado. Entregam e montam.', onde: loja('moveis') },
     { t: 'Flores e brinquedos', d: 'Um ramo para quem gostas, um carrinho ou uma boneca para os miúdos.', onde: loja('flores', 'brinquedos') },
     { t: 'Galeria da Nova Vida', d: 'Lojas umas ao lado das outras, por baixo da pala.', onde: () => ({ x: 1045, z: 613 }) },
@@ -55,6 +56,7 @@ export const COISAS = [
   { g: 'Papéis, casa e compras', d: 'Carta de condução, cubico, carro e oficina', L: [
     { t: 'Tirar a carta de condução', d: 'Sem carta, cada operação stop é uma conversa. A escola é na Mutamba.', onde: marca('escola-conducao'), ok: (g, n) => !!n.m.lei?.carta },
     { t: 'Arranjar um cubico', d: 'Quatro casas livres: no mapa são chaves verdes. O preço regateia-se.', onde: marca('casa:'), ok: (g, n) => !!n.m.casas?.minhas.length },
+    { t: 'Construir a tua casa', d: 'Compra um terreno e levanta-a em cinco fases: com as tuas mãos, com pedreiros ou com a malta.', onde: marca('lote:'), ok: (g, n) => !!n.m.lote?.pronta, valor: (g, n) => { const S = n.m.lote?.S; return S && !n.m.lote.pronta ? `Fase ${Math.min(5, S.f + 1)} de 5` : ''; } },
     { t: 'Comprar um carro', d: 'Stand Mô Kota, ao lado da Mutamba.', onde: marca('stand'), ok: (g, n) => (g.stats.stands || 0) > 0 },
     { t: 'Oficina do Tio Beto', d: 'Arranjos, pintura, afinação, nitro e blindagem.', onde: P('oficina') },
     { t: 'Mercado das Ingombotas', d: 'Fruta, peixe, panos e muita conversa.', onde: P('mercado') },
