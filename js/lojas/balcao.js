@@ -9,7 +9,7 @@ import { Assalto, Cena, Leva } from '../gente/assalto.js';
 import { ALTO } from '../interior.js';
 import { clamp, damp, dampAngle, smooth, wrapAngle, fmtKz } from '../util.js';
 import { COISA, naMao, sacoDePano, ASA, FUNDO } from './lista.js';
-import { SITIO, TAMPO, VIDRO } from './sala.js';
+import { SITIO, TAMPO, VIDRO, FR0 } from './sala.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, random } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), pick = a => a[(random() * a.length) | 0], CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0);
 const A = V(), P = V(), D = V(), F = V(), L = V(), Q = V(), PLANO = { d: 2.35, a: 0.98, f: 52, s: 1 }, PRAT = { d: 2.1, a: 0.8, f: 56, s: -1 };
 const eixos = y => { F.set(sin(y), 0, cos(y)); L.set(cos(y), 0, -sin(y)); }, em = (o, R, f, l, h) => o.set(R.x + F.x * f + L.x * l, R.y + h, R.z + F.z * f + L.z * l);
@@ -48,7 +48,7 @@ export class Saco {
 }
 
 // ---------- Cenas de loja: o corpo de quem joga vai a um ponto da sala, com o saco na mão ----------
-class NaLoja extends Cena {
+export class NaLoja extends Cena {
   constructor(p, L, s, e, fim) { super(p, e, L, fim); this.L = L; this.s = s; this.saco = L.saco; this.mE = L.saco.mE; this.mD = L.saco.mD; }
   S(o, x, y, z) { return o.set(this.s.O.x + x, ALTO + y, this.s.O.z + z); }
   passo(dt, locked) { if (this.t > 0.35 && this.g.input.hit.KeyE) { this.g.input.hit.KeyE = 0; this.rapido = 2.2; } super.passo(dt * (this.rapido || 1), locked); }
@@ -78,7 +78,7 @@ export class Tira extends NaLoja {
     const v = this.vidro, t = this.ft; this.parado(dt); this.saco.oferece(this.p.b, 8); if (t > 0.2) { if (!this.feito) { this.feito = true; this.g.audio.burst?.(0.3, 420, 900, 0.07, 'bandpass', 0.6); } v.q = this.ab; } this.S(A, v.x - 0.03, 1.015, this.h0 + v.d * v.a); eixos(this.p.yaw); this.mD.vai(A, P.copy(F), D.copy(CIMA).addScaledVector(L, v.d * 0.35), 17); this.corpo(dt); if (t > 0.24 && v.a > this.ab - 0.07 || t > 0.8) this.muda(this.volta ? 'poe' : 'mao');
   }
   // A mão chega à coisa pelo lado direito; ao pão, por cima
-  naCoisa(k = 16) { eixos(this.p.yaw); if (this.q.id === 'pao') { A.copy(this.c); A.y += this.o.h * 0.5; this.mD.vai(A, P.copy(BAIXO), D.copy(F), k); } else { A.copy(this.c).addScaledVector(L, -(this.o.w / 2 + 0.008)).addScaledVector(F, -0.012); this.mD.vai(A, P.copy(L).addScaledVector(F, 0.15), D.copy(F).addScaledVector(L, 0.25), k); } }
+  naCoisa(k = 16) { eixos(this.p.yaw); if (this.q.id === 'pao') { A.copy(this.c); A.y += this.o.h * 0.5; this.mD.vai(A, P.copy(BAIXO), D.copy(F), k); } else { A.copy(this.c).addScaledVector(L, -((this.q.w ?? this.o.w) / 2 + 0.008)).addScaledVector(F, -0.012); this.mD.vai(A, P.copy(L).addScaledVector(F, 0.15), D.copy(F).addScaledVector(L, 0.25), k); } }
   mao(dt) { const t = this.ft; this.parado(dt); this.saco.oferece(this.p.b, 8); this.naCoisa(); this.corpo(dt, t > 0.18 ? 2 : 0, 0.16); if ((this.fD < 0.05 && t > 0.16) || t > 0.55) { this.m.visible = false; this.item = naMao(this.g, this.q.id, 'D'); this.p.b.bones[10].add(this.item); this.g.audio.burst?.(0.05, 2400, 1200, 0.07, 'bandpass', 1.2); this.muda('mete'); } }
   // Da prateleira para a boca do saco
   boca(h, k) { const m = this.saco.m; eixos(this.p.yaw); em(A, this.p.pos, 0.37, 0.05, 1.04 + h); if (m && !this.saco.pouso) { A.x += (m.position.x - A.x) * 0.5; A.z += (m.position.z - A.z) * 0.5; } this.mD.vai(A, P.copy(L).addScaledVector(BAIXO, 0.35), D.copy(F).addScaledVector(BAIXO, 0.5), k); }
@@ -93,9 +93,12 @@ export class Tira extends NaLoja {
 }
 
 // ---------- Ao balcão: duas pessoas, uma de cada lado ----------
-class AoBalcao extends NaLoja {
-  constructor(p, L, s, fim) { super(p, L, s, s.oDono.e, fim); const e = this.e; this.prende(); e.senta = 0; this.yv = 0; this.kv = 7; this.olhaV = V(); this.pv.olha = this.olhaV; }
+export class AoBalcao extends NaLoja {
+  constructor(p, L, s, fim) { super(p, L, s, s.oDono.e, fim); const e = this.e, f = this.fr = s.fr || FR0; this.cr = cos(f.r); this.sr = sin(f.r); this.R0 = wrapAngle(PI + f.r); this.prende(); e.senta = 0; this.yv = f.r; this.kv = 7; this.olhaV = V(); this.pv.olha = this.olhaV; }
   get foco() { return this.e.pos; } get plano() { return PLANO; }
+  // As contas fazem-se no referencial do balcão, que pode estar noutro sítio da sala e virado para outro lado
+  S(o, x, y, z) { const f = this.fr; return o.set(this.s.O.x + x * this.cr + z * this.sr + f.x, ALTO + y, this.s.O.z + z * this.cr - x * this.sr + f.z); }
+  ate(dt, x, z, yaw, v) { const f = this.fr; return super.ate(dt, x * this.cr + z * this.sr + f.x, z * this.cr - x * this.sr + f.z, yaw, v); }
   devolve() { this.e._b?.fotografa(0.34); const r = super.devolve(); if (!this.e.gone) this.e.face = true; return r; }
   diz(L, seg = 2.2) { const t = typeof L === 'string' ? L : pick(L); this.L.diz(this.e, t, seg); }
   // Para onde olha quem está ao balcão: um ponto da sala, ou a cara de quem compra
@@ -106,20 +109,20 @@ export class Compra extends AoBalcao {
   constructor(p, L, s, fim) { super(p, L, s, fim); this.itens = [...s.itens]; this.total = L.total(s); this.i = 0; this.soma = 0; this.f = 'chega'; this.vis = V(); }
   corpo(dt, inc = 0) { const m = !this.saco.pouso; this.pose(dt, { olha: this.ve(), fecha: (m ? 1 : 0) | (this.nota ? 2 : 0) }); this.maos(dt, inc); }
   ve() { return /^(regista|gaveta)$/.test(this.f) ? this.S(this.vis, 1.1, TAMPO + 0.25, -1.1) : this.cara(this.e, this.vis); }
-  la(dt) { return this.ate(dt, ...SITIO.cliente, PI); }
-  chega(dt) { const d = this.la(dt); this.olhaPara(); this.saco.oferece(this.p.b, 9); this.corpo(dt); if (!this.saudou) { this.saudou = true; this.diz(FALA.tudo, 1.6); } if ((d < 0.09 && abs(wrapAngle(PI - this.p.yaw)) < 0.25) || this.ft > 1.3) this.muda('pousa'); }
+  la(dt) { return this.ate(dt, ...SITIO.cliente, this.R0); }
+  chega(dt) { const d = this.la(dt); this.olhaPara(); this.saco.oferece(this.p.b, 9); this.corpo(dt); if (!this.saudou) { this.saudou = true; this.diz(FALA.tudo, 1.6); } if ((d < 0.09 && abs(wrapAngle(this.R0 - this.p.yaw)) < 0.25) || this.ft > 1.3) this.muda('pousa'); }
   asas(o) { return this.S(o, SITIO.saco[0], TAMPO + FUNDO + ASA, SITIO.saco[1]); }
-  pousa(dt) { this.la(dt); eixos(this.p.yaw); this.mE.vai(this.asas(A), P.copy(CIMA).addScaledVector(L, -0.3), D.copy(F), 11, 11); this.corpo(dt, 0.17); this.olhaPara(SITIO.saco[0], TAMPO + 0.3, SITIO.saco[1]); if ((this.fE < 0.06 && this.ft > 0.3) || this.ft > 0.75) { this.saco.poe(this.S(Q, SITIO.saco[0], TAMPO + FUNDO, SITIO.saco[1]), PI); this.mE.solta(9); this.muda('regista'); } }
+  pousa(dt) { this.la(dt); eixos(this.p.yaw); this.mE.vai(this.asas(A), P.copy(CIMA).addScaledVector(L, -0.3), D.copy(F), 11, 11); this.corpo(dt, 0.17); this.olhaPara(SITIO.saco[0], TAMPO + 0.3, SITIO.saco[1]); if ((this.fE < 0.06 && this.ft > 0.3) || this.ft > 0.75) { this.saco.poe(this.S(Q, SITIO.saco[0], TAMPO + FUNDO, SITIO.saco[1]), this.R0); this.mE.solta(9); this.muda('regista'); } }
   // Cada coisa sai do saco, passa pela caixa, soma e volta para dentro
   regista(dt) {
     this.la(dt); this.mE.solta(9); this.corpo(dt); const seg = this.i < 4 ? 0.62 : 0.34, u = this.u = this.ft / seg, id = this.itens[this.i]; if (!id) { this.larga(); return; } const a = this.g.audio;
-    if (u > 0.24 && !this.item) { this.item = naMao(this.g, id, 'D'); this.e.b.bones[10].add(this.item); this.mudaS = true; } if (u > 0.6 && !this.bip) { this.bip = true; this.soma += this.g.n.preco('loja', COISA[id].p); this.s.poeVisor(this.soma, COISA[id].n); a.tone?.(1750, 1750, 0.07, 0.05, 'square'); } if (u >= 1) { this.soltaCoisa(); this.bip = false; this.i++; this.ft = 0; if (this.i >= this.itens.length) { this.s.poeVisor(this.total); this.muda('pede'); } }
+    if (u > 0.24 && !this.item) { this.item = naMao(this.g, id, 'D'); this.e.b.bones[10].add(this.item); this.mudaS = true; } if (u > 0.6 && !this.bip) { this.bip = true; this.soma += this.L.custa(id, this.s); this.s.poeVisor(this.soma, COISA[id].n); a.tone?.(1750, 1750, 0.07, 0.05, 'square'); } if (u >= 1) { this.soltaCoisa(); this.bip = false; this.i++; this.ft = 0; if (this.i >= this.itens.length) { this.s.poeVisor(this.total); this.muda('pede'); } }
   }
   pede(dt) { const t = this.ft; this.la(dt); if (!this.feito) { this.feito = true; this.diz(`São ${fmtKz(this.total)}.`, 2); } this.olhaPara(); eixos(this.p.yaw); if (t < 0.36) this.mD.vai(this.bolso(A, this.p.pos, 'D'), P, D, 13); else { if (!this.nota) { this.nota = objecto(this.g, 'notas'); this.p.b.bones[10].add(this.nota); this.g.audio.burst?.(0.09, 2100, 900, 0.06, 'bandpass', 0.7); } this.estende(); } this.corpo(dt, t > 0.36 ? 0.1 : 0); if (t > 0.78) this.muda('passa'); }
   estende() { this.S(A, 1.1, TAMPO + 0.2, -0.99); this.mD.vai(A, P.copy(CIMA).addScaledVector(L, 0.5), D.copy(F).addScaledVector(L, -0.1), 11); }
   passa(dt) { this.la(dt); this.olhaPara(); this.estende(); this.corpo(dt, 0.12); if ((this.fV < 0.09 && this.ft > 0.15) || this.ft > 0.55) { const n = this.g.n; if (!n.paga(this.total, this.L.nome(this.s))) { this.diz(FALA.falta, 2.4); this.larga(); return; } this.nota.removeFromParent(); this.nota = null; this.nV = objecto(this.g, 'notas'); this.e.b.bones[7].add(this.nV); this.pago = true; this.L.pagou(this.s, this.itens, this.total); this.g.audio.burst?.(0.07, 2600, 1100, 0.08, 'bandpass', 0.8); this.muda('gaveta'); } }
   // As notas vão para a gaveta
-  gaveta(dt) { const t = this.ft, s = this.s, a = this.g.audio; this.la(dt); this.mD.solta(8); this.corpo(dt); this.yv = t < 0.72 ? 0.42 : 0; if (t > 0.1 && !this.abriu) { this.abriu = true; s.gavQ = 1; a.tone?.(2100, 2100, 0.16, 0.05, 'triangle'); a.tone?.(2800, 2800, 0.22, 0.04, 'triangle', 0.07); } if (t > 0.56 && this.nV) { this.nV.removeFromParent(); this.nV = null; a.burst?.(0.06, 1500, 800, 0.06, 'bandpass', 0.9); } if (t > 0.72 && s.gavQ) { s.gavQ = 0; s.poeVisor(this.total, 'Pago. Volta sempre!'); a.golpe?.('corpo', 0.1, s.O.x + 1.5, ALTO + 1, s.O.z - 1.1); } if (t > 0.82) this.muda('leva'); }
+  gaveta(dt) { const t = this.ft, s = this.s, a = this.g.audio; this.la(dt); this.mD.solta(8); this.corpo(dt); this.yv = this.fr.r + (t < 0.72 ? 0.42 : 0); if (t > 0.1 && !this.abriu) { this.abriu = true; s.gavQ = 1; a.tone?.(2100, 2100, 0.16, 0.05, 'triangle'); a.tone?.(2800, 2800, 0.22, 0.04, 'triangle', 0.07); } if (t > 0.56 && this.nV) { this.nV.removeFromParent(); this.nV = null; a.burst?.(0.06, 1500, 800, 0.06, 'bandpass', 0.9); } if (t > 0.72 && s.gavQ) { s.gavQ = 0; s.poeVisor(this.total, 'Pago. Volta sempre!'); a.golpe?.('corpo', 0.1, this.e.pos.x, ALTO + 1, this.e.pos.z); } if (t > 0.82) this.muda('leva'); }
   leva(dt) { this.la(dt); this.olhaPara(); eixos(this.p.yaw); this.mE.vai(this.asas(A), P.copy(CIMA).addScaledVector(L, -0.3), D.copy(F), 9, 8); this.corpo(dt, 0.16); if (!this.feito) { this.feito = true; this.diz(pick(FALA.obrigado).replace('Obrigado', this.e.mulher ? 'Obrigada' : 'Obrigado'), 2.4); } if ((this.fE < 0.05 && this.ft > 0.3) || this.ft > 0.75) { this.saco.agarra(); this.acaba(); } }
   larga() { if (this.acabou) return; this.saco.agarra(); this.acaba(); }
   acaba() { this.soltaCoisa(); this.nota?.removeFromParent(); this.nota = null; this.nV?.removeFromParent(); this.nV = null; this.s.gavQ = 0; if (!this.pago) this.s.poeVisor(0); const r = super.acaba(); if (r) this.devolve(); return r; }
@@ -142,24 +145,24 @@ export class Caixa extends AoBalcao {
     super(p, L, s, fim); const W = this.g.n.m.armas, a = W?.visivel ? W.a : null; this.fogo = !!a?.mun; this.longa = this.fogo && (!!a.longa || /cacadeira|espingarda/.test(a.tipo)); this.lamina = a?.tipo === 'perto'; this.arma = this.fogo || this.lamina; this.livre = 'E'; this.jeito = this.decide(); this.kz = L.naGaveta(s); this.n = 0; this.f = 'chega'; this.z = this.longa ? -0.12 : this.fogo ? -0.3 : SITIO.cliente[1]; L.assusta(s);
   }
   decide() { if (obriga.jeito) return obriga.jeito; const T = this.g.stats.tut ||= {}; if (!T.caixa) { T.caixa = 1; return 'da'; } if (this.s.negou) return this.arma ? 'da' : 'nega'; return random() < (this.fogo ? 0.92 : this.lamina ? 0.8 : 0.55) ? 'da' : 'nega'; }
-  la(dt) { return this.ate(dt, SITIO.cliente[0], this.z, PI); }
+  la(dt) { return this.ate(dt, SITIO.cliente[0], this.z, this.R0); }
   // Com arma, aponta-se; sem ela, um murro no balcão e o dedo na cara
   corpo(dt, inc = 0) { if (this.fogo) this.aponta1(); const fE = this.temSaco ? 1 : 0; this.pose(dt, this.arma ? (this.fogo ? { fecha: fE } : { guarda: 'bastao', fecha: fE }) : { fecha: fE | (this.cerra ? 8 : 0) }); if (this.lamina) this.mostraLamina(0.36, 1.12); this.maos(dt, inc); if (this.temSaco) pende(this.nota, this.p.yaw + 0.5); }
-  chega(dt) { const d = this.la(dt); this.olhaPara(); if (this.saco.aberto) this.saco.pendura(this.p.b); if (!this.falou && this.ft > 0.08) { this.falou = true; this.g.hud.say(this.g.n.nome(), pick(FALA.pede)); this.disse = true; } this.corpo(dt); if ((d < 0.12 && abs(wrapAngle(PI - this.p.yaw)) < 0.3) || this.ft > 1.4) this.muda('ameaca'); }
+  chega(dt) { const d = this.la(dt); this.olhaPara(); if (this.saco.aberto) this.saco.pendura(this.p.b); if (!this.falou && this.ft > 0.08) { this.falou = true; this.g.hud.say(this.g.n.nome(), pick(FALA.pede)); this.disse = true; } this.corpo(dt); if ((d < 0.12 && abs(wrapAngle(this.R0 - this.p.yaw)) < 0.3) || this.ft > 1.4) this.muda('ameaca'); }
   ameaca(dt) {
     const t = this.ft, p = this.p, g = this.g; this.la(dt); this.olhaPara(); if (t > 0.12) this.pv.maosAoAr = 1; if (!this.arma) { this.cerra = true; eixos(p.yaw); const bate = t > 0.34; if (!bate) em(A, p.pos, 0.18, -0.24, 1.62); else this.S(A, 1.14, TAMPO + 0.045, -0.9); this.mD.vai(A, P.copy(bate ? L : L).addScaledVector(BAIXO, bate ? 0.2 : 0), D.copy(F).addScaledVector(CIMA, bate ? 0 : 0.9), bate ? 34 : 13); if (t > 0.42 && !this.feito) { this.feito = true; g.audio.golpe?.('soco', 0.6, p.pos.x, p.pos.y + 1, p.pos.z - 0.5); g.audio.burst?.(0.12, 260, 90, 0.3, 'lowpass', 0.9); p.cam.shake = max(p.cam.shake, 0.22); this.e._b?.reage({ zona: 'tronco', x: 0, z: -1, forca: 0.35 }); } }
     this.corpo(dt, this.arma ? 0.05 : t > 0.34 ? 0.24 : 0); if (t > 1.05) { if (this.jeito === 'nega') { this.diz(FALA.nega, 2.2); this.muda('nega'); } else { this.diz(FALA.da, 2.2); this.muda('abre'); } }
   }
   apoia() { if (this.arma) return; eixos(this.p.yaw); this.S(A, 1.14, TAMPO + 0.045, -0.88); this.mD.vai(A, P.copy(L).addScaledVector(BAIXO, 0.2), D.copy(F), 12); }
-  abre(dt) { const t = this.ft; this.la(dt); this.apoia(); this.corpo(dt, this.arma ? 0.04 : 0.18); this.pv.maosAoAr = t < 0.15 ? 1 : 0; this.yv = 0.42; if (t > 0.4 && this.e.mao !== 'saco') { this.e.mao = 'saco'; this.g.audio.burst?.(0.16, 3200, 1500, 0.06, 'highpass', 0.6); } if (t > 0.55 && !this.feito) { this.feito = true; this.s.gavQ = 1; this.g.audio.tone?.(2100, 2100, 0.16, 0.05, 'triangle'); } if (t > 0.85) { this.bar = new Barra('A encher o saco', { cor: '#c8391f' }); this.muda('enche'); } }
+  abre(dt) { const t = this.ft; this.la(dt); this.apoia(); this.corpo(dt, this.arma ? 0.04 : 0.18); this.pv.maosAoAr = t < 0.15 ? 1 : 0; this.yv = this.fr.r + 0.42; if (t > 0.4 && this.e.mao !== 'saco') { this.e.mao = 'saco'; this.g.audio.burst?.(0.16, 3200, 1500, 0.06, 'highpass', 0.6); } if (t > 0.55 && !this.feito) { this.feito = true; this.s.gavQ = 1; this.g.audio.tone?.(2100, 2100, 0.16, 0.05, 'triangle'); } if (t > 0.85) { this.bar = new Barra('A encher o saco', { cor: '#c8391f' }); this.muda('enche'); } }
   // Três mãos-cheias de notas. Quem tiver pressa leva o que já lá está
   enche(dt) {
-    const seg = 0.78, u = this.u = this.ft / seg, g = this.g, n = g.n; this.la(dt); this.apoia(); this.corpo(dt, this.arma ? 0.04 : 0.18); this.pv.maosAoAr = 0; this.yv = u < 0.45 ? 0.46 : 0.16; this.bar.poe((this.n + min(1, u)) / 3, undefined, this.n ? `No saco · ${fmtKz(this.parte())}` : 'A encher o saco'); if (u > 0.36 && !this.nV) { this.nV = objecto(g, 'notas'); this.e.b.bones[7].add(this.nV); const m = this.s.notas[this.n]; if (m) m.visible = false; g.audio.burst?.(0.08, 2100, 900, 0.05, 'bandpass', 0.7); }
+    const seg = 0.78, u = this.u = this.ft / seg, g = this.g, n = g.n; this.la(dt); this.apoia(); this.corpo(dt, this.arma ? 0.04 : 0.18); this.pv.maosAoAr = 0; this.yv = this.fr.r + (u < 0.45 ? 0.46 : 0.16); this.bar.poe((this.n + min(1, u)) / 3, undefined, this.n ? `No saco · ${fmtKz(this.parte())}` : 'A encher o saco'); if (u > 0.36 && !this.nV) { this.nV = objecto(g, 'notas'); this.e.b.bones[7].add(this.nV); const m = this.s.notas[this.n]; if (m) m.visible = false; g.audio.burst?.(0.08, 2100, 900, 0.05, 'bandpass', 0.7); }
     if (u >= 1) { this.nV?.removeFromParent(); this.nV = null; this.n++; this.ft = 0; g.audio.burst?.(0.12, 3000, 1400, 0.05, 'highpass', 0.6); if (this.n === 1) g.hud.say(n.nome(), pick(FALA.depressa)); if (this.n >= 3) { this.muda('passa'); return; } } if (this.n > 0 && n.accao('agarra', 'Levar já', { tecla: 'G', d: 0, sempre: true })) this.muda('passa');
   }
   parte() { return Math.round(this.kz * this.n / 3 / 100) * 100; }
   passa(dt) {
-    const t = this.ft, b = this.p.b; if (this.longa) this.z = -0.32; /* com a arma em baixo já cabe mais perto do balcão */ this.la(dt); this.nV?.removeFromParent(); this.nV = null; this.bar?.fecha(); this.bar = null; this.apoia(); this.yv = 0; this.olhaPara(); if (this.fogo) this.p.mao && (this.p.mao.mira = !this.longa); const B = this.e._b; if (B) { B.bones[10].localToWorld(A.set(0, -0.09, 0)); eixos(this.p.yaw); A.addScaledVector(F, -0.03); this.mE.vai(A, P.copy(L).negate().addScaledVector(BAIXO, 0.3), D.copy(F).addScaledVector(CIMA, 0.1), 10, 8); } this.corpo(dt, 0.3);
+    const t = this.ft, b = this.p.b; if (this.longa) this.z = -0.32; /* com a arma em baixo já cabe mais perto do balcão */ this.la(dt); this.nV?.removeFromParent(); this.nV = null; this.bar?.fecha(); this.bar = null; this.apoia(); this.yv = this.fr.r; this.olhaPara(); if (this.fogo) this.p.mao && (this.p.mao.mira = !this.longa); const B = this.e._b; if (B) { B.bones[10].localToWorld(A.set(0, -0.09, 0)); eixos(this.p.yaw); A.addScaledVector(F, -0.03); this.mE.vai(A, P.copy(L).negate().addScaledVector(BAIXO, 0.3), D.copy(F).addScaledVector(CIMA, 0.1), 10, 8); } this.corpo(dt, 0.3);
     if ((this.fE < 0.08 && t > 0.28) || t > 0.9) { this.e.mao = null; this.nota = objecto(this.g, 'saco'); if (this.nota) b.bones[7].add(this.nota); this.temSaco = true; this.tem = true; this.kz = this.parte(); this.g.audio.burst?.(0.12, 3000, 1300, 0.07, 'highpass', 0.6); this.muda('guarda'); }
   }
   // Para as costas, e a caminho da porta
@@ -168,7 +171,7 @@ export class Caixa extends AoBalcao {
   acabaBem() { const kz = this.kz; if (!this.acaba()) return; this.devolve(); this.L.assaltada(this.s, this.e, kz, this.grau()); }
   // Quem não tem medo tira um pau de baixo do balcão
   nega(dt) {
-    const { p, e, g } = this, t = this.ft; this.pv.maosAoAr = 0; this.pv.guarda = 'bastao'; if (t > 0.1 && e.mao !== 'pau') e.mao = 'pau'; this.la(dt); this.olhaPara(); this.apoia(); this.corpo(dt, 0.05); if (t > 0.42 && !this.feito) { this.feito = true; e._b?.toca('bastonada', { cola: 0.07 }); } if (t < 0.68) return; if (!this.acaba()) return; this.devolve(); p.empurrao(0, 4.2); p.b.toca('cambaleia', { cola: 0.07 }); p.hurt(8); g.audio.golpe?.('soco', 0.6, p.pos.x, p.pos.y + 1.3, p.pos.z); p.cam.shake = max(p.cam.shake, 0.4); this.L.negou(this.s, e, this.grau());
+    const { p, e, g } = this, t = this.ft; this.pv.maosAoAr = 0; this.pv.guarda = 'bastao'; if (t > 0.1 && e.mao !== 'pau') e.mao = 'pau'; this.la(dt); this.olhaPara(); this.apoia(); this.corpo(dt, 0.05); if (t > 0.42 && !this.feito) { this.feito = true; e._b?.toca('bastonada', { cola: 0.07 }); } if (t < 0.68) return; if (!this.acaba()) return; this.devolve(); p.empurrao(4.2 * this.sr, 4.2 * this.cr); p.b.toca('cambaleia', { cola: 0.07 }); p.hurt(8); g.audio.golpe?.('soco', 0.6, p.pos.x, p.pos.y + 1.3, p.pos.z); p.cam.shake = max(p.cam.shake, 0.4); this.L.negou(this.s, e, this.grau());
   }
   larga() { if (this.acabou) return; const f = this.f, tem = this.tem; if (tem) { this.acabaBem(); return; } if (!this.acaba()) return; const e = this.e; if (e.mao === 'saco') e.mao = null; this.devolve(); if (f === 'chega' && this.ft < 0.3) { this.L.calma(this.s); return; } this.L.falhou(this.s, e, min(1, this.grau() * 0.6)); }
   acaba() { this.nV?.removeFromParent(); this.nV = null; if (this.temSaco) this.paga('Assalto à caixa'); this.s.gavQ = this.n ? 1 : 0; return super.acaba(); }

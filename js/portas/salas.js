@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Sala, ALTO } from '../interior.js';
 import { GB, col, shade } from '../geo.js';
-import { peca, sofa, mesaCentro, planta, tapete, quadroArte } from '../casas/mobilia.js';
+import { peca, sofa, mesaCentro, planta, tapete, quadroArte, cama, roupeiro, tv, cozinha, mesaJantar, candeeiro } from '../casas/mobilia.js';
 import { cadeira, mesa, pneu, bidao, balde, compressor, coluna, vaso } from '../gente/moveis.js';
 import { visor } from '../lojas/sala.js';
 import { emissao } from '../casas/vistas.js';
@@ -118,6 +118,17 @@ export const SALAS = {
     // Portas do elevador, carrinho das malas
     q(4.66, 0, -1.1, 0.05, 2.25, 1.5, '#8a7a55'); for (const a of [-1, 1]) q(4.63, 0.04, -1.1 + a * 0.34, 0.03, 2.1, 0.66, '#c3c8cb', { brilho: 0.6 }); k.neon(4.62, 2.32, -1.1, 0.02, 0.1, 0.3, '#ffb04a', 2.4); k.caixa(-2.9, 0.12, -1, 0.9, 0.05, 0.5, '#d9b64a'); for (const a of [-1, 1]) k.cilindro(-2.9 + a * 0.42, 0.12, -1, 0.02, 1.4, '#d9b64a', { solido: false }); q(-2.9, 1.5, -1, 0.88, 0.03, 0.03, '#d9b64a'); q(-3.05, 0.17, -1, 0.46, 0.34, 0.3, '#5b2a2a'); q(-2.7, 0.17, -1, 0.3, 0.5, 0.26, '#2a5f9f'); k.solido(-2.9, 0, -1, 0.9, 0.7, 0.5); k.texto(l.nome.toUpperCase(), 0, 2.8, -3.77, 0, 0.32, '#ffd98a', '#4a1f1a');
     const G = gente(s, k, r, F.n); if (r() < 0.6) G(-3.78, 0.5, LESTE, { senta: 0.49, pose: 'le', mao: 'jornal' }); if (r() < 0.5) G(3.78, 1.9, OESTE, { senta: 0.49, pose: 'telefona', mao: 'telefone' }); s.dono = [0, -2.85, 0]; s.ao = [0, -1.45]; s.som = [0, 2.6, -3.6]; s.musica = 'rebita'; s.baixo = 0.16;
+  } },
+
+  // Um quarto, uma sala e uma cozinha montados como em casa, para quem compra se ver lá
+  moveis: { tam: [9.6, 8, 2.95], x: 0.4, chao: 'madeira', faz(k, s, l, r, F) {
+    const q = livre(k), tel = F.n < 4; casca(k, s, l, { cor: '#fff0dc', forca: 0.96 });
+    tapete(k, -2.9, -1.9, 3.2, 1.7, ['#8c2f24', '#d9a441', '#1f2a3a']); cama(k, -2.9, -2.7, 0, 2, { colcha: '#b5452a', madeira: '#5b3a22' }); roupeiro(k, 0.15, -3.62, 0, { larg: 1.8, cor: '#6b4526', n: 2 });
+    tapete(k, -3.1, 1.9, 2.8, 2, ['#2f5a6f', '#e6dcc4', '#c8792a']); sofa(k, -3.1, 0.75, 0, 2, { cor: '#2f6f7d', alm: '#e0a530' }); mesaCentro(k, -3.1, 2.05, 0, 2); { const t = tv(k, -3.1, 3.68, PI, 2); s.ecra = t.ecra; } candeeiro(k, -1.45, 0.6, 0.3);
+    cozinha(k, 4.4, -1.1, OESTE, 2, { larg: 3, cor: '#e9ede8' }); mesaJantar(k, 2.35, -2.75, 0, 2); if (!tel) { planta(k, 4.3, 3.5, 1.5); planta(k, -4.4, -0.35, 1.1); }
+    registo(balcao(k, 3.1, 2.3, 1.7, l, { yaw: OESTE, topo: '#5b3a22' }), 0.45); for (const [t, x, z] of [['QUARTOS', -2.9, -2.1], ['SALAS', -3.1, 1.5], ['COZINHAS', 2.5, -1.6]]) { for (const a of [-0.5, 0.5]) q(x + a, 2.62, z, 0.012, 0.33, 0.012, INOX); for (const y of [0, PI]) k.texto(t, x, 2.46, z + (y ? -0.012 : 0.012), y, 0.3, '#ffe9c4', l.faixa); }
+    cartaz(k, 4.78, 1.95, 2.4, OESTE, 1.7, 1, ['ENTREGA GRÁTIS', 'Montamos tudo em tua casa'], { fundo: '#7a3b1a' }); cartaz(k, 1.9, 2.05, 3.98, PI, 1.2, 0.8, ['FEITO CÁ', 'Madeira de Cabinda'], { fundo: '#1f5a4a' }); quadroArte(k, -4.78, 1.75, 0.8, LESTE, 1.1, 0.8, 'samakaka');
+    const G = gente(s, k, r, F.n); if (r() < 0.75) G(-1.1, -1.3, OESTE, { pose: 'olha' }); if (r() < 0.6) G(2.3, -0.9, SUL, { pose: 'ombros' }); s.dono = [3.85, 2.3, OESTE]; s.ao = [2.35, 2.3]; s.som = [4.4, 2.2, -3.4]; s.musica = 'kizomba';
   } },
 
   telefones: { tam: [6.8, 6.2, 2.9], x: 1.9, chao: 'mosaico', faz(k, s, l, r, F) {

@@ -3,6 +3,8 @@
 import { PLACES } from '../city.js';
 import { aberta } from '../portas/ramos.js';
 import { fmtKz } from '../util.js';
+import { doses } from '../casas/compras.js';
+import { HIPER } from '../marcas.js';
 const P = k => () => PLACES[k] && { x: PLACES[k].x, z: PLACES[k].z };
 // A marca do mapa mais próxima cuja chave começa por um destes nomes
 const marca = (...L) => g => { let b, m = 1e9; for (const [k, q] of g.marcas) { if (!L.some(l => k.startsWith(l))) continue; if (q.quando && !q.quando(g)) continue; const d = Math.hypot(q.x - g.focus.x, q.z - g.focus.z); if (d < m) { m = d; b = { x: q.x, z: q.z }; } } return b; };
@@ -12,8 +14,10 @@ const perto = (g, L) => { let b, m = 1e9; for (const q of L) { const d = Math.hy
 const festa = g => { const L = [...(g.n.m.musica?.col || [])].filter(([k]) => k.startsWith('festa')).map(([, c]) => c), A = L.filter(c => !c.quando || c.quando(g)); return perto(g, A.length ? A : L); };
 const comida = g => perto(g, (g.city.comidas || []).map(([x, z]) => ({ x, z })));
 // A loja deste género que fica mais perto, de preferência uma que esteja aberta a esta hora; e a porta de casa mais próxima
-const loja = (...T) => g => { const L = (g.n.m.portas?.L || []).filter(l => T.includes(l.t)), A = L.filter(l => aberta(l, g.sky.hour)); return perto(g, A.length ? A : L); };
+const loja = (...T) => g => { const L = (g.n.m.portas?.L || []).filter(l => T.includes(l.t) || T.includes(l.tema)), A = L.filter(l => aberta(l, g.sky.hour)); return perto(g, A.length ? A : L); };
 const casa = g => { for (const r of [24, 80, 260]) { const q = g.city.portas?.perto(g.focus.x, g.focus.z, r, 1)[0]; if (q) return { x: q.x, z: q.z }; } };
+
+const hiper = k => g => { const p = g.city.hiper?.[k]?.porta; return p && { x: p.x, z: p.z }; };
 
 export const COISAS = [
   { g: 'Ganhar kumbu', d: 'Táxi, mota, pesca e ofícios de rua', L: [
@@ -39,6 +43,14 @@ export const COISAS = [
     { t: 'Ler os livros da livraria', d: 'Doze livrinhos sobre Angola. Há prémio para quem os ler todos.', onde: loja('livros'), valor: (g, n) => `${n.m.portas.S.lidos.size} de 12`, ok: (g, n) => n.m.portas.S.lidos.size >= 12 },
     { t: 'Dormir no hotel', d: 'A noite toda ou só uma sesta. Aberto a qualquer hora.', onde: loja('hotel') },
     { t: 'Capas, discos e retratos', d: 'Telemóvel com outra cara, música à escolha e fotografias de estúdio.', onde: loja('telefones', 'discos', 'fotos') },
+  ] },
+  { g: 'Hipermercados e lojas', d: 'Compras para casa, móveis, flores, brinquedos', quando: g => !!g.city.hiper, L: [
+    { t: `${HIPER.kilamba}, no Kilamba`, d: 'Leva um carrinho, enche-o e paga na caixa. Das 7h às 23h.', onde: hiper('hiperk') },
+    { t: `${HIPER.novavida}, na Nova Vida`, d: 'Fresco, talho, frios e electrodomésticos. Das 8h às 23h.', onde: hiper('hiperv') },
+    { t: 'Encher a despensa', d: 'Compra comida, arruma-a na cozinha de casa e cozinha sem pagar.', onde: loja('mercearia', 'talho', 'peixaria'), valor: (g, n) => { const C = n.m.casas, c = C?.minhas.length && C.c[C.morada], k = c ? doses(c) : 0; return k ? `Em casa: ${k} ${k === 1 ? 'dose' : 'doses'}` : ''; } },
+    { t: 'Mobilar a casa', d: 'Loja de móveis ou balcão do hipermercado. Entregam e montam.', onde: loja('moveis') },
+    { t: 'Flores e brinquedos', d: 'Um ramo para quem gostas, um carrinho ou uma boneca para os miúdos.', onde: loja('flores', 'brinquedos') },
+    { t: 'Galeria da Nova Vida', d: 'Lojas umas ao lado das outras, por baixo da pala.', onde: () => ({ x: 1045, z: 613 }) },
   ] },
   { g: 'Papéis, casa e compras', d: 'Carta de condução, cubico, carro e oficina', L: [
     { t: 'Tirar a carta de condução', d: 'Sem carta, cada operação stop é uma conversa. A escola é na Mutamba.', onde: marca('escola-conducao'), ok: (g, n) => !!n.m.lei?.carta },

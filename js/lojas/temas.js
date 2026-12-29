@@ -1,0 +1,21 @@
+// O que muda numa cantina conforme o que ela vende: a estante de quem se serve, o frigorífico, o que enche as prateleiras de trás e o que está no chão.
+// servir: quatro coisas da estante; bebe: quatro do frigorífico (só coisas estreitas); enche: [desenho, largura]; pao: há cesto do pão ao balcão
+import { col, shade } from '../geo.js';
+import { COISA } from './lista.js';
+const { PI, cos, sin } = Math, D = (id, w = COISA[id].w * 1.12) => [COISA[id].d, w], bola = c => [(b, e) => { b.sphere(0, 0.1, 0, 0.1, 0.1, 0.1, col(c), e, 11, 8); b.lathe(0, 0, [[0.1005, 0.088], [0.1005, 0.112]], 11, col('#f7f1e3'), e); }, 0.22];
+// Balde com ramos; caixa de esferovite com peixe; caixote de fruta. m: ferramentas da sala { k, q, poe }
+const balde = ({ k, poe }, x, z, cor, i) => { k.cilindro(x, 0, z, 0.13, 0.3, cor, { solido: false }); k.cilindro(x, 0.3, z, 0.138, 0.02, shade(cor, 0.8), { solido: false }); for (let j = 0; j < 4; j++) poe(COISA.flores.d, x + cos(j * 1.7 + i) * 0.06, 0.16 + (j % 2) * 0.03, z + sin(j * 1.7 + i) * 0.06, j * 1.3 + i, 1.15); };
+const gelo = ({ k, q, poe }, x, z, i) => { k.caixa(x, 0, z, 0.86, 0.34, 0.52, '#eef2f3'); q(x, 0.34, z, 0.8, 0.03, 0.46, '#cfe3ea', { brilho: 0.5 }); for (let j = 0; j < 5; j++) poe(COISA.peixef.d, x - 0.28 + j * 0.14, 0.355, z + (j % 2 ? 0.05 : -0.05), PI / 2 + (j % 3 - 1) * 0.12 + i, 0.95); };
+const arca = ({ k, q, poe }, x, z, L) => { k.caixa(x, 0, z, 0.86, 0.58, 0.56, '#eef2f3'); q(x, 0.58, z, 0.78, 0.02, 0.48, '#d5e6ec', { brilho: 0.5 }); q(x, 0.12, z - 0.285, 0.7, 0.3, 0.01, '#c8391f'); for (let j = 0; j < 6; j++) { const d = COISA[L[j % L.length]]; poe(d.d, x - 0.25 + (j % 3) * 0.25, 0.6, z + (j > 2 ? 0.11 : -0.11), j * 0.7, 0.95); } };
+const caixote = ({ k, q, poe }, x, z, id, n, yaw = 0) => { k.caixa(x, 0, z, 0.62, 0.3, 0.46, '#a5794a', { tipo: 'madeira' }); q(x, 0.3, z, 0.56, 0.02, 0.4, '#6b4a30'); const o = COISA[id]; for (let j = 0; j < n; j++) poe(o.d, x - 0.2 + (j % 4) * 0.135, 0.315, z - 0.1 + ((j / 4) | 0) * 0.17, yaw + j * 1.1, 1); };
+
+export const TEMAS = {
+  flores: { servir: ['flores', 'flores', 'flores', 'boneca'], enche: [D('flores', 0.17), D('boneca', 0.17)], titulo: 'FLORES', ha: 'Os ramos estão na estante. São de hoje de manhã.', chao: m => { for (let i = 0; i < 6; i++) balde(m, 0.4 + (i % 3) * 0.5, 2.66 + ((i / 3) | 0) * 0.38, ['#2a68b0', '#c8391f', '#3d7a4b', '#e0b52a', '#7a4a9a', '#2f8fa8'][i], i); m.k.solido(0.9, 0, 2.86, 1.35, 0.6, 0.72); } },
+  brinquedos: { servir: ['boneca', 'carrinho', 'piao', 'carrinho'], enche: [D('boneca'), D('carrinho'), bola('#c8391f'), D('piao', 0.08), bola('#2a6fb0')], titulo: 'BRINCAR', ha: 'Carrinhos de lata, piões e bonecas: tudo na estante.', chao: ({ k, q, poe }) => { k.caixa(0.9, 0, 2.86, 1.2, 0.42, 0.66, '#e0a530'); q(0.9, 0.34, 2.86, 1.22, 0.05, 0.68, '#c8391f'); for (let i = 0; i < 8; i++) poe(bola(['#c8391f', '#2a6fb0', '#2f8f5a', '#7a4a9a'][i % 4])[0], 0.46 + (i % 4) * 0.29, 0.36 + (i > 3 ? 0.02 : 0), 2.71 + (i > 3 ? 0.27 : 0), i, 1.2); } },
+  talho: { servir: ['frango', 'carne', 'carne', 'ovos'], pao: false, titulo: 'CARNE FRESCA', ha: 'Frango e carne do dia. É só tirar da estante.', chao: m => { arca(m, 0.45, 2.86, ['carne', 'frango', 'carne']); arca(m, 1.4, 2.86, ['frango', 'carne', 'carne']); } },
+  peixaria: { servir: ['peixef', 'peixef', 'sardinha', 'oleo'], pao: false, titulo: 'PEIXE DO DIA', ha: 'Chegou agora da Ilha. Escolhe à vontade.', chao: m => { gelo(m, 0.45, 2.86, 0); gelo(m, 1.4, 2.86, 0.1); } },
+  padaria: { servir: ['bolo', 'bolachas', 'leite', 'bolo'], enche: [D('pao', 0.12), D('bolo', 0.13), D('bolachas'), D('pao', 0.12)], titulo: 'FARINHA', ha: 'O pão saiu agora. O bolo de ginguba é da casa.' },
+  frutas: { servir: ['legumes', 'fruta', 'banana', 'ginguba'], pao: false, titulo: 'DA LAVRA', ha: 'Manga, banana e couve. Veio tudo hoje.', chao: m => { caixote(m, 0.35, 2.86, 'fruta', 8); caixote(m, 1.02, 2.86, 'legumes', 4); caixote(m, 1.69, 2.86, 'banana', 8, 0.3); } },
+  gelados: { bebe: ['gelado', 'gelado', 'mucua', 'agua'], ha: 'Os gelados estão no frigorífico. O de múcua é o melhor.' },
+  mercearia: { servir: ['arroz', 'fuba', 'oleo', 'feijao'], bebe: ['agua', 'gasosa', 'leite', 'mucua'], ha: 'Arroz, fuba, óleo e feijão: é só tirar da estante.' },
+};

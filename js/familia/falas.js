@@ -146,6 +146,8 @@ export const HISTORIAS = [
 ];
 export const CONTA = { pede: 'Contas-me uma história?', fim: ['Já dorme. Que voz boa tu tens.', 'Adormeceu antes do fim. Como sempre.'] };
 // Brincar: palmas ao ritmo e às escondidas
+// Quando chegam compras a casa, e quando há uma prenda
+export const COMPRAS = ['Compraste tudo! Hoje há comida a sério.', 'Agora sim, esta despensa tem respeito.', 'Trouxeste óleo de palma? Então há moamba!', 'Isto dá para a semana toda. Obrigado eu!'], BONECA = ['Para mim?! Vai dormir comigo!', 'Já tem nome: é a Ginguba!', 'Posso levá-la para a escola? Posso?'], BRINQUEDO = ['Para mim?! Vou já mostrar na rua!', 'Este é o mais rápido da banda!', 'Ensinas-me a brincar com isto?'];
 export const BRINCA = { que: 'A que é que brincamos?', palmas: 'Às palmas', esconde: 'Às escondidas', palmasFim: ['Não falhaste nenhuma!', 'És {rápida|rápido}!', 'Outra vez, mais depressa!'], conta: ['Um… dois… três… já vou!'], frio: ['Está frio, frio…', 'Aqui não há ninguém!'], morno: ['Hi hi hi…', 'Não estou aqui!'], achou: ['Encontraste-me! Espreitaste!', 'Oh! Era o melhor sítio!'], ganhou: ['Ganhei! Estava aqui este tempo todo!'] };
 export const ESCOLA = {
   vamos: 'Vamos para a escola', porta: ['Porta-te bem! Até logo!'], miudo: ['Já vejo os meus amigos! Até logo!', 'Um beijinho, mas rápido, que estão a ver!'], setora: ['Bom dia! Hoje vamos ler ao ar livre.', 'Chegaram antes do sino. Assim gosto!'],

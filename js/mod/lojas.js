@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { el } from '../nucleo.js';
 import { LOJAS, LOJA, COISA } from '../lojas/lista.js';
-import { ergue, mexe, TAM, SAIDA, SITIO } from '../lojas/sala.js';
+import { ergue, mexe, TAM, SAIDA, SITIO, FR0, doFr } from '../lojas/sala.js';
 import { Saco, Tira, Compra, Caixa, arruma, FALA } from '../lojas/balcao.js';
 import { limpa, naFrente } from '../missoes/luz_sitios.js';
+import { TEMAS } from '../lojas/temas.js';
 import { POSE } from '../gente/poses.js';
 import { gesto } from '../gente/gestos.js';
 import { ALTO, Sala } from '../interior.js';
@@ -45,32 +46,35 @@ export default class Lojas {
       n.lugar({ id: 'fechada:' + l.id, x: F.x, z: F.z, y: F.y, r: 1.5, quando: () => !aberta(), texto: `Fechado · abre às ${l.abre[0]}h`, faz: () => { gesto(g, 'mexe', { seg: 0.9, alvo: V(F.x - F.nx * 1.1, F.y + 1.3, F.z - F.nz * 1.1) }); g.audio.golpe?.('corpo', 0.2, F.x, F.y + 1.3, F.z); } });
     }
     n.dica({ id: 'loja', grupo: 'Lojas', titulo: 'Tira e paga ao balcão', txt: 'Tira o que quiseres da estante ou do frigorífico e paga <b>ao balcão</b>.' });
+    n.dica({ id: 'despensa', grupo: 'Lojas', titulo: 'Compras para casa', txt: 'Arruma-as na cozinha de casa: cozinhas sem pagar, até acabarem as doses.' });
     n.dica({ id: 'comida', grupo: 'Lojas', titulo: 'O que levas para comer', txt: 'Está em <b>Mãos livres</b>, na roda do que levas. Comer e beber dá vida e fôlego.' });
     n.ouve('saiu', (id, s) => this.naRua(id, s)); n.ouve('devolveu', k => this.quites(k)); for (const q of ['morto', 'detido']) n.ouve(q, () => this.larga());
   }
   // ---------- A sala ----------
-  def(l, porta) { return { id: 'loja:' + l.id, nome: l.nome, legenda: `Ao balcão: ${l.quem}`, semMissao: true, armas: true, loja: l, porta, tam: TAM, saida: [SAIDA], vao: 1.3, cores: { chao: l.chao, parede: l.parede, tecto: '#e9ebe6' }, pisos: { chao: 'mosaico' }, luz: [0.27, 0.27, 0.265], corPorta: '#48636a', sairTexto: () => (this.s?.itens.length ? 'Sair sem pagar' : 'Sair'), constroi: (k, s) => ergue(k, s, l, this), entra: s => this.chega(s), saiu: s => this.sai(s), update: (s, dt) => this.dentro(s, dt) }; }
+  // l.sala: planta própria (js/hiper): { tam, saida, vao, ergue, mexe }
+  def(l, porta) { const Z = l.sala || {}, E = Z.ergue || ergue; return { id: 'loja:' + l.id, nome: l.nome, legenda: l.legenda || `Ao balcão: ${l.quem}`, semMissao: true, armas: true, loja: l, porta, tam: Z.tam || TAM, saida: [Z.saida ?? SAIDA], vao: Z.vao || 1.3, cores: { chao: l.chao, parede: l.parede, tecto: '#e9ebe6' }, pisos: { chao: 'mosaico' }, luz: Z.luz || [0.27, 0.27, 0.265], corPorta: l.corPorta || '#48636a', sairTexto: () => (this.s?.itens.length ? 'Sair sem pagar' : 'Sair'), constroi: (k, s) => E(k, s, l, this), entra: s => this.chega(s), saiu: s => this.sai(s), update: (s, dt) => this.dentro(s, dt) }; }
   // Qualquer cantina com letreiro (js/mod/portas.js, que a deita abaixo à saída): as cores são as dela, e ao balcão está sempre a mesma pessoa
   daRua(q) {
     const p = atende(q), porta = { x: q.x, z: q.z, y: q.y, yaw: q.yaw }; this.g.city.lojas[q.id] = { ...porta, nx: q.nx, nz: q.nz };
-    return new Sala(this.g.n, this.def({ id: q.id, nome: q.nome, quem: trato(p), look: p.look, v: p.v, caixa: [1800 + 100 * floor(q.sd * 12), 4000 + 100 * floor(q.sd * 30)], parede: q.parede, faixa: q.faixa, chao: q.chao, toldo: q.toldo, abre: q.abre, musica: MUSICA[q.i % MUSICA.length] }, porta));
+    return new Sala(this.g.n, this.def({ id: q.id, nome: q.nome, quem: trato(p), look: p.look, v: p.v, caixa: [1800 + 100 * floor(q.sd * 12), 4000 + 100 * floor(q.sd * 30)], parede: q.parede, faixa: q.faixa, chao: q.chao, toldo: q.toldo, abre: q.abre, tema: q.tema, ha: TEMAS[q.tema]?.ha, musica: MUSICA[q.i % MUSICA.length] }, porta));
   }
   // ---------- Contas ----------
   get dia() { return this.g.n.m.perfil?.dia ?? 0; }
   aberta(l) { const h = this.g.sky.hour, [a, b] = l.abre; return h >= a && h < b; }
   nome(s) { return s.def.loja.nome; }
-  custa(id) { return this.g.n.preco('loja', COISA[id].p); }
-  total(s) { return s.itens.reduce((a, id) => a + this.custa(id), 0); }
+  custa(id, s) { return this.g.n.preco('loja', s?.def.loja.preco?.(id) ?? COISA[id].p); }
+  total(s) { return s.itens.reduce((a, id) => a + this.custa(id, s), 0); }
+  cabe(s) { return s.carro ? s.carro.CABE : CABE; }
   de(id) { const m = this.mem[id]; if (m && this.dia - m.d > MEMORIA) { delete this.mem[id]; return null; } return m || null; }
   avisada(id) { const m = this.de(id); return !!m?.r && this.dia - m.d <= 2; }
   naGaveta(s) { const l = s.def.loja; return s.kz ||= round((this.avisada(l.id) ? rnd(300, 900) : rnd(...l.caixa)) / 100) * 100; }
   guarda() { const m = Object.keys(this.mem), k = Object.keys(this.mochila); return m.length || k.length ? { m: Object.fromEntries(m.map(q => [q, [this.mem[q].d, this.mem[q].k, this.mem[q].r ? 1 : 0]])), s: { ...this.mochila } } : undefined; }
-  carrega(o) { this.larga(); this.mem = {}; this.mochila = {}; for (const id in o?.m || {}) if ((LOJA[id] || /^r\d{1,4}$/.test(id)) && Array.isArray(o.m[id])) { const [d, k, r] = o.m[id]; this.mem[id] = { d: +d || 0, k: clamp(+k || 0, 0, 99999), r: r ? 1 : 0 }; } for (const id in o?.s || {}) if (COISA[id]) this.mochila[id] = clamp(o.s[id] | 0, 0, 99); }
+  carrega(o) { this.larga(); this.mem = {}; this.mochila = {}; for (const id in o?.m || {}) if ((LOJA[id] || /^r\d{1,4}$|^hiper[kv]$/.test(id)) && Array.isArray(o.m[id])) { const [d, k, r] = o.m[id]; this.mem[id] = { d: +d || 0, k: clamp(+k || 0, 0, 99999), r: r ? 1 : 0 }; } for (const id in o?.s || {}) if (COISA[id]) this.mochila[id] = clamp(o.s[id] | 0, 0, 99); }
   larga() { this.saco.fecha(true); if (this.s) { this.s.itens = []; this.s.pagos = []; } this.al = null; this.chip(); this.radio?.para(); this.radio = null; }
   diz(e, L, seg = 2.4) { if (e && !e.gone) this.g.vida.fala.diz(e, typeof L === 'string' ? L : pick(L), seg, 1.95); }
   // Uma linha só, enquanto há coisas no saco
   chip(s) {
-    const k = s?.itens.length || 0, c = this.c; if (!k) { if (c) c.hidden = true; return; } if (!c) { this.c = el('p'); this.c.id = 'lojasaco'; document.querySelector('#low')?.prepend(this.c); } const L = [...new Set(s.itens)].map(id => { const q = s.itens.filter(x => x === id).length; return (q > 1 ? q + ' × ' : '') + COISA[id].n; }); this.c.hidden = false; this.c.textContent = L.length > 3 ? `${k} coisas no saco` : L.join(', '); this.c.append(el('b', '', fmtKz(this.total(s))));
+    const k = s?.itens.length || 0, c = this.c; if (!k) { if (c) c.hidden = true; return; } if (!c) { this.c = el('p'); this.c.id = 'lojasaco'; document.querySelector('#low')?.prepend(this.c); } const L = [...new Set(s.itens)].map(id => { const q = s.itens.filter(x => x === id).length; return (q > 1 ? q + ' × ' : '') + COISA[id].n; }); this.c.hidden = false; this.c.textContent = L.length > 3 ? `${k} coisas no ${s.carro ? 'carrinho' : 'saco'}` : L.join(', '); this.c.append(el('b', '', fmtKz(this.total(s))));
   }
   meteu(s, id) { s.itens.push(id); this.chip(s); }
   tirou(s, id) { const i = s.itens.lastIndexOf(id); if (i >= 0) s.itens.splice(i, 1); this.chip(s); if (!s.itens.length && !s.pagos.length) this.dobra = this.g.time + 1.2; }
@@ -79,24 +83,24 @@ export default class Lojas {
   // ---------- Lá dentro ----------
   chega(s) {
     const g = this.g, l = s.def.loja, m = this.de(l.id), V1 = o => (s.gente.includes(o.e) ? o.e : null); this.s = s; this.saco.fecha(true); s.itens = []; s.pagos = []; s.negou = s.roubada = s.medo = false; s.kz = 0; s.gavQ = 0; s.t = 0; this.dobra = 0; for (const q of s.prod) for (const M of q.M) M.visible = true; for (const q of s.notas) q.visible = true; for (const v of s.vidros) v.q = v.a = 0; s.poeVisor(0); s.dono = V1(s.oDono); s.seg = V1(s.oGuarda); s.cl = s.fregues.map(V1); s.cl.forEach((e, i) => { if (e) e.gesto(s.fregues[i].modo === 'telefona' ? POSE.telefona : POSE.olha, 1e9, s.fregues[i].modo === 'telefona' ? 'telefone' : null); });
-    s.zangada = !!m?.k; g.n.daqui(0.9, () => { if (g.n.dentro === s && !s.medo) this.diz(s.dono, m?.k ? DIZ.tu : DIZ.entra, 2.6); }); g.n.daqui(3.4, () => { if (g.n.dentro === s) g.n.ensina('loja'); }); this.radio = g.n.m.musica?.coluna?.({ id: 'cantina', sala: s.id, x: s.O.x + 2.4, y: ALTO + 2.2, z: s.O.z - 3, genero: l.musica || MUSICA[LOJAS.indexOf(l)] || 'semba', raio: 22, volume: 0.32, corte: 2600, muro: 1 });
+    s.zangada = !!m?.k; l.sala?.chega?.(s); if (!l.sala) g.n.daqui(0.9, () => { if (g.n.dentro === s && !s.medo) this.diz(s.dono, m?.k ? DIZ.tu : DIZ.entra, 2.6); }); g.n.daqui(3.4, () => { if (g.n.dentro === s) g.n.ensina('loja'); }); this.radio = g.n.m.musica?.coluna?.({ id: 'cantina', sala: s.id, x: s.O.x + (l.sala ? 0 : 2.4), y: ALTO + 2.2, z: s.O.z - 3, genero: l.musica || MUSICA[LOJAS.indexOf(l)] || 'semba', raio: l.sala ? 46 : 22, volume: 0.32, corte: 2600, muro: 1 });
   }
   sai(s) { this.radio?.para(); this.radio = null; this.chip(); }
   // O que está mais à mão: perto de onde se fica a tirar, e virado para lá
-  aFrente(s, x, z) { const y = this.g.player.yaw; let b = null, m = 0.95; for (const q of s.prod) { const d = hypot(x - q.pe[0], z - q.pe[1]), a = abs(wrapAngle(atan2(q.p[0] - x, q.p[2] - z) - y)); if (a > 1.25) continue; const k = d + a * 0.3; if (k < m) { m = k; b = q; } } return b; }
+  aFrente(s, x, z) { if (s.carro) return s.carro.aFrente(s, x, z); const y = this.g.player.yaw; let b = null, m = 0.95; for (const q of s.prod) { const d = hypot(x - q.pe[0], z - q.pe[1]), a = abs(wrapAngle(atan2(q.p[0] - x, q.p[2] - z) - y)); if (a > 1.25) continue; const k = d + a * 0.3; if (k < m) { m = k; b = q; } } return b; }
   dentro(s, dt) {
-    const g = this.g, n = g.n, p = g.player, l = s.def.loja; mexe(s, dt); s.t += dt; if (!p.emb) { if (this.saco.aberto && !this.saco.pouso) this.saco.segue(); if (this.dobra && g.time > this.dobra) { this.dobra = 0; if (!s.itens.length && !s.pagos.length) this.saco.fecha(); } } this.reage(s); if (this.al?.s === s) g.police.seen = 0;
+    const g = this.g, n = g.n, p = g.player, l = s.def.loja, f = (l.sala?.escolhe?.(s), s.fr || FR0); (l.sala?.mexe || mexe)(s, dt); s.t += dt; if (!p.emb) { if (this.saco.aberto && !this.saco.pouso && !s.carro) this.saco.segue(); if (this.dobra && g.time > this.dobra) { this.dobra = 0; if (!s.itens.length && !s.pagos.length) this.saco.fecha(); } } this.reage(s); if (this.al?.s === s) g.police.seen = 0;
     if (p.emb || !n.livre()) { this.pT = g.time; return; } const x = p.pos.x - s.O.x, z = p.pos.z - s.O.z, e = s.dono, bom = e && !e.gone && e.st === 'idle' && !s.medo, arma = !!n.m.armas?.visivel;
-    if (!s.roubada && !s.medo) { const q = this.aFrente(s, x, z); if (q) { const o = COISA[q.id], ha = q.M.some(m => m.visible), tem = s.itens.includes(q.id); if (ha && s.itens.length < CABE && n.accao('tira:' + q.id, `Tirar ${o.a} · ${fmtKz(this.custa(q.id))}`, { d: 0.4 })) p.emb = new Tira(p, this, s, q); else if (tem && q.M.some(m => !m.visible) && n.accao('volta:' + q.id, 'Pôr de volta', { tecla: 'G', d: 0.4 })) p.emb = new Tira(p, this, s, q, true); if (p.emb) return; } }
+    if (!s.roubada && !s.medo) { const q = this.aFrente(s, x, z); if (q) { const o = COISA[q.id], ha = q.M.some(m => m.visible), tem = s.itens.includes(q.id); if (ha && s.itens.length < this.cabe(s) && n.accao('tira:' + q.id, `Tirar ${o.a} · ${fmtKz(this.custa(q.id, s))}`, { d: 0.4 })) p.emb = s.carro ? s.carro.cena(s, q) : new Tira(p, this, s, q); else if (tem && (s.carro || q.M.some(m => !m.visible)) && n.accao('volta:' + q.id, 'Pôr de volta', { tecla: 'G', d: 0.4 })) p.emb = s.carro ? s.carro.cena(s, q, true) : new Tira(p, this, s, q, true); if (p.emb) return; } }
     // Ao balcão
-    const aoB = z < 0.35 && x > -0.2 && x < 2.3 && cos(p.yaw - PI) > 0.35; if (!aoB || p.speed > 0.8) this.pT = g.time; if (!aoB || !e || e.gone) return; const T = this.total(s);
-    if (bom && s.zangada) { const k = this.de(l.id)?.k || 0; if (n.accao('divida', `Pagar o que deves · ${fmtKz(k)}`, { d: 0.6 })) this.salda(s, k); } else if (bom && T) { if (n.accao('paga', `Pagar · ${fmtKz(T)}`, { d: 0.6 })) this.compra(s, T); } else if (bom && n.accao('fala', `Falar com ${l.quem}`, { d: 0.9 })) this.conversa(s).catch(q => n.erro('lojas', q));
-    if (!s.roubada && e.st === 'idle' && (arma || g.time - (this.pT || 0) > 0.9) && !g.missions.run && n.accao('caixa', 'Assaltar a caixa', { tecla: 'G', d: 0.7 })) p.emb = new Caixa(p, this, s);
+    const [bx, bz] = doFr(f, x, z), aoB = bz < (l.sala ? 1.2 : 0.35) && bz > -1 && bx > (l.sala ? -1.6 : -0.2) && bx < 2.3 && (s.carro ? bx < 0.7 : cos(p.yaw - PI - f.r) > 0.35); if (!aoB || p.speed > 0.8) this.pT = g.time; if (!aoB || !e || e.gone) return; const T = this.total(s);
+    if (bom && s.zangada) { const k = this.de(l.id)?.k || 0; if (n.accao('divida', `Pagar o que deves · ${fmtKz(k)}`, { d: 0.6 })) this.salda(s, k); } else if (bom && T) { if (n.accao('paga', `Pagar · ${fmtKz(T)}`, { d: 0.6 })) this.compra(s, T); } else if (bom && n.accao('fala', `Falar com ${s.quem || l.quem}`, { d: 0.9 })) this.conversa(s).catch(q => n.erro('lojas', q));
+    if (!s.roubada && e.st === 'idle' && (arma || g.time - (this.pT || 0) > 0.9) && !g.missions.run && n.accao('caixa', 'Assaltar a caixa', { tecla: 'G', d: 0.7 })) { s.carro?.larga(); p.emb = new Caixa(p, this, s); }
   }
-  compra(s, T) { const g = this.g, p = g.player; if (!g.n.tem(T)) { this.diz(s.dono, FALA.falta, 2.8); g.audio.ui?.(2); g.hud.toast(`Faltam ${fmtKz(T - p.money)}. Põe alguma coisa de volta.`, 'alerta'); return; } p.emb = new Compra(p, this, s, () => { if (s.pagos.length) g.n.ensina('comida'); }); }
+  compra(s, T) { const g = this.g, p = g.player; if (!g.n.tem(T)) { this.diz(s.dono, FALA.falta, 2.8); g.audio.ui?.(2); g.hud.toast(`Faltam ${fmtKz(T - p.money)}. Põe alguma coisa de volta.`, 'alerta'); return; } const fim = () => { if (s.pagos.length) g.n.ensina(s.pagos.some(q => COISA[q].t === 'casa') ? 'despensa' : 'comida'); }; p.emb = s.carro ? s.carro.compra(s, fim) : new Compra(p, this, s, fim); }
   salda(s, k) { const g = this.g; if (!g.n.paga(k, 'Conta saldada')) return; gesto(g, 'da', { seg: 1.1 }); s.zangada = false; delete this.mem[s.def.loja.id]; this.diz(s.dono, DIZ.quites, 2.6); }
   async conversa(s) {
-    const n = this.g.n, l = s.def.loja, e = s.dono, diz = (t, op) => n.conversa(l.quem, t, op, { corpo: e, seg: 14 }); let r = await diz(pick(['Boas! O que é que vai ser?', 'Diz lá. Já escolheste?']), [{ t: '«O que é que há?»', v: 1 }, { t: '«Dá para levar fiado?»', v: 2 }, { t: '«Estou só a ver.»', v: 0 }]); if (n.dentro !== s || r === null) return; if (r === 1) await diz(pick(DIZ.ha)); else if (r === 2) await diz(pick(DIZ.fiado)); else this.diz(e, DIZ.nada, 2);
+    const n = this.g.n, l = s.def.loja, e = s.dono, diz = (t, op) => n.conversa(s.quem || l.quem, t, op, { corpo: e, seg: 14 }); let r = await diz(pick(['Boas! O que é que vai ser?', 'Diz lá. Já escolheste?']), [{ t: '«O que é que há?»', v: 1 }, { t: '«Dá para levar fiado?»', v: 2 }, { t: '«Estou só a ver.»', v: 0 }]); if (n.dentro !== s || r === null) return; if (r === 1) await diz(l.ha || pick(DIZ.ha)); else if (r === 2) await diz(pick(DIZ.fiado)); else this.diz(e, DIZ.nada, 2);
   }
   // Uma arma à vista ali dentro assusta quem lá está
   reage(s) { const A = this.g.n.m.armas, a = A?.visivel ? A.a : null; if (a && a.assusta && !s.medo && !s.avisou && s.t > 1) { s.avisou = true; this.diz(s.dono, DIZ.arma, 2.6); } }
@@ -127,7 +131,7 @@ export default class Lojas {
 
   // ---------- Comer o que se leva ----------
   // Para a roda (js/armas/roda.js): o que há na mochila que se coma ou beba
-  comidas() { return Object.keys(this.mochila).filter(id => this.mochila[id] > 0).map(id => { const o = COISA[id]; return { id: 'come:' + id, come: id, tipo: 'come', nome: o.n, n: this.mochila[id], desc: `${o.t === 'bebe' ? 'Bebe-se' : o.t === 'cura' ? 'Trata feridas' : 'Come-se'} · +${o.en} de vida` }; }); }
+  comidas() { return Object.keys(this.mochila).filter(id => this.mochila[id] > 0 && /^(come|bebe|cura)$/.test(COISA[id].t)).map(id => { const o = COISA[id]; return { id: 'come:' + id, come: id, tipo: 'come', nome: o.n, n: this.mochila[id], desc: `${o.t === 'bebe' ? 'Bebe-se' : o.t === 'cura' ? 'Trata feridas' : 'Come-se'} · +${o.en} de vida` }; }); }
   // de: ponto do mundo onde a coisa já está na mão (acabada de receber); sem ele, vai-se buscar à mochila
   consome(id, de) {
     const g = this.g, p = g.player, o = COISA[id]; if (!o || !(this.mochila[id] > 0)) return false; const tira = () => { if (--this.mochila[id] < 1) delete this.mochila[id]; }; if (!gesto(g, o.t, { coisa: id, de, meio: () => { g.vida.come(o.en); g.n.avisa('comeu', id); } })) { g.audio.ui?.(2); return false; } tira(); return true;

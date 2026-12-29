@@ -79,12 +79,12 @@ class Plantas {
 function savana(c) {
   const r = c.r, L = LADO, longeDe = (A, x, z, d) => A.every(p => Math.hypot(p[0] - x, p[2] - z) > d);
   for (let k = 0; k < 5200; k++) {
-    const x = r.range(OX + 20, FX - 12), z = r.range(OZ + 20, FZ - 12), q = r(), s = r(); if (plano(x, z)) continue; const y = c.height(x, z); if (y < 0.9) continue;
+    const x = r.range(OX + 20, FX - 12), z = r.range(OZ + 20, FZ - 12), q = r(), s = r(), t = r() /* cinco sorteios por tentativa, sempre: um largo novo só mexe nas plantas dele */; if (plano(x, z)) continue; const y = c.height(x, z); if (y < 0.9) continue;
     const o = ocupado(c, x, z); if (o === 1 || (o === 2 && q > 0.3)) continue; const sl = Math.abs(c.height(x + 3, z) - y) + Math.abs(c.height(x, z + 3) - y); if (sl > 2.4) continue;
     const n = c.nearPath(x, z); if (n && n.d < n.hw + 5) continue; if (c.livre?.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2])) continue; const mata = fbm(x * 0.009 + 30, z * 0.009 + 7, 3);
-    if (y < 4.6 && q < 0.45 && longeDe(c.palms.slice(-60), x, z, 4)) c.palms.push([x, y - 0.12, z, r.range(0.75, 1.2)]);
-    else if (o !== 2 && s < 0.075 && y > 4 && longeDe(c.baobabs, x, z, 46) && c.baobabs.length < 86) c.baobabs.push([x, y - 0.2, z, r.range(0.7, 1.35)]);
-    else if (q < clamp((mata - 0.38) * 3, 0.06, 0.8)) c.trees.push([x, y - 0.1, z, r.range(0.6, 1.15)]);
+    if (y < 4.6 && q < 0.45 && longeDe(c.palms.slice(-60), x, z, 4)) c.palms.push([x, y - 0.12, z, 0.75 + 0.45 * t]);
+    else if (o !== 2 && s < 0.075 && y > 4 && longeDe(c.baobabs, x, z, 46) && c.baobabs.length < 86) c.baobabs.push([x, y - 0.2, z, 0.7 + 0.65 * t]);
+    else if (q < clamp((mata - 0.38) * 3, 0.06, 0.8)) c.trees.push([x, y - 0.1, z, 0.6 + 0.55 * t]);
   }
 }
 export function vegetacao(c) {

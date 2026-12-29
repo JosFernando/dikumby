@@ -54,6 +54,8 @@ export const marcaDe = id => MARCAS.find(m => m.id === id);
 // ---------- Táxis de aplicativo ----------
 // Nomes inventados, como os dos carros. Para os trocar (com autorização de quem for dono da marca) basta mexer aqui: o telemóvel, as
 // falas, a fita da viagem e os autocolantes das portas lêem tudo deste sítio. base e km: preço em Kz de quem se senta e de cada metro.
+// Os dois hipermercados: muda-se aqui o nome, e muda no letreiro, no mapa e nas conversas
+export const HIPER = { kilamba: 'Hiper Kitanda', novavida: 'Hiper Cacimbo' };
 export const APPS = {
   bazei: { nome: 'Bazei', lema: 'Pediste, bazaste.', cor: '#f2c21a', tinta: '#14161a', base: 300, km: 0.75, porta: 'a:bazei', classes: [
     { id: 'eco', nome: 'Económico', desc: 'Carro pequeno, conversa grande', k: 1, carros: ['salto', 'salto', 'hatch', 'hatchv'] }, { id: 'conf', nome: 'Conforto', desc: 'Mais espaço para pernas e sacos', k: 1.5, carros: ['sedan', 'cubico'] },

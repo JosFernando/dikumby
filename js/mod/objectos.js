@@ -53,7 +53,7 @@ export default class Objectos {
     n.recebeDe('ob', (a, v) => this.deAmigo(a, v)); n.ouve('jogadorSaiu', a => this.largaDe(a)); n.ouve('entrou', () => this.cai());
   }
   // ---------- Escolher ----------
-  pode() { const g = this.g, p = g.player; return this.n.livre({ sala: false }) && p.grounded && !p.aposPose && !p.agarrado && !p.guia && !p.man && !p.danca && !(p.rolaT > 0) && !g.cable && !this.n.act && !g.input.emLuta && !this.q; }
+  pode() { const g = this.g, p = g.player; return this.n.livre({ sala: false }) && p.grounded && !p.aposPose && !p.agarrado && !p.guia && !p.man && !p.danca && !(p.rolaT > 0) && !g.cable && !this.n.act && !g.input.emLuta && !this.q && !p.colo; }
   serve(o) { return !!COMO[o.k] && !o.fixed && !o.broken && !o.presa && o.lig; }
   // O que está à frente, ao alcance de quem dá meio passo; o que estiver atrás de uma parede ou com alguém sentado em cima não conta
   acha() {

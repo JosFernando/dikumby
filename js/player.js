@@ -45,6 +45,7 @@ export class Player {
 
   // ---------- A pé ----------
   anda(dt, locked) {
+    if (this.colo?.anda) { this.colo.anda(dt, locked); return; } /* a empurrar um carrinho: quem manda no passo é ele */
     const Mu = this.game.mundo; const g = this.game, I = g.input, L = this.luta, by = this.b, cy = this.cam.yaw, P = this.pos, vel = this.vel, ag = this.agarrado, mx = locked ? 0 : I.moveX, my = locked ? 0 : I.moveY, ml = Math.min(1, Math.hypot(mx, my)), v0 = Math.hypot(vel.x, vel.z);
     const wet = !g.city.inCity(P.x, P.z), wy = wet ? waveHeight(P.x, P.z, g.time) : -99, swim = wet && P.y < wy - 1.15 && g.city.height(P.x, P.z) < wy - 1.0, guarda = !swim && L?.mira !== undefined && !ag, trava = !guarda && !swim && !ag && !I.aim && !!this.cam.trava, mira = guarda ? L.mira : (I.aim || trava || this.apronta) && !swim && !ag ? cy : undefined;
     // Fôlego: quem o gasta todo só volta a correr depois de recuperar um pouco

@@ -76,9 +76,13 @@ export default class Familia {
   // ---------- Os dias em família ----------
   passaDia() {
     const S = this.s, a = this.juntos, g = this.g; this.tl = g.time; const h = S.hoje; S.hoje = {}; if (a || S.F.length) S.dias++; if (!a) { this.filhos.dia(); return; }
-    const perto = h.dia || h.comeu || h.danca || h.passeio || h.brincou; S.longe = perto ? 0 : S.longe + 1; this.humor(perto ? 3 : S.longe > 1 ? -13 : -6); S.caixa += round(700 + (a.g ? 200 : 0) - 260 - S.F.length * 90 - (S.caixa > 60000 ? 300 : 0)); if (S.caixa < 0) { S.caixa = 0; this.humor(-4); }
+    const perto = h.dia || h.comeu || h.danca || h.passeio || h.brincou; S.longe = perto ? 0 : S.longe + 1; this.humor(perto ? 3 : S.longe > 1 ? -13 : -6); const come = this.casas?.daDespensa?.(S.casa, 3 + S.F.length) ? 0 : 260 + S.F.length * 90; /* com a despensa cheia não se gasta da caixa */ this.fraldas(); S.caixa += round(700 + (a.g ? 200 : 0) - come - (S.caixa > 60000 ? 300 : 0)); if (S.caixa < 0) { S.caixa = 0; this.humor(-4); }
     if (S.humor <= 8 && S.longe > 1) { S.malas = 1; this.lar.saiu(); this.n.daqui(3, () => this.recado(T.RECADO.malas)); } this.filhos.dia(); g.save();
   }
+  // Chegaram compras a casa: quem lá está repara
+  compras(id, d) { const S = this.s; if (S.casa !== id || !this.juntos || d <= 0) return; if (!S.hoje.compras) { S.hoje.compras = 1; this.humor(clamp(round(d / 8), 1, 6)); } const e = this.lar.e; if (e && !e.gone && this.n.dentro?.id === 'casa:' + id) this.n.daqui(0.5, () => this.diz(e, T.COMPRAS, this.a?.p, 3)); }
+  // Um pacote dá para uns três dias, enquanto houver bebé
+  fraldas() { const c = this.casas?.c[this.s.casa]; if (c?.desp.fraldas > 0 && this.s.F.some(f => this.filhos.bebe(f))) { this.humor(1); if (Math.random() < 0.34 && --c.desp.fraldas < 1) delete c.desp.fraldas; } }
   // A mensagem do dia (amores.novoDia); null deixa seguir a do namoro
   carta(b) {
     const S = this.s, E = L => L.map(t => this.ele(t)), x = S.F.length && S.F[(S.dias + 1) % S.F.length]; if (b.fase === 4 && !S.vem) return E(T.JUNTOS.sem); if (b.fase !== 5 || S.malas) return null; if (S.longe > 0) return E(T.RECADO.longe); if (this.G.dia() === 0 && S.dias >= 1) return E(T.RECADO.visita); if (S.caixa < 300 && S.dias > 2 && S.dias % 2) return E(T.RECADO.caixa); if (S.esp) return E(T.RECADO[S.esp.k]); if (x && S.dias % 2) return T.RECADO.filhos.map(t => this.ele(t, x)); return E(T.RECADO.bom);

@@ -12,6 +12,7 @@ import { gesto } from '../gente/gestos.js';
 import { GENEROS } from '../musica/faixas.js';
 import { CENARIOS } from './salas.js';
 import { LIVROS } from './livros.js';
+import { encomendas } from '../casas/encomendas.js';
 import { FILMES, fita, brilho } from './filmes.js';
 import { trato } from './gente.js';
 import { leve } from '../ficheiros.js';
@@ -24,7 +25,7 @@ const OLA = {
   comida: ['Entra! Cheira bem, não cheira?', 'Há mesa livre. Senta à vontade.', 'Chegaste mesmo na hora.'], bar: ['Boas! O que vai ser?', 'Entra, que está tudo fresquinho.', 'Balcão ou mesa?'], farmacia: ['Então, o que é que te dói?', 'Fala, que estou a ouvir.', 'Vieste {sozinha|sozinho}? Senta um bocado.'],
   salao: ['A cadeira do meio está livre!', 'Esse cabelo pede carinho.', 'Hoje sais daqui {outra|outro}.'], homem: ['Cadeira livre! Corte ou conversa?', 'Esse risco está a pedir lâmina.', 'Senta. É rápido e não dói.'], roupa: ['Vê à vontade. Provar não se paga.', 'Chegou pano novo hoje!', 'Essa cor ficava-te bem.'], alfaiate: ['Fato à medida? Abre os braços.', 'A minha fita não mente.', 'Bainha faz-se na hora.'],
   oficina: ['Qual é a maka do carro?', 'Barulho de quê? Faz lá com a boca.', 'Encosta à porta, que a gente vê.'], lava: ['Pó de Luanda? Tratamos disso.', 'Traz o carro. Sai a brilhar.'], hotel: ['Bem-{vinda|vindo}. É para descansar?', 'Temos quarto sossegado nas traseiras.', 'O elevador hoje até anda.'], telefones: ['Ecrã partido? Acontece a todos.', 'Capa nova, telefone novo.', 'Queres um toque que ninguém tem?'],
-  livros: ['Baixinho, que há gente a ler.', 'Os livros de Angola estão deste lado.', 'Procuras história ou conversa?'], banco: ['Guardar ou levantar?', 'Aqui o kumbu dorme descansado.', 'Próximo, se faz favor!'], ginasio: ['Bora! Aquece primeiro.', 'Hoje é treino ou é desculpa?', 'Trouxeste água?'], cinema: ['A fita está quase a começar.', 'Telemóvel no silêncio, sim?', 'Pipoca doce ou salgada?'],
+  moveis: ['Senta-te no sofá. Vais querer levar.', 'Uma casa sem cama é um armazém!', 'Entregamos e montamos no mesmo dia.'], livros: ['Baixinho, que há gente a ler.', 'Os livros de Angola estão deste lado.', 'Procuras história ou conversa?'], banco: ['Guardar ou levantar?', 'Aqui o kumbu dorme descansado.', 'Próximo, se faz favor!'], ginasio: ['Bora! Aquece primeiro.', 'Hoje é treino ou é desculpa?', 'Trouxeste água?'], cinema: ['A fita está quase a começar.', 'Telemóvel no silêncio, sim?', 'Pipoca doce ou salgada?'],
   discos: ['Ouve só este baixo!', 'Semba antigo ou coisa nova?', 'Aqui dança-se entre as caixas.'], fotos: ['Sorriso pronto?', 'Tipo passe ou para emoldurar?', 'O pôr do sol é o fundo mais pedido.'],
 };
 const TCHAU = ['[Obrigada|Obrigado]! Volta sempre.', 'Leva saúde!', 'Já sabes a casa. Volta.', 'Cuida-te lá fora.'];
@@ -62,6 +63,7 @@ export class Servicos {
       case 'oficina': B(l.lava ? 'Lavar o carro' : 'Tratar do carro', () => this.carro(s, l)); break;
       case 'hotel': B('Pedir um quarto', () => this.quarto(s, l)); break;
       case 'telefones': B('Capas e toques', () => this.telefone(s, l)); break;
+      case 'moveis': B('Ver os móveis', () => encomendas(n, { quem: nome, e: s.e, salta: 3 })); break;
       case 'livros': B('Ver os livros', () => this.livros(s, l)); L('leitura', s.lug[0], s.lug[1] + 0.75, 1.0, 'Sentar a ler', () => this.senta_ler(s, l), () => this.meus.size > 0); break;
       case 'banco': B(`Falar com ${nome}`, () => this.banco(s, l)); L('atm', ...s.atm, 1.05, 'Caixa automática', () => this.banco(s, l, true)); break;
       case 'ginasio': B(`Falar com ${nome}`, () => this.ginasio(s, l)); { const t = q => () => (this.passe === this.dia ? q : `${q} · ${kz('servico', 300)}`); L('pesos', s.pesos[0], s.pesos[1] + 0.35, 1.15, t('Levantar pesos'), () => this.treina(s, 'pesos')); L('saco', s.bate[0], s.bate[1] + 0.25, 1.15, t('Bater no saco'), () => this.treina(s, 'saco')); } break;

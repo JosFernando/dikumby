@@ -98,9 +98,9 @@ const ATENDE = {
   hotel: [['f', 'jovem'], ['m', 'jovem']], telefones: [['m', 'jovem'], ['f', 'jovem']], livros: [['f', 'kota'], ['m', 'kota']], banco: [['f', 'adulto'], ['m', 'adulto']], ginasio: [['m', 'jovem'], ['f', 'jovem']], cinema: [['f', 'jovem'], ['m', 'jovem']], discos: [['m', 'kota'], ['m', 'jovem']], fotos: [['m', 'adulto'], ['f', 'jovem']],
 };
 // O fato do ofício, quando o há
-const FARDA = { salao: { f: ['tranc'] }, oficina: { m: ['mecan1', 'mecan2'] }, farmacia: { f: ['prof', 'func5'], m: ['func6', 'func2'] }, banco: { f: ['func3', 'func5'], m: ['func2', 'func1'] }, hotel: { f: ['func5', 'func3'], m: ['func6', 'func1'] }, comida: { f: ['mama5', 'mama4'] }, ginasio: { m: ['jov8', 'jov6'] } };
+const FARDA = { salao: { f: ['tranc'] }, oficina: { m: ['mecan1', 'mecan2'] }, farmacia: { f: ['prof', 'func5'], m: ['func6', 'func2'] }, banco: { f: ['func3', 'func5'], m: ['func2', 'func1'] }, hotel: { f: ['func5', 'func3'], m: ['func6', 'func1'] }, comida: { f: ['mama5', 'mama4'] }, ginasio: { m: ['jov8', 'jov6'] } }, SUJA = { f: ['mama3', 'mama4', 'mama5'], m: ['pesca1', 'estiv1', 'obra1', 'jov6'] }; // carne e peixe não se cortam de fato e gravata
 export function atende(l) {
-  const q = rng(4001 + l.i * 57), L = l.homem ? [['m', 'jovem']] : ATENDE[l.t] || ATENDE.cantina, [f, idade] = L[floor(q() * L.length)], p = pessoa(q, f, idade, { zona: l.bairro }), F = l.homem ? ['barbeir'] : FARDA[l.t]?.[f]; if (F) p.look = F[floor(q() * F.length)]; p.feitio = ['alegre', 'alegre', 'zongola', 'sabio'][floor(q() * 4)]; p.sabe = true; return p;
+  const q = rng(4001 + l.i * 57), L = l.homem ? [['m', 'jovem']] : ATENDE[l.t] || ATENDE.cantina, [f, idade] = L[floor(q() * L.length)], p = pessoa(q, f, idade, { zona: l.bairro }), F = l.homem ? ['barbeir'] : /^(talho|peixaria|frutas)$/.test(l.tema) ? SUJA[f] : FARDA[l.t]?.[f]; if (F) p.look = F[floor(q() * F.length)]; p.feitio = ['alegre', 'alegre', 'zongola', 'sabio'][floor(q() * 4)]; p.sabe = true; return p;
 }
 // «Dona Bia», «Kota Belito», «Nelo»: o nome que se lê por cima da fala
 export const trato = p => (p.chamado ? p.chamado[0] : (p.titulo ? p.titulo + ' ' : p.idade === 'kota' ? (p.f === 'f' ? 'Tia ' : 'Kota ') : p.idade === 'adulto' ? (p.f === 'f' ? 'Dona ' : 'Sr. ') : '') + p.nome);

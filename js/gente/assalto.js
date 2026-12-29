@@ -37,7 +37,7 @@ export class Leva {
   faz(b, dt, abre) {
     if (this.corpo) this.acompanha(b.root);
     this.w = damp(this.w, this.on ? 1 : 0, this.r, dt); if (!this.on && this.w < 0.02) { if (this.uso) { maoLivre(b, this.lado); this.uso = false; } return 9; }
-    if (!this.uso) { this.a.copy(this.A); this.p.copy(this.P); this.d.copy(this.D); this.uso = true; } else { const q = 1 - Math.exp(-this.k * dt); this.a.lerp(this.A, q); this.p.lerp(this.P, q); this.d.lerp(this.D, q); }
+    if (!this.uso) { this.a.copy(this.A); this.p.copy(this.P); this.d.copy(this.D); this.uso = true; } else { const q = 1 - Math.exp(-this.k * dt), v = this.v; /* v: a mão nunca vai mais depressa do que isto (m/s) */ this.a.lerp(this.A, v ? Math.min(q, v * dt / Math.max(1e-4, this.a.distanceTo(this.A))) : q); this.p.lerp(this.P, q); this.d.lerp(this.D, q); }
     return mao(b, this.lado, this.a, this.w, this.p, this.d, abre) + this.a.distanceTo(this.A);
   }
 }

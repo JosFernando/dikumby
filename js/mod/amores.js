@@ -113,12 +113,12 @@ export default class Amores {
   }
 
   // ---------- Prendas ----------
-  tenho() { const M = this.g.n.m.lojas?.mochila || {}; return Object.keys(T.PRENDAS).filter(k => (T.BANCA.includes(k) ? this.saco[k] : M[k]) > 0); }
+  tenho() { const M = this.g.n.m.lojas?.mochila || {}; return Object.keys(T.PRENDAS).filter(k => (T.BANCA.includes(k) ? this.saco[k] || M[k] : M[k]) > 0); }
   oferece(S, a) {
     S.txt = this.l(a, ['Para mim? O que é?', 'Hum? Que é que trazes aí?']); S.ops = this.tenho().slice(0, 6).map(k => ({ t: T.PRENDAS[k][0], v: S => { S.txt = ''; S.sai = true; S.depois = () => this.da(a, S.e, k); } })).concat({ t: 'Nada, era só para ver a tua cara', v: 'raiz' });
   }
   async da(a, e, k) {
-    const g = this.g, n = g.n, M = n.m.lojas?.mochila, amor = a.g?.prenda === k; if (a.hoje.dar) return; const ok = await new Promise(r => { let q = null; q = troca(g, e, [[T.PRENDAS[k][2], 1]], () => r(!!q && q.k > 0)); g.n.daqui(4, () => r(false)); }); /* só conta se a prenda chegou a mudar de mão */ if (!ok) { g.hud.toast('Chega mais perto'); return; } a.hoje.dar = 1; if (T.BANCA.includes(k)) this.saco[k]--; else if (M && --M[k] < 1) delete M[k];
+    const g = this.g, n = g.n, M = n.m.lojas?.mochila, amor = a.g?.prenda === k; if (a.hoje.dar) return; const ok = await new Promise(r => { let q = null; q = troca(g, e, [[T.PRENDAS[k][2], 1]], () => r(!!q && q.k > 0)); g.n.daqui(4, () => r(false)); }); /* só conta se a prenda chegou a mudar de mão */ if (!ok) { g.hud.toast('Chega mais perto'); return; } a.hoje.dar = 1; if (T.BANCA.includes(k) && this.saco[k] > 0) this.saco[k]--; else if (M && --M[k] < 1) delete M[k];
     this.sobe(a, amor ? 12 : T.BANCA.includes(k) ? 6 : 3); e.gesto(amor ? POSE.festeja : POSE.ri, 2.4); g.vida.fala.diz(e, this.l(a, amor ? T.DADO.amor : T.BANCA.includes(k) ? T.DADO.bom : T.DADO.assim), 3.6); if (amor) this.G.jogos.brilha({ x: e.pos.x, y: e.pos.y + 1.7, z: e.pos.z }, 8, 0.2); g.stats.prendas = (g.stats.prendas || 0) + 1; g.save();
   }
   // Na banca das flores (gente/bancas.js)
@@ -170,7 +170,7 @@ export default class Amores {
   // ---------- No telemóvel, a lista de quem se conhece (na aplicação «Família») ----------
   app(c, h) {
     const F = this.g.n.m.telemovel, L = [...this.L.values()].filter(a => a.p.sabe || a.num).sort((a, b) => b.fase - a.fase || b.af - a.af); if (!L.length) c.append(el('p', '', 'Ainda ninguém. Procura os corações no mapa, ou dá uma boleia.')); for (const a of L) c.append(F.linha({ t: a.p.nome, d: `${coracoes(a)} · ${T.FASES[a.fase]}`, bola: { nome: a.p.nome, cor: a.cor }, classe: 'curto' }, () => this.ficha(a)));
-    const s = T.BANCA.filter(k => this.saco[k]); if (s.length) { c.append(el('h3', '', 'Para oferecer')); c.append(el('p', '', s.map(k => `${T.PRENDAS[k][0]} × ${this.saco[k]}`).join(' · '))); }
+    const M = this.g.n.m.lojas?.mochila || {}, q = k => (this.saco[k] || 0) + (M[k] || 0), s = T.BANCA.filter(q); if (s.length) { c.append(el('h3', '', 'Para oferecer')); c.append(el('p', '', s.map(k => `${T.PRENDAS[k][0]} × ${q(k)}`).join(' · '))); }
   }
   ficha(a) {
     const g = this.g, F = g.n.m.telemovel, p = a.p; let certo = false; return F.folha({ titulo: p.nome, sub: a.g ? a.g.faz[0].toUpperCase() + a.g.faz.slice(1) + `, ${a.g.anos} anos` : a.bol ? 'Da boleia' : 'Da rua', constroi: (c, h) => {

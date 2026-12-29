@@ -3,6 +3,7 @@
 // o centro está a cerca de 1:2,3 e as distâncias para fora do centro são mais apertadas, sempre pela ordem real.
 // O norte do jogo (−z) é o rumo da Marginal: 56° a contar do norte verdadeiro.
 import { clamp, lerp, smooth, sampleSpline } from './util.js';
+import { HIPER } from './marcas.js';
 
 export const SEA = -1.8;                                   // nível médio do mar
 export const OX = -960, OZ = -1040, LADO = 2560;           // canto noroeste e lado do mundo, em metros
@@ -121,9 +122,12 @@ export const LARGOS = {
   mabunda: { r: [262, 966, 322, 996], y: 2.2, s: 'dirt' },
   refinaria: { r: [556, -862, 636, -826], y: 3, s: 'pave' },
   salinas: { r: [966, -980, 1050, -922], y: 2, s: 'dirt' },
+  // Os dois hipermercados, cada um com o seu parque (js/hiper)
+  hiperk: { r: [1392, 903, 1500, 967], y: 16.4, s: 'pave' },
+  hiperv: { r: [1024, 640, 1128, 702], y: 11.7, s: 'pave' },
 };
 // Entradas de carro: da estrada (via) ao ponto (x, z) logo à entrada de um largo
-export const ACESSOS = [{ via: 'xxi1', x: 724, z: 436, hw: 6 }, { via: 'xxi2', x: 724, z: 524, hw: 6 }, { via: 'xxi2', x: 724, z: 655, hw: 5 }, { via: 'samba', x: 304, z: 968, hw: 4 }, { via: 'cacuaco1', x: 598, z: -828, hw: 4.5 }, { via: 'exp7', x: 1004, z: -924, hw: 4.5 }];
+export const ACESSOS = [{ via: 'xxi1', x: 724, z: 436, hw: 6 }, { via: 'xxi2', x: 724, z: 524, hw: 6 }, { via: 'xxi2', x: 724, z: 655, hw: 5 }, { via: 'samba', x: 304, z: 968, hw: 4 }, { via: 'cacuaco1', x: 598, z: -828, hw: 4.5 }, { via: 'exp7', x: 1004, z: -924, hw: 4.5 }, { via: 'bita2', x: 1394, z: 935, hw: 6 }, { via: 'loy2', x: 1026, z: 671, hw: 6 }];
 
 // ---------- Cruzamentos fora das grelhas ----------
 export const NOS = {
@@ -227,7 +231,7 @@ export const BAIRROS = {
   ilha: ['Ilha do Cabo', 'Praia, grelhados e brisa'], chicala: ['Chicala', 'Entre a Ilha e a cidade'], fortaleza: ['Fortaleza de São Miguel', 'A cidade vista de cima'], mussulo: ['Mussulo', 'Areia branca, coqueiros e sossego'], lua: ['Miradouro da Lua', 'Falésias que parecem de outro planeta'], expressa: ['Via Expressa', 'Seis faixas à volta da cidade'],
 };
 // Zonas fora das grelhas: [bairro, x0, z0, x1, z1]; a primeira que servir ganha
-const FORA = [['ilha', -760, -680, -560, 300], ['chicala', -640, 300, -372, 500], ['fortaleza', -580, 490, -346, 700], ['porto', -310, -640, 262, -486], ['marginal', -368, -486, -331, 486], ['mussulo', 20, 1060, 400, 1520], ['estadio', 1296, 356, 1490, 534], ['lua', 1040, 1290, 1440, 1500], ['aeroporto', 715, 320, 970, 1096],
+const FORA = [['kilamba', 1384, 895, 1504, 971], ['novavida', 1016, 632, 1134, 710] /* os hipermercados */, ['ilha', -760, -680, -560, 300], ['chicala', -640, 300, -372, 500], ['fortaleza', -580, 490, -346, 700], ['porto', -310, -640, 262, -486], ['marginal', -368, -486, -331, 486], ['mussulo', 20, 1060, 400, 1520], ['estadio', 1296, 356, 1490, 534], ['lua', 1040, 1290, 1440, 1500], ['aeroporto', 715, 320, 970, 1096],
   ['catambor', 366, 244, 560, 470], ['prenda', 290, 470, 600, 720], ['bispo', -350, 560, 0, 960], ['azul', 0, 800, 190, 960], ['samba', 190, 800, 420, 1020], ['corimba', 420, 1010, 600, 1160], ['rocha', 560, 780, 720, 1060], ['morro', 420, 720, 720, 1010], ['futungo', 590, 1060, 756, 1300], ['benfica', 700, 1300, 1040, 1500], ['aeroporto', 560, 240, 722, 780],
   ['boavista', 262, -790, 456, -480], ['miramar', 340, -480, 456, -300], ['kikolo', 440, -900, 746, -700], ['cacuaco', 700, -1040, 1100, -760], ['valodia', 340, -300, 456, 60], ['maculusso', 340, 60, 456, 244], ['mulenvos', 1000, -838, 1250, -700], ['sequele', 1390, -980, 1600, -700], ['bita', 1244, 930, 1600, 1290], ['cazenga', 1050, -800, 1110, -100], ['viana', 1050, -900, 1360, -200], ['zango', 1380, -420, 1600, 40], ['golf', 1050, -200, 1280, 420], ['camama', 990, 620, 1200, 1290], ['kilamba', 1230, 580, 1600, 1010], ['expressa', 1160, -900, 1420, 1400]];
 const cel = (a, v) => { if (v < a[0] || v >= a[a.length - 1]) return -1; let i = 0; while (v >= a[i + 1]) i++; return i; };
@@ -250,6 +254,7 @@ export const PLACES = {
   palacio: { x: -167, z: 592, nome: 'Palácio da Cidade Alta' }, assembleia: { x: 112, z: 592, nome: 'Assembleia' }, mausoleu: { x: -167, z: 692, nome: 'Memorial da Praia do Bispo' }, catambor: { x: 470, z: 600, nome: 'Prenda e Catambor' }, samba: { x: 262, z: 930, nome: 'Peixe da Mabunda' },
   sambizanga: { x: 525, z: -575, nome: 'Campo do Sambizanga' }, hoji: { x: 752, z: -575, nome: 'Mercado do Hoji-ya-Henda' }, cazenga: { x: 982, z: -460, nome: 'Cazenga' }, saopaulo: { x: 525, z: -345, nome: 'Mercado do São Paulo' }, cidadela: { x: 637, z: -115, nome: 'Estádio da Cidadela' }, congolenses: { x: 752, z: -115, nome: 'Mercado dos Congolenses' }, independencia: { x: 637, z: 0, nome: 'Largo da Independência' },
   aeroporto: { x: 700, z: 470, nome: 'Aeroporto' }, mussulo: { x: 462, z: 1046, nome: 'Cais do Mussulo' }, talatona: { x: 820, z: 1130, nome: 'Talatona' }, benfica: { x: 850, z: 1416, nome: 'Artesanato do Benfica' }, miradouro: { x: 1226, z: 1352, nome: 'Miradouro da Lua' }, estadio: { x: 1300, z: 448, nome: 'Estádio 11 de Novembro' }, kilamba: { x: 1418, z: 715, nome: 'Kilamba' }, viana: { x: 1210, z: -515, nome: 'Viana' }, zango: { x: 1480, z: -170, nome: 'Zango' }, cacuaco: { x: 805, z: -850, nome: 'Cacuaco' }, mulenvos: { x: 1076, z: -734, nome: 'Mulenvos' }, bita: { x: 1342, z: 1065, nome: 'Bita' }, camama: { x: 1098, z: 870, nome: 'Camama' }, sequele: { x: 1475, z: -830, nome: 'Sequele' }, rangel: { x: 866, z: -345, nome: 'Rangel' }, chicala: { x: -480, z: 448, nome: 'Chicala' },
+  hiperk: { x: 1391, z: 935, nome: HIPER.kilamba }, hiperv: { x: 1022, z: 671, nome: HIPER.novavida },
 };
 
 // ---------- Relevo ----------
