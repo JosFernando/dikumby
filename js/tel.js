@@ -46,7 +46,7 @@ export class Tel extends Avisos {
     const mw = $('#mapwrap'), a = el('i', 'abre'); mw.dataset.k = 'KeyM'; mw.setAttribute('role', 'button'); mw.setAttribute('aria-label', 'Abrir o mapa'); a.innerHTML = icone('mapa'); mw.append(a);
     // Mapa e conta-quilómetros mais pequenos no ecrã: desenham-se com letras e sinais maiores em proporção
     H.mm.dataset.s = 150; H.sp.dataset.s = 120; for (const c of [H.mm, H.sp]) c.width = c.height = c.dataset.s * H.dpr; H.ik = 1.15; H.zk = 0.85; H.kr = 0.13; H.mq = true; $('#hp span').innerHTML = icone('vida');
-    H.nomeBarra = (e, t, v) => { e.innerHTML = icone(v ? 'carro' : 'folego'); e.setAttribute('aria-label', t); };
+    H.nomeBarra = (e, t, v) => { if (e.dataset.t === t && e.childElementCount) return; e.dataset.t = t; e.innerHTML = icone(v ? 'carro' : 'folego'); e.setAttribute('aria-label', t); };
     H.toast = (txt, k = '') => this.poe({ txt, k });
     H.hint = (h, s = 6, toque) => { const t = toque || (h && !/<b>/.test(h) ? h : ''); if (t) this.poe({ txt: t, k: 'dica', p: 1, ja: true, seg: Math.min(s, 6), gr: 'dica' }); };
     H.vehicle = t => { if (t && !this.modelos.has(t)) { this.modelos.add(t); const c = g.player.car; this.poe({ txt: t, i: c && (c.boat || c.voa) ? 'entra' : 'carro', p: 0, seg: 2.2, gr: 'carro' }); } };

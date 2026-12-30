@@ -44,6 +44,13 @@ export class Longe {
     M[k] = 1 - yy - zz; M[k + 1] = xy + wz; M[k + 2] = xz - wy; M[k + 3] = 0; M[k + 4] = xy - wz; M[k + 5] = 1 - xx - zz; M[k + 6] = yz + wx; M[k + 7] = 0; M[k + 8] = xz + wy; M[k + 9] = yz - wx; M[k + 10] = 1 - xx - yy; M[k + 11] = 0; M[k + 12] = p.x; M[k + 13] = p.y; M[k + 14] = p.z; M[k + 15] = 1;
   }
   sombra(o, p, q) { if (this.ns >= SOMB) return; const i = this.ns++, a = i * 4, I = this.sI.array; this.matriz(this.s.instanceMatrix.array, i * 16, p, q); I[a] = o[0]; I[a + 1] = o[1]; }
+  // Nos telemóveis mais fracos o sol não faz sombras (js/economia.js): para ninguém parecer a voar, cada pessoa e cada mota leva a sua mancha
+  pe(x, y, z, a, b, yaw) { if (this.nc >= this.cap) return; const M = this.c.instanceMatrix.array, k = this.nc++ * 16, s = Math.sin(yaw), c = Math.cos(yaw); M.fill(0, k, k + 16); M[k] = c * a; M[k + 2] = -s * a; M[k + 5] = 1; M[k + 8] = s * b; M[k + 10] = c * b; M[k + 12] = x; M[k + 13] = y + 0.03; M[k + 14] = z; M[k + 15] = 1; }
+  pes() {
+    const g = this.g, p = g.player; if (p && !p.car && !g.n?.vista) { const s = p.pos.y; if (p.grounded || !(this.peY > s - 6)) this.peY = s; this.pe(p.pos.x, Math.min(s, this.peY), p.pos.z, 0.62, 0.62, p.yaw || 0); }
+    for (const e of g.peds.list) if (e.dc < 34 && e.visto && !e.gone) { const c = e.st === 'rag' ? 1.3 : 0.62; this.pe(e.pos.x, e.pos.y, e.pos.z, c, c, e.yaw || 0); }
+    for (const m of g.motos || []) if (m.root?.visible && (m.pos.x - this.cx) ** 2 + (m.pos.z - this.cz) ** 2 < 1600) this.pe(m.pos.x, m.pos.y, m.pos.z, 0.62, 2, m.yaw || 0);
+  }
   mancha(o, p, q) { if (this.nc >= this.cap) return; const M = this.c.instanceMatrix.array, k = this.nc++ * 16; this.matriz(M, k, p, q); M[k + 12] += M[k + 4] * 0.06; M[k + 13] += M[k + 5] * 0.06; M[k + 14] += M[k + 6] * 0.06; for (let e = 0; e < 3; e++) { M[k + e] *= o[2]; M[k + 8 + e] *= o[3]; } }
   // Sombra ao sol e mancha no chão de um carro que se desenha de perto
   chao(t, p, q, noAr) { const o = this.onde.get(t) || this.tem(t); if (!o) return false; if (!noAr) this.mancha(o, p, q); this.sombra(o, p, q); return true; }

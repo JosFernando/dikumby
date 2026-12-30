@@ -59,9 +59,9 @@ export class Props {
   // Só desenha o que está perto e à vista; muito perto conta sempre, por causa das sombras. Esses vão à frente: só eles entram no mapa das sombras
   cull(cam) {
     if ((this._f = (this._f || 0) + 1) % 2) return; const c = cam.position, t0 = this.game.time; if (this.sujo || t0 > this.tc || t0 < this.tc - 1 || c.distanceToSquared(this.cc) > 100) { this.sujo = false; this.tc = t0 + 0.5; this.cc.copy(c); this.escolhe(c); }
-    FR.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const s2 = this.somb * this.somb;
+    FR.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const s2 = this.somb * this.somb, ap = this.game.eco?.ap > 1;
     for (const t of this.T) {
-      const f2 = t.far * t.far; let n = 0; for (const o of t.L) { const d = o.pos.distanceToSquared(c); o.lg = 0; if (d >= f2 || d >= 1600 && !FR.intersectsSphere(SP.set(o.pos, 13))) o.s = -1; else if (d >= s2) o.lg = 1; else { if (o.s !== n) { o.s = n; this.slot(t, o); } n++; } }
+      const f2 = t.far * t.far * (ap && t.far <= 150 ? 0.4 : 1); let n = 0; for (const o of t.L) { const d = o.pos.distanceToSquared(c); o.lg = 0; if (d >= f2 || d >= 1600 && !FR.intersectsSphere(SP.set(o.pos, 13))) o.s = -1; else if (d >= s2) o.lg = 1; else { if (o.s !== n) { o.s = n; this.slot(t, o); } n++; } }
       t.ns = n; for (const o of t.L) if (o.lg) { if (o.s !== n) { o.s = n; this.slot(t, o); } n++; }
       t.n = t.im.count = n; t.im.visible = n > 0; t.im.castShadow = t.sombra && t.ns > 0; if (t.bulb) { t.bulb.count = n; t.bulb.visible = n > 0; }
     }

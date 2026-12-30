@@ -13,12 +13,14 @@ import { DT, G } from './physics.js';
 const CHEIO = 1000 / 60, MEIO = 1000 / 30, PARADO = 110, agora = () => performance.now();
 export const VERBA = { auto: 0.55, poupa: 0.36, solta: 0.9 };
 
-const PARTE = [1, 0.66, 0.45], MAPAT = [TEL ? 0.06 : 0.03, 0.09, 0.13], SOMT = [0, 0.045, 0.08];
+// 3 = só nos telemóveis e nas máquinas mais fracas, quando nem o 2 chega: as sombras do sol deixam de se fazer (ficam as dos prédios, que já vêm
+//     pintadas, e a mancha debaixo de cada carro e de cada pessoa)
+const PARTE = [1, 0.66, 0.45, 0.38], MAPAT = [TEL ? 0.06 : 0.03, 0.09, 0.2, 0.25], SOMT = [0, 0.045, 0.09, 0.1];
 
 export class Economia {
   constructor(g, gl = g.renderer.getContext()) {
     this.g = g; this.gl = gl; this.ex = gl?.getExtension?.('EXT_disjoint_timer_query_webgl2') || null; this.fila = []; this.livres = []; this.iv = []; this.base = CHEIO; this.tv = 0; this.td = -1e9; this.k = 0; this.volta = 0; this.iu = 0; this.zera();
-    const o = g.opt.esc || {}; this.alvo = this.modo === 'poupa' || (this.modo === 'auto' && o.q === g.qname && o.a > 20) ? MEIO : CHEIO; this.castigo = 12000; this.subirT = this.alvo > 20 ? agora() + 25000 : 0; this.provaT = agora() + 6000; this.apT = this.apM = 0; this.apC = 45; this.aperta(o.q === g.qname && o.p >= 0 ? Math.min(2, o.p | 0) : this.palpite());
+    const o = g.opt.esc || {}; this.alvo = this.modo === 'poupa' || (this.modo === 'auto' && o.q === g.qname && o.a > 20) ? MEIO : CHEIO; this.castigo = 12000; this.subirT = this.alvo > 20 ? agora() + 25000 : 0; this.provaT = agora() + 6000; this.apT = this.apM = 0; this.apC = 45; this.aperta(o.q === g.qname && o.p >= 0 ? Math.min(this.apMax, o.p | 0) : this.palpite());
     navigator.getBattery?.().then(b => { const v = () => { this.bateria = !b.charging; }; v(); b.addEventListener?.('chargingchange', v); }).catch(() => {});
   }
   // Quem gere o jogo pode pedir aos telemóveis que poupem, se houver muitos a perder a imagem (regra leve, js/comum.js)
@@ -32,10 +34,11 @@ export class Economia {
 
   // Primeira vez nesta máquina: o tempo que levou a levantar a cidade diz se o processador é lento
   palpite() { const C = this.g.city?.crono, s = C ? Object.values(C).reduce((a, b) => a + (+b || 0), 0) : 0; return s > 20000 ? 2 : s > 9000 || (TEL && (navigator.deviceMemory || 8) <= 3) ? 1 : 0; }
+  get apMax() { return /^(movel|baixa)$/.test(this.g.qname) ? 3 : 2; }
   get parte() { return PARTE[this.ap | 0]; }
   get mapaT() { return MAPAT[this.ap | 0]; }
   get somT() { return SOMT[this.ap | 0]; }
-  aperta(n) { this.ap = n; if (this.g.post) this.g.post.meia = n > 0 || this.g.qname === 'movel'; this.finoT = 0; this.g.phys?.passo(n ? DT * 2 : DT); }
+  aperta(n) { this.ap = n; if (this.g.post) this.g.post.meia = n > 1 ? 3 : n > 0 || this.g.qname === 'movel' ? 2 : 1; this.finoT = 0; this.g.phys?.passo(n ? DT * 2 : DT); }
   // A meio passo, um carro lançado entra demais naquilo em que bate e salta pelo ar. Quando vai bater (um terço de segundo antes) ou há alguém caído
   // por perto, a física volta ao passo certo por um bocado. Devolve o passo desta imagem
   afina() {
@@ -49,8 +52,8 @@ export class Economia {
   // Só o processador conta para aqui. Sobe depressa, desce devagar, e cada descida que falha adia mais a seguinte
   mede2(dt) {
     const g = this.g; if (g.state !== 'play' || g.paused || this.modo === 'solta' || g.fixedAp !== undefined) return; const c = this.cpu, T = MEIO;
-    this.apM = c > T * 0.72 ? this.apM + dt : Math.max(0, this.apM - dt * 2); this.apT = c < T * (this.ap > 1 ? 0.42 : 0.3) ? this.apT + dt : 0;
-    if (this.apM > 3 && this.ap < 2) { this.apM = -4; this.aperta(this.ap + 1); if (this.desceu && g.time - this.desceu < 60) this.apC = Math.min(600, this.apC * 2); this.guarda(); } else if (this.apT > this.apC && this.ap) { this.apT = 0; this.desceu = g.time; this.aperta(this.ap - 1); this.guarda(); }
+    this.apM = c > T * (this.ap > 1 ? 1.2 : 0.72) ? this.apM + dt : Math.max(0, this.apM - dt * 2); this.apT = c < T * [0, 0.3, 0.42, 0.62][this.ap] ? this.apT + dt : 0;
+    if (this.apM > (this.ap > 1 ? 7 : 3) && this.ap < this.apMax) { this.apM = -4; this.aperta(this.ap + 1); if (this.desceu && g.time - this.desceu < 60) this.apC = Math.min(600, this.apC * 2); this.guarda(); } else if (this.apT > this.apC && this.ap) { this.apT = 0; this.desceu = g.time; this.aperta(this.ap - 1); this.guarda(); }
   }
   // Corre em cada volta do ecrã: diz se é a vez de desenhar uma imagem
   vez(t) {
@@ -58,7 +61,9 @@ export class Economia {
     const parado = (g.state === 'play' || !!g.meio) && !!g.paused && !g.n?.vista && !g.n?.dentro?.vivo, m = this.modo; if (parado !== this.parado) { this.parado = parado; this.td = -1e9; this.paT = t; }
     /* ao entrar em pausa ainda se desenha um segundo, para a imagem acabar de se juntar */ const alvo = parado ? t - this.paT < 900 ? MEIO : PARADO : m === 'solta' ? 0 : g.state === 'menu' || m === 'poupa' ? MEIO : this.alvo; if (t - this.td < alvo - this.base * 0.45) return false; this.iu = t - this.td; this.td = t; return true;
   }
-  antes() { this.t0 = agora(); const sm = this.g.renderer.shadowMap, v = this.g.player?.car, n = this.limpo || this.g.state !== 'play' || !this.ap || (this.ap < 2 && v && v.speed > 5) ? 1 : 2; if (n < 2) { if (this.pula) { sm.autoUpdate = true; this.pula = 0; } } else { this.pula = 1; sm.autoUpdate = false; if (this.g.quadros % n === 0) sm.needsUpdate = true; } this.qa = null; const { gl, ex } = this; if (!ex || this.fila.length > 4) return; const q = this.livres.pop() || gl.createQuery(); gl.beginQuery(ex.TIME_ELAPSED_EXT, q); this.qa = q; }
+  // Sem sombras do sol: faz-se uma última folha vazia (tudo ao sol) e não se torna a mexer nela. Assim os programas dos materiais ficam os mesmos
+  sombras(sem) { const L = this.g.sky?.light; if (!L || sem === !!this.sem) return; this.sem = sem; const C = L.shadow.camera; if (sem) this.longeS = C.far; C.far = sem ? C.near + 0.001 : this.longeS; C.updateProjectionMatrix(); this.g.renderer.shadowMap.needsUpdate = true; }
+  antes() { this.t0 = agora(); const sm = this.g.renderer.shadowMap, sem = this.ap > 2 && this.g.state === 'play' && !this.limpo && !this.g.n?.dentro; if (sem !== !!this.sem) { this.sombras(sem); sm.autoUpdate = false; this.pula = 1; } const p = this.g.player, v = p?.car, n = sem ? 1e9 : this.limpo || this.g.state !== 'play' || !this.ap || (this.ap < 2 && v && v.speed > 5) ? 1 : this.ap > 1 && (v || p).speed < 0.6 && !this.g.cut ? 4 : 2; if (n < 2) { if (this.pula) { sm.autoUpdate = true; this.pula = 0; } } else { this.pula = 1; sm.autoUpdate = false; if (this.g.quadros % n === 0) sm.needsUpdate = true; } this.qa = null; const { gl, ex } = this; if (!ex || this.fila.length > 4) return; const q = this.livres.pop() || gl.createQuery(); gl.beginQuery(ex.TIME_ELAPSED_EXT, q); this.qa = q; }
   depois() {
     const { gl, ex, g } = this, c = agora() - this.t0; if (this.qa) { gl.endQuery(ex.TIME_ELAPSED_EXT); this.fila.push([this.qa, this.volta]); this.qa = null; }
     if (this.fila.length && gl.getQueryParameter(this.fila[0][0], gl.QUERY_RESULT_AVAILABLE)) {

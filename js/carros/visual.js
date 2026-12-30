@@ -176,7 +176,7 @@ export class WheelRenderer {
       if (A && (n0 || A.aberta && temGeo(v.kind, 0))) this.ocupa(v, A);
     }
     if (this.deitada) { const D = this.deitada, m = this.jante(D.S.aro || 'raios5'); if (m.count < m.cap) { m.setMatrixAt(m.count, D.m); m.setColorAt(m.count++, this.cor(D.S)); } }
-    this.k0 = perto > this.nPerto ? Math.max(0.55, this.k0 - 0.03) : Math.min(1, this.k0 + 0.01); g.traffic?.desenha?.(Lg, cam); Lg.acaba(); this.gente.acaba(); for (const m of [...this.jantes.values(), this.media, this.giro]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    this.k0 = perto > this.nPerto ? Math.max(0.55, this.k0 - 0.03) : Math.min(1, this.k0 + 0.01); g.traffic?.desenha?.(Lg, cam); if (g.eco?.sem) Lg.pes(); Lg.acaba(); this.gente.acaba(); for (const m of [...this.jantes.values(), this.media, this.giro]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   }
   // Condutor e passageiros, com as medidas do tecto de cada carro
   ocupa(v, A) {

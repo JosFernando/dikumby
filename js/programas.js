@@ -10,7 +10,7 @@ import { vagar } from './vagar.js';
 // Segundos que leva cada um num portátil vulgar, pelo nome do material. Só interessa a ordem de grandeza: a pressa de cada máquina mede-se pelo caminho
 const PESO = [[/^gente/, 9], [/^vao/, 6], [/^facade/, 5], [/^ground/, 3.4], [/^car(false|true)$/, 3], [/^water/, 2], [/^carfalsel|^pessoa/, 1.9], [/^terrain/, 1.6], [/^carvidro|^sign|^cartaz|^quadro/, 1.4], [/^sala/, 3]];
 export const pesa = (k, miudo) => PESO.find(p => p[0].test(k))?.[1] ?? (miudo ? 0.07 : 0.9);
-const NAV = globalThis.navigator || {}, CHROME = !!NAV.userAgentData?.brands?.some(b => b.brand === 'Chromium'), BOLSO = /Android|iPhone|iPad|Mobile/.test(NAV.userAgent || ''), CABEM = BOLSO ? 1 : Math.max(1, Math.min(4, (NAV.hardwareConcurrency || 4) >> 1));
+const NAV = globalThis.navigator || {}, CHROME = !!NAV.userAgentData?.brands?.some(b => b.brand === 'Chromium'), BOLSO = /Android|iPhone|iPad|Mobile/.test(NAV.userAgent || ''), /* os iPhones têm folga para mais: ficavam um quarto de minuto à espera com o menu já aberto */ CABEM = BOLSO ? /iPhone|iPad/.test(NAV.userAgent) ? 3 : (NAV.deviceMemory || 0) >= 8 ? 2 : 1 : Math.max(1, Math.min(4, (NAV.hardwareConcurrency || 4) >> 1));
 let canal = null, volta = null; const vez = () => new Promise(f => { if (!canal) { canal = new MessageChannel(); canal.port1.onmessage = () => { const v = volta; volta = null; v?.(); }; } volta = f; canal.port2.postMessage(0); }), pausa = ms => new Promise(f => setTimeout(f, ms));
 
 class Miudo {

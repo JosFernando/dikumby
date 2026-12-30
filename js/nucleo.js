@@ -26,7 +26,7 @@ export class Nucleo {
     // Os comandos de um módulo que não está cá (ou ainda está vazio) não aparecem na folha de comandos
     for (const e of document.querySelectorAll('[data-mod]')) { const m = this.m[e.dataset.mod]; e.hidden = !m || Object.getOwnPropertyNames(Object.getPrototypeOf(m)).length < 2; } }
   erro(quem, e) { const k = (this.erros ||= {}); k[quem] = (k[quem] || 0) + 1; if (k[quem] < 4) console.error('módulo ' + quem, e); if (k[quem] < 2) this.g.pulso?.modulo?.(quem, e); /* para aparecer no painel de quem cuida do jogo */ }
-  corre(gancho, dt) { for (const m of this.mods) if (m[gancho] && !m.parado) { try { m[gancho](dt); m.falhas = 0; } catch (e) { this.erro(m.chave || m.nome, e); if ((m.falhas = (m.falhas || 0) + 1) > 30) { m.parado = true; console.error(`módulo ${m.nome} desligado`); } } } }
+  corre(gancho, dt) { let L = (this.com ||= {})[gancho]; if (!L || L.de !== this.mods.length) { L = this.com[gancho] = this.mods.filter(m => m[gancho]); L.de = this.mods.length; } for (const m of L) if (!m.parado) { try { m[gancho](dt); m.falhas = 0; } catch (e) { this.erro(m.chave || m.nome, e); if ((m.falhas = (m.falhas || 0) + 1) > 30) { m.parado = true; console.error(`módulo ${m.nome} desligado`); } } } }
   // gancho:perfil grava-se pela chave do módulo, porque o «nome» do perfil é o da personagem
   guarda() { const o = {}; for (const m of this.mods) if (m.guarda) try { const v = m.guarda(); if (v !== undefined) o[m.chave] = v; } catch (e) { this.erro(m.chave || m.nome, e); } return o; }
   carrega(o) { this.fila = []; for (const m of this.mods) try { m.carrega?.(o?.[m.chave]); } catch (e) { this.erro(m.chave || m.nome, e); } }
@@ -98,7 +98,10 @@ export class Nucleo {
   focaveis(r) { return [...r.querySelectorAll('button:not(:disabled),input:not(:disabled),select,textarea')].filter(e => e.offsetParent); }
   fechaPilha() { this.pilha[0]?.fecha(); }
   volta() { const h = this.pilha[this.pilha.length - 1]; if (!h) return false; h.fecha(); return true; }
-  fechaTudo() { while (this.pilha.length) this.tiraFolha(this.pilha.pop()); this.veu.hidden = true; }
+  // Quem fecha tudo para começar outra coisa pode não voltar ao jogo: se logo a seguir não houver mais nada aberto, volta-se por ele (senão os comandos ficam mortos)
+  fechaTudo() { const ha = this.pilha.length; while (this.pilha.length) this.tiraFolha(this.pilha.pop()); this.veu.hidden = true; if (ha) queueMicrotask(() => this.destranca()); }
+  // Diz-se que há um menu aberto e não há nenhum à vista?
+  destranca() { const g = this.g; if (!g.menuOpen || g.state !== 'play' || this.pilha.length || this.m.papo?.on || document.body.classList.contains('em-estudio')) return false; for (const e of document.querySelectorAll('section.veil,#map,#adeus,section.fim')) if (!e.hidden) return false; g.resume(); return true; }
   teclaMenu(e) {
     const h = this.pilha[this.pilha.length - 1]; if (!h || this.veu.hidden) return; const f = document.activeElement, campo = f?.matches?.('input[type=text],input[type=password],textarea'), d = e.code === 'ArrowDown' || (!campo && e.code === 'KeyS') ? 1 : e.code === 'ArrowUp' || (!campo && e.code === 'KeyW') ? -1 : 0, lado = !f?.matches?.('input') && (e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0); if (!d && !lado) return; e.preventDefault(); const L = this.focaveis(h.folha); if (!L.length) return; const n = h.corpo.classList.contains('grelha') && d ? +getComputedStyle(h.corpo).getPropertyValue('--n') || 1 : 1, i = L.indexOf(f); L[clamp(i < 0 ? 0 : i + (d || lado) * n, 0, L.length - 1)]?.focus();
   }

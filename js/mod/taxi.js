@@ -58,8 +58,10 @@ export default class Taxi {
   // Com chuva e na hora de ponta as aplicações pedem mais
   get procura() { const g = this.g; return g.sky.rain > 0.35 || g.traffic.ponta ? 1.2 : 1; }
   preco(app, k, d) { const A = APPS[app]; return max(200, a50((A.base + d * A.km) * k * this.procura)); }
+  // Há viagens ganhas na roleta por gastar? (só nas de carro, pedidas na aplicação)
+  get gratis() { return (this.g.n.m.ofensiva?.bol | 0) > 0; }
   pede(app, q, cl) {
-    const g = this.g, n = g.n, nao = this.impede(), preco = this.preco(app, cl.k, q.d); if (nao) return nao; if (g.player.money < preco) return `São ${fmtKz(preco)}, e o bolso não chega.`; if (cl.mota) return this.mota(app, q, preco);
+    const g = this.g, n = g.n, nao = this.impede(), preco = this.preco(app, cl.k, q.d); if (nao) return nao; if (g.player.money < preco && (cl.mota || !this.gratis)) return `São ${fmtKz(preco)}, e o bolso não chega.`; if (cl.mota) return this.mota(app, q, preco);
     this.c = new Corrida(this, { tipo: 'app', app, classe: cl, dest: q, preco }); this.fita(true); return '';
   }
   // Mota com piloto: vem a mais próxima e já sabe para onde é
@@ -95,7 +97,7 @@ export default class Taxi {
     if (this.nota) { c.append(el('p', 'nota-tx', this.nota)); this.nota = ''; }
     if (!E.q) { c.append(this.topo(A), el('h3', '', 'Para onde?')); let g0 = 1; for (const q of this.destinos()) { if (!q.g && g0) { g0 = 0; if (c.querySelector('.lin')) c.append(el('h3', '', 'Sítios da cidade')); } c.append(F.linha({ t: q.nome, d: q.sub, v: longe(q.d), classe: 'curto' }, () => { E.q = q; h.refaz(); h.corpo.scrollTop = 0; })); } return; }
     const q = E.q; c.append(this.topo(A, q.nome, `${q.sub && q.sub !== q.voz ? q.sub + ' · ' : ''}${longe(q.d)} · uns ${minutos(q.d * 1.35)}`)); if (this.procura > 1) c.append(el('p', 'nota-tx', g.sky.rain > 0.35 ? 'Está a chover: os preços subiram um pouco.' : 'Hora de ponta: os preços subiram um pouco.')); const nao = this.impede();
-    for (const k of A.classes) { const p = this.preco(id, k.k, q.d), tem = g.player.money >= p; c.append(F.linha({ t: k.nome, d: tem ? k.desc : 'Não tens kumbu que chegue', v: fmtKz(p) }, tem && !nao ? () => { const r = this.pede(id, q, k); if (r) this.nota = r; else E.q = null; if (h.corpo.isConnected) { h.refaz(); h.corpo.scrollTop = 0; } } : null)); }
+    for (const k of A.classes) { const p = this.preco(id, k.k, q.d), of = !k.mota && this.gratis, tem = of || g.player.money >= p; c.append(F.linha({ t: k.nome, d: tem ? k.desc : 'Não tens kumbu que chegue', v: of ? 'Oferta' : fmtKz(p) }, tem && !nao ? () => { const r = this.pede(id, q, k); if (r) this.nota = r; else E.q = null; if (h.corpo.isConnected) { h.refaz(); h.corpo.scrollTop = 0; } } : null)); }
     if (nao) c.append(el('p', 'nota-tx', nao)); c.append(F.linha({ t: 'Escolher outro sítio', classe: 'curto' }, () => { E.q = null; h.refaz(); }));
   }
   topo(A, t, s) { const d = el('div', 'tx'), x = el('div'); x.append(el('strong', '', t || A.lema), el('span', '', s || 'Diz para onde. O carro vem ter contigo.')); d.append(x); return d; }
@@ -125,8 +127,8 @@ export default class Taxi {
   linha(c) { this.lin = c.r.linha(); this.tl = 0.25; this.g.linha = () => this.lin; }
   // Acabou bem: fica na lista dos últimos e, nas aplicações, dão-se estrelas a quem conduziu
   feita(c) {
-    const g = this.g, n = g.n, q = c.dest; this.feitas++; if (q && !c.meio) { this.ult = [{ nome: q.nome, voz: q.voz, x: round(q.x), z: round(q.z) }, ...this.ult.filter(o => hypot(o.x - q.x, o.z - q.z) > 30)].slice(0, 3); } if (!c.app || !n.m.telemovel) return; const A = c.app0, G = c.gente, ela = G.ela;
-    n.daqui(5, () => n.m.telemovel.mensagem({ de: A.nome, id: 'app:' + c.app, cor: A.cor, calado: true, txt: `Viagem feita: ${q.nome}, ${fmtKz(c.dv ?? c.preco)}. Como correu com ${ela ? 'a' : 'o'} ${G.nome}?`, opcoes: [{ t: '★★★★★', v: 5 }, { t: '★★★★★ e gorjeta', v: 6, preco: 200 }, { t: '★★★', v: 3 }, { t: '★', v: 1 }], faz: v => v === 6 ? `${G.nome} agradece a gorjeta.` : v === 5 ? `${G.nome} agradece. Contigo no banco de trás, ${ela ? 'ela' : 'ele'} também dava cinco.` : v === 3 ? 'Agradecemos a opinião. Vamos falar dos atalhos.' : 'Lamentamos. Para a próxima vai outra pessoa.' }));
+    const g = this.g, n = g.n, q = c.dest; this.feitas++; if (q && !c.meio) { this.ult = [{ nome: q.nome, voz: q.voz, x: round(q.x), z: round(q.z) }, ...this.ult.filter(o => hypot(o.x - q.x, o.z - q.z) > 30)].slice(0, 3); } if (!c.app) return; if (!n.m.telemovel) return; const A = c.app0, G = c.gente, ela = G.ela;
+    n.daqui(5, () => n.m.telemovel.mensagem({ de: A.nome, id: 'app:' + c.app, cor: A.cor, calado: true, txt: `Viagem feita: ${q.nome}, ${c.oferta ? 'paga pela roleta' : fmtKz(c.dv ?? c.preco)}. Como correu com ${ela ? 'a' : 'o'} ${G.nome}?`, opcoes: [{ t: '★★★★★', v: 5 }, { t: '★★★★★ e gorjeta', v: 6, preco: 200 }, { t: '★★★', v: 3 }, { t: '★', v: 1 }], faz: v => v === 6 ? `${G.nome} agradece a gorjeta.` : v === 5 ? `${G.nome} agradece. Contigo no banco de trás, ${ela ? 'ela' : 'ele'} também dava cinco.` : v === 3 ? 'Agradecemos a opinião. Vamos falar dos atalhos.' : 'Lamentamos. Para a próxima vai outra pessoa.' }));
   }
 
   // ---------- Ciclo ----------

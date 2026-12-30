@@ -72,7 +72,7 @@ export class Cenas {
   cuida(c) {
     const g = this.g, D = g.peds, T = g.time, com = this.G.conv.com; let n = 0; for (const o of c.o) {
       const e = o.e; if (!e || o.saiu) continue; if (e.gone) { o.e = null; o.saiu = true; continue; } n++; if (e === com || e.ia || e.guiado || (e.st !== 'idle' && e.st !== 'walk')) { o.calma = 0; continue; } const d = hypot(e.pos.x - o.x, e.pos.z - o.z);
-      if (d > 0.3) { if (T - c.medo < 9) continue; if (!o.calma) { o.calma = T + (c.medo > 0 && T - c.medo < 30 ? rnd(2, 8) : rnd(0.4, 1.6)); continue; } if (T > o.calma) { o.calma = 0; this.casa(c, o); } continue; }
+      if (d > 0.3) { /* fora do lugar ninguém continua sentado, a vender ou a jogar */ e.senta = 0; if (e.pq && e.pt > 100) { e.larga(); e.fita = null; } if (T - c.medo < 9) continue; if (!o.calma) { o.calma = T + (c.medo > 0 && T - c.medo < 30 ? rnd(2, 8) : rnd(0.4, 1.6)); continue; } if (T > o.calma) { o.calma = 0; this.casa(c, o); } continue; }
       if (e.st === 'walk') { e.st = 'idle'; } e.L = null; e.wt = 1e9; e.t = 0; if (o.senta && !e.senta) e.senta = o.senta; if (!e.face && e.fita !== o.mira) e.fita = o.mira; if (!e.fixo) e.fixo = true; if (!e.pq && o.pose && !e.face) this.posa(c, o); if (c.T.falas && !o.fora) this.roda(c, e);
     } c.n = n;
   }

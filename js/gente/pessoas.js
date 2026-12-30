@@ -18,6 +18,7 @@ export const OFICIOS = {
 };
 const LOOK_OF = { policia: 'policia', kupapata: 'kupapata' }, VAGO = { jovem: { f: 'a jovem', m: 'o jovem' }, adulto: { f: 'a senhora', m: 'o senhor' }, kota: { f: 'a kota', m: 'o kota' } }, ART = { kota: { f: 'a tia ', m: 'o kota ' }, adulto: { f: 'a dona ', m: 'o ' }, jovem: { f: 'a ', m: 'o ' } };
 
+const MAUS = ['bateu', 'insulto', 'quase', 'encontrao'];
 export class Pessoas {
   constructor(g) { this.g = g; this.L = []; this.usados = new Set(); }
   // A pessoa por trás do peão e (cria-se na primeira vez que faz falta)
@@ -31,14 +32,15 @@ export class Pessoas {
   // Disposição: feitio, tempo que faz, hora e o que se passou entre os dois
   disposto(p) { const S = this.g.sky; return clamp(this.traco(p, 0) * 0.6 + p.humor + (this.g.n.m.gente?.banga > this.g.time ? 0.22 : 0) + p.rel * 0.35 - (S.rain > 0.4 ? 0.2 : 0) - (S.hour > 12 && S.hour < 14.5 && S.rain < 0.1 ? 0.1 : 0), -1, 1); }
   // Muda a relação e guarda a razão; só entram na memória pessoas a quem aconteceu alguma coisa
-  muda(e, v, que) { const p = this.de(e); p.rel = clamp(p.rel + v, -3, 3); if (que) { p.lembra[que] = (p.lembra[que] || 0) + 1; p.ultimo = que; } if (!this.L.includes(p)) { this.L.push(p); if (this.L.length > 30) { let k = 0, m = 1e9; this.L.forEach((q, i) => { const s = Math.abs(q.rel) * 200 + q.visto - (q.dono && !q.dono.gone ? -1e6 : 0); if (s < m) { m = s; k = i; } }); this.L.splice(k, 1); } } return p; }
+  muda(e, v, que) { const p = this.de(e); p.rel = clamp(p.rel + v, -3, 3); if (v < 0) p.mal = this.g.time; if (que) { p.lembra[que] = (p.lembra[que] || 0) + 1; p.ultimo = que; } if (!this.L.includes(p)) { this.L.push(p); if (this.L.length > 30) { let k = 0, m = 1e9; this.L.forEach((q, i) => { const s = Math.abs(q.rel) * 200 + q.visto - (q.dono && !q.dono.gone ? -1e6 : 0); if (s < m) { m = s; k = i; } }); this.L.splice(k, 1); } } return p; }
   // Ao nascer alguém: às vezes é um conhecido desta zona que volta a passar. q: { look, v, escala, idade }
   traz(q, x, z) {
     if (!this.L.length || q.n > 1 || q.corre || Math.random() > 0.3) return; const t = tipoZona(x, z), T = this.g.time; for (const p of this.L) { if ((p.dono && !p.dono.gone) || p.fixo || p.tz !== t || T - p.visto < 45 || !p.look) continue; q.look = p.look; q.v = p.v; q.escala = p.escala; q.idade = p.idade; q.pes = p; p.visto = T; return p; }
   }
   // A mesma pessoa volta com outro peão
   liga(e, p) { e.pes = p; p.dono = e; p.visto = this.g.time; if (p.oficio === 'venda' && !e.cesto) p.oficio = null; }
-  update() { const T = this.g.time; for (const p of this.L) if (p.dono) { if (p.dono.gone) p.dono = null; else p.visto = T; } }
+  /* Rancor não é para sempre: um encontrão esquece-se num minuto, uma tareia em poucos. O bem que se fez fica */
+  update() { const T = this.g.time; if (T > (this.te || 0)) { this.te = T + 5; for (const p of this.L) if (p.rel < 0 && T - (p.mal ?? -99) > 40) { p.rel = Math.min(0, p.rel + (p.rel < -1.5 ? 0.06 : 0.09)); if (p.rel > -0.35) for (const k of MAUS) delete p.lembra[k]; } } for (const p of this.L) if (p.dono) { if (p.dono.gone) p.dono = null; else p.visto = T; } }
   guarda() { return this.L.filter(p => Math.abs(p.rel) > 0.6 && !p.fixo).slice(-14).map(p => [p.nome, p.look, p.v, +p.escala.toFixed(2), p.f, p.idade, p.feitio, p.oficio, p.zona, p.tz, +p.rel.toFixed(1), Object.keys(p.lembra).slice(0, 6), p.sabe ? 1 : 0]); }
   carrega(L) { this.L = []; if (!Array.isArray(L)) return; for (const a of L.slice(0, 14)) { if (!Array.isArray(a) || typeof a[0] !== 'string' || !FEITIO[a[6]]) continue; this.L.push({ nome: a[0].slice(0, 20), look: a[1], v: a[2] | 0, escala: clamp(+a[3] || 1, 0.85, 1.1), f: a[4] === 'f' ? 'f' : 'm', idade: a[5], feitio: a[6], oficio: a[7], zona: a[8], tz: a[9], rel: clamp(+a[10] || 0, -3, 3), lembra: Object.fromEntries((a[11] || []).map(k => [k, 1])), saudou: true, sabe: !!a[12], vezes: 1, dono: null, visto: -99, humor: 0 }); } }
 }

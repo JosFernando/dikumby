@@ -48,7 +48,11 @@ export default class Perfil {
   get chama() { return this.alcunha || this.nome; }
   get tituloNome() { return tituloDe(this.titulo, this.feitos, this.ele); }
   // Onde se começa: na banda de quem joga. Sem banda (jogos antigos, testes) ou com a malta na Marginal, nada
-  partida() { if (this.marginal || !this.bairro) return null; if (this.pB?.nome !== this.bairro) this.pB = ondeE(this.bairro, this.g.city); return this.pB; }
+  // Quem já tem casa sua começa à porta dela, com o carro na rua ao lado; os outros, na banda
+  partida() {
+    if (this.marginal) return null; const c = this.g.city, H = this.g.n.m.casas?.aPorta?.(); if (H) { if (this.pH?.id !== H.id || this.pH.x !== H.x) { let r = null; try { r = this.g.n.m.frota?.lugarLivre({ L: 4.3, W: 1.8, H: 1.5 }, H, 3, 60); } catch { /* a cidade ainda não tem lugares: fica à frente da porta */ } this.pH = { ...H, nome: zona(H.x, H.z)?.[0] || 'Luanda', legenda: 'À porta de casa', carro: r || { x: H.x + H.nx * 6, z: H.z + H.nz * 6, yaw: H.yaw }, missao: (this.bairro && ondeE(this.bairro, c)?.missao) || [-351, 18] }; } return this.pH; }
+    if (!this.bairro) return null; if (this.pB?.nome !== this.bairro) this.pB = ondeE(this.bairro, c); return this.pB;
+  }
   get bandaRede() { const o = this.g.opt.rede?.banda; return o === MARGINAL || temBanda(o) ? o : temBanda(this.bairro) ? this.bairro : ''; }
   prepara(nome) { const P = ondeE(nome, this.g.city); if (!P || this.vem?.nome === nome) return; this.vem = P; this.nF += 5; if (!this.af) this.af = requestAnimationFrame(this.adianta); }
   // Na entrada com amigos: a banda, ou a Marginal, onde se junta a malta

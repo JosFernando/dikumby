@@ -89,7 +89,7 @@ export class Corrida {
   // ---------- Entrar ----------
   // F ao pé do carro
   sobe() {
-    const g = this.g, n = g.n, p = g.player; if (this.dentro || this.st === 'saiu') return; if (this.st !== 'espera' && this.v.speed > 0.8) { this.diz(this.uma('espera'), 2); return; } const q = this.T.impede(true); if (q) { this.diz(q, 3); return; } if (this.tipo !== 'taxi' && p.money < this.preco) { this.diz(`São ${fmtKz(this.preco)}. Sem kumbu não há boleia.`, 3); return; } if (p.emb || p.swim) return; if (this.st !== 'espera') { this.r.jaqui(); this.muda('espera'); }
+    const g = this.g, n = g.n, p = g.player; if (this.dentro || this.st === 'saiu') return; if (this.st !== 'espera' && this.v.speed > 0.8) { this.diz(this.uma('espera'), 2); return; } const q = this.T.impede(true); if (q) { this.diz(q, 3); return; } if (this.tipo !== 'taxi' && p.money < this.preco && !(this.tipo === 'app' && this.T.gratis)) { this.diz(`São ${fmtKz(this.preco)}. Sem kumbu não há boleia.`, 3); return; } if (p.emb || p.swim) return; if (this.st !== 'espera') { this.r.jaqui(); this.muda('espera'); }
     p.dropCable?.(); p.largaCoisa?.(); p.danca = false; n.m.telemovel?.fecha(); p.emb = new Passageiro(p, this.v, this);
   }
   // Já está sentado (chamado por passageiro.js)
@@ -125,7 +125,7 @@ export class Corrida {
   // O que já se andou, em Kz: vale para quem fica a meio e para quem muda de destino
   get divida0() { const j = this.ja || 0; return j + (this.preco - j) * clamp(1 - this.r.falta / this.d0, 0, 1); }
   get divida() { return this.meio ? max(min(300, this.preco), round((this.dm ?? this.divida0) / 50) * 50) : this.preco; }
-  chega() { this.muda('chega'); const q = this.divida; this.dv = q; if (this.expulso) { this.dv = 0; this.paga = true; return; } this.diz(this.paga ? 'Paragem! Quem fica, fica já.' : this.meio ? `Ficas aqui, então. São ${fmtKz(q)}.` : `${this.voz}. Chegámos! São ${fmtKz(q)}.`); }
+  chega() { this.muda('chega'); const q = this.divida; this.dv = q; if (this.expulso) { this.dv = 0; this.paga = true; return; } if (this.tipo === 'app' && !this.paga && q > 0) { const b = this.g.n.m.ofensiva?.boleia() ?? -1; if (b >= 0) { this.dv = 0; this.paga = this.oferta = true; this.diz('Chegámos! Esta viagem já está paga.'); this.g.hud.toast(`Viagem paga pela roleta. ${b ? `Ainda tens ${b}` : 'Era a última'}`, 'bom'); return; } } this.diz(this.paga ? 'Paragem! Quem fica, fica já.' : this.meio ? `Ficas aqui, então. São ${fmtKz(q)}.` : `${this.voz}. Chegámos! São ${fmtKz(q)}.`); }
   cobraJa() { const g = this.g, p = g.player, q = this.dv; if (this.paga || q === undefined) return; this.paga = true; if (p.money >= q) g.n.paga(q, this.nome, true); else { const tem = p.money; if (tem > 0) g.n.paga(tem, this.nome, true); this.fiado = true; } }
   // O jogador acabou de sair do carro (chamado por player.exit)
   saiu() {

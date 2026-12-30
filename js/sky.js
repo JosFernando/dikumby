@@ -61,6 +61,8 @@ export class Sky {
       fragmentShader: 'uniform float amt,br; varying float vA; void main(){ gl_FragColor=vec4(vec3(.72,.8,.9)*br,vA*.3*amt); }' }));
     this.rainMesh.frustumCulled = false; this.rainMesh.visible = false; this.rainMesh.renderOrder = 60; scene.add(this.rainMesh);
     this._c = new THREE.Color();
+    /* o céu é o primeiro a pintar-se e estes três programas prendiam o arranque: pedem-se já e a placa fá-los enquanto se misturam as tintas */
+    if (!window.__leve) { const r = renderer, old = r.getRenderTarget(); try { r.setRenderTarget(this.lut); r.compile(this.fscene, this.fcam); r.compile(this.envScene, new THREE.PerspectiveCamera(90, 1, 0.1, 10)); } catch { /* fazem-se quando for preciso */ } r.setRenderTarget(old); }
   }
   transmittance(d, out) { const h = Math.max(d.y, -0.05), m = 1 / (h + 0.15 * Math.pow(Math.max(93.885 - Math.acos(clamp(h, -1, 1)) * 57.2958, 0.5), -1.253)); const t = i => Math.exp(-(BR[i] * 8000 + [0.65e-6, 1.88e-6, 0.085e-6][i] * 8000 + BM * 1.1 * 1200 * this.lutMat.uniforms.haze.value) * m); return out.setRGB(t(0), t(1), t(2)); }
   setWeather(w) { this.weather = w; }
@@ -86,14 +88,14 @@ export class Sky {
     this.transmittance(this.sun, this.du.sunC.value); const over = 1 - 0.93 * smooth(0.55, 1, this.cloud), vis = smooth(-0.045, 0.03, e);
     this.du.sunC.value.multiplyScalar(vis * 1.15); U.uSunCol.value.copy(this.du.sunC.value).multiplyScalar(over * 3); this.du.cov.value = this.cloud; this.du.over.value = over; this.du.flash.value = this.flash;
     const L = this.light, moon = e < -0.05; this.lightDir.copy(moon ? this.du.moon.value : this.sun); if (!moon && this.lightDir.y < 0.045) { this.lightDir.y = 0.045; this.lightDir.normalize(); }
-    if (moon) { L.color.setRGB(0.5, 0.66, 1); L.intensity = 0.24 * smooth(-0.05, -0.2, e) * over; } else { L.color.copy(this.du.sunC.value); L.intensity = 4.1 * over; }
+    if (moon) { L.color.setRGB(0.5, 0.66, 1); L.intensity = 0.95 * smooth(-0.05, -0.2, e) * lerp(0.6, 1, over); } else { L.color.copy(this.du.sunC.value); L.intensity = 4.1 * over; }
     // Sombra segue o jogador, presa à grelha de texels para não tremer
     const R = this.shadowR, tx = 2 * R / this.Q.shadow; const rot = this._m || (this._m = new THREE.Matrix4()), v = this._v || (this._v = new THREE.Vector3()), o = this._o || (this._o = new THREE.Vector3());
     rot.lookAt(o.set(0, 0, 0), v.copy(this.lightDir).negate(), THREE.Object3D.DEFAULT_UP); const fwd = cam.getWorldDirection(new THREE.Vector3()); v.set(focus.x + fwd.x * R * 0.55, focus.y, focus.z + fwd.z * R * 0.55);
     const inv = rot.clone().transpose(); v.applyMatrix4(inv); v.x = Math.round(v.x / tx) * tx; v.y = Math.round(v.y / tx) * tx; v.applyMatrix4(rot); L.target.position.copy(v); L.position.copy(v).addScaledVector(this.lightDir, 260);
     this.rainMesh.visible = this.rain > 0.02; const ru = this.rainMesh.material.uniforms; ru.amt.value = this.rain; ru.vel.value.copy(vel || o.set(0, 0, 0)); ru.br.value = lerp(0.55, 0.09, night);
     // Exposição automática simples
-    this.scene.environmentIntensity = lerp(1.35, 2.1, night); this.exposure = lerp(lerp(1.95, 2.05, smooth(0.35, 0.0, e)), 3.0, night) * lerp(1, 1.45, smooth(0.4, 1, this.cloud) * (1 - night));
+    /* de noite vê-se sempre por onde se anda, mesmo onde não há um candeeiro */ this.scene.environmentIntensity = lerp(1.35, 5.2, night); this.exposure = lerp(lerp(1.95, 2.05, smooth(0.35, 0.0, e)), 3.25, night) * lerp(1, 1.45, smooth(0.4, 1, this.cloud) * (1 - night));
     this.envT += dt; if (this.envT > (this.speed > 3 ? 1.5 : 5)) { this.envT = 0; this.refresh(); }
   }
   refresh() {
