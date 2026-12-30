@@ -13,10 +13,12 @@ import { pesca } from './pesca.js';
 import { domino } from './domino.js';
 import { lota } from './lota.js';
 import { sessao, fotografa, rodada } from './moda.js';
+import { maoLivre } from './maos.js';
 const { sin, cos, hypot, atan2, abs, min, max, PI, round, floor, sign } = Math, rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0];
 const FIM = { fim: true }, CAD = 0.395, BANCO = 0.41, ALTO = 0.105;
 const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
+// O desenho que melhor diz com o nome do que se comprou
 export class Jogos {
   constructor(G) { this.G = G; const g = this.g = G.g; this.ult = null; this.W = []; g.n.ouve('entrouCarro', v => { if (v && !v.boat) this.ult = v; }); }
   // O carro do jogador: o último que conduziu, ou um dos seus, se estiver por perto
@@ -88,7 +90,7 @@ export class Jogos {
   }
   // ---------- Comer qualquer coisa ----------
   prato(preco, energia, nome, e) {
-    const { g, G } = this, n = g.n; return this.faz('prato', e.cena || null, async (S, guia) => { if (!n.paga(preco, nome)) return; guia.pose = POSE.le; guia.segura('comida'); const P = g.player.pos; await S.ate((dt, t) => { const k = floor(t * 1.5); if (k !== S.k) { S.k = k; g.audio.burst(0.05, 900, 400, 0.05, 'bandpass', 1); } return false; }, 3.8); g.vida.come(energia); g.stats.pratos = (g.stats.pratos || 0) + 1; g.hud.toast(`${nome}: barriga cheia, pernas leves`, 'bom'); G.pes.muda(e, 0.35, 'comprou'); S.diz(e, F.JOGO.prato, 3); S.brilha({ x: P.x, y: P.y + 1.1, z: P.z }, 3); });
+    const { g, G } = this, n = g.n; return this.faz('prato', e.cena || null, async (S, guia) => { if (!n.paga(preco, nome)) return; const P = g.player.pos, M = n.m.noite.mesa, p = M.de(nome), G2 = M.prato(p), gf = M.garfo(G2); guia.pose = 0; g.scene.add(G2); const fora = () => { guia.apos = null; gf.larga(); maoLivre(g.player.b, 'E'); maoLivre(g.player.b, 'D'); G2.removeFromParent(); M.larga_(G2); }; let ido = false; S.limpa.push(() => { if (!ido) { ido = true; fora(); } }); guia.apos = (b, dt) => { M.segura(b, G2); gf.faz(b, dt); }; await S.ate(() => gf.fim, gf.dura + 3); ido = true; fora(); g.vida.come(energia); g.stats.pratos = (g.stats.pratos || 0) + 1; g.hud.toast(`${nome}: barriga cheia, pernas leves`, 'bom'); G.pes.muda(e, 0.35, 'comprou'); S.diz(e, F.JOGO.prato, 3); S.brilha({ x: P.x, y: P.y + 1.1, z: P.z }, 3); });
   }
   // ---------- Raspadinha, jornal, palpite: dentro da própria conversa ou num painel ----------
   raspa(S) {

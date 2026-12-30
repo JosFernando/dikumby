@@ -19,6 +19,9 @@ export class Preparo {
   }
   // Este material, nesta coisa, já se pode desenhar? Só a primeira vez é que custa a responder
   pronto(m, o, ge) {
+    /* já se viu há pouco que esta coisa pode: volta-se a ver uma imagem em cada oito */ const v = o.visto_; if (v && v.m === m && v.ge === ge && v.n-- > 0) return true; const sim = this.pode_(m, o, ge); if (sim) { if (v) { v.m = m; v.ge = ge; v.n = 8; } else o.visto_ = { m, ge, n: (o.id & 7) + 1 }; } return sim;
+  }
+  pode_(m, o, ge) {
     const b = marca(o, ge, m); let D = this.de.get(m); if (D?.has(b)) return true; if (!this.aJogar()) { if (!D) this.de.set(m, D = new Set()); this.sei.add(nome(m, b)); D.add(b); return true; }
     if (!D) { if (this.faltam(m)) return false; this.de.set(m, D = new Set()); } const k = nome(m, b);
     if (this.sei.has(k)) { D.add(b); return true; }

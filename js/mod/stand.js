@@ -222,7 +222,7 @@ export default class Stand {
   }
   comenta(t) { const g = this.g; if (!g.n.falando) g.hud.diz(QUEM, t); }
   passeio(dt) {
-    const g = this.g, n = g.n, X = this.X, v = X.v, P = g.player, d = v && this.longe2(v.pos), s = max(0, ceil(X.seg)); if (!v || v.removed || v.dead) { n.acaba('perdido'); return; } X.seg -= dt; if (s !== X.s0) { X.s0 = s; g.hud.objective(s > 0 ? `Volta de ensaio · ${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}` : 'Acabou o tempo. Leva-o de volta ao stand'); if (!s) { this.comenta('Está na hora. Vamos, com jeitinho.', 4); g.userGoal(this.C.x - 30, this.C.z); } } if (d > 45) X.saiu = 1;
+    const g = this.g, n = g.n, X = this.X, v = X.v, P = g.player, d = v && this.longe2(v.pos), s = max(0, ceil(X.seg)); if (!v || v.removed || v.dead) { n.acaba('perdido'); return; } X.seg -= dt; if (s !== X.s0) { X.s0 = s; g.hud.objective(s > 0 ? `Volta de ensaio · ${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}` : 'Acabou o tempo. Leva-o de volta ao stand', 'Stand'); if (!s) { this.comenta('Está na hora. Vamos, com jeitinho.', 4); g.userGoal(this.C.x - 30, this.C.z); } } if (d > 45) X.saiu = 1;
     if (P.car !== v) { if ((X.ape += dt) > 5) { n.acaba('saiu'); return; } } else X.ape = 0; if (X.seg < -75) { n.acaba('tempo'); return; } if (P.car === v && X.saiu && d < 38 && v.speed < 4 && n.accao('ensaio:fim', 'Entregar o carro', { sempre: true, d: 0 })) { n.acaba('entregue'); return; }
     if (v.health < (X.h ?? 100) - 1.5) { X.h = v.health; X.cf = 9; this.comenta(pick(T.bate)); } X.h = min(X.h ?? 100, v.health); if ((X.cf -= dt) < 0) { const L = v.airT > 0.6 ? T.salta : v.speed > 33 ? T.corre : T.conversa; X.cf = L === T.conversa ? 17 : 8; this.comenta(pick(L), 3.6); }
   }

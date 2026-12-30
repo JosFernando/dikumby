@@ -28,7 +28,7 @@ export class Mimos {
     A.w = clamp(A.w + dt / (A.fim ? -0.42 : 0.45), 0, 1); if (A.fim && A.w <= 0) this.acaba();
   }
   acaba(corta) {
-    const A = this.A, J = this.g.player, d = A.d; this.A = null; J.aposPose = null; J.preso = false; maoLivre(J.b, 'E'); maoLivre(J.b, 'D'); this.g.n?.m.gente?.olho?.solta(this); d.enc = null; d.vira = undefined; d.ladoP = 0; d.barriga = 0; d.truque = null; if (d.st === 'mimo' || d.st === 'come' || d.st === 'truque') { d.st = 'senta'; d.t = 2.5; } if (corta) return; d.festa = 1.6; if (A.o.barriga) d.sacode = 0.75; this.K.latir(d, 0.7); A.o.depois?.(d);
+    const A = this.A, J = this.g.player, d = A.d; this.A = null; J.aposPose = null; J.preso = false; maoLivre(J.b, 'E'); maoLivre(J.b, 'D'); this.g.n?.m.gente?.olho?.solta(this); d.enc = null; d.vira = undefined; d.ladoP = 0; d.barriga = 0; d.truque = null; if (d.st === 'mimo' || d.st === 'come' || d.st === 'truque') { d.st = 'senta'; d.t = 2.5; } d.afasta = 0.9; /* ao voltar-se para nós, recua um passo: senão o focinho entrava pela perna */ if (corta) return; d.festa = 1.6; if (A.o.barriga) d.sacode = 0.75; this.K.latir(d, 0.7); A.o.depois?.(d);
   }
   // Depois da pose do corpo: ajoelha, inclina o que for preciso e leva as mãos ao pêlo
   corpo(b, dt) {

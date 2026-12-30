@@ -16,6 +16,7 @@ import { POSE } from '../gente/poses.js';
 import * as F from '../gente/falas.js';
 import { CSS, Olho } from '../gente/guia.js';
 import { com } from '../gente/vias.js';
+import { gesticula, modoDe } from '../gente/gestos.js';
 import { tipoZona } from '../gente/quem.js';
 import { zona } from '../mapa.js';
 import { VENDA } from '../vida.js';
@@ -59,6 +60,8 @@ export default class Gente {
   // ---------- Para os outros módulos ----------
   grupo(o) { return this.mult.grupo(o); }
   fala(e) { return this.conv.fala(e); }
+  // O que se escolheu dizer também se vê no corpo de quem joga
+  responde(t) { return gesticula(this.g, ...modoDe(t)); }
   foto(e) { return this.mom.foto(e); }
   dancaCom(e) { return this.mom.dancaCom(e); }
   briga(e) { return this.mom.briga(e); }

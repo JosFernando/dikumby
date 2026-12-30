@@ -49,7 +49,7 @@ export default class Lojas {
     }
     n.dica({ id: 'loja', grupo: 'Lojas', titulo: 'Tira e paga ao balcão', txt: 'Tira o que quiseres da estante ou do frigorífico e paga <b>ao balcão</b>.' });
     n.dica({ id: 'despensa', grupo: 'Lojas', titulo: 'Compras para casa', txt: 'Arruma-as na cozinha de casa: cozinhas sem pagar, até acabarem as doses.' });
-    n.dica({ id: 'comida', grupo: 'Lojas', titulo: 'O que levas para comer', txt: 'Está em <b>Mãos livres</b>, na roda do que levas. Comer e beber dá vida e fôlego.' });
+    n.dica({ id: 'comida', grupo: 'Lojas', titulo: 'O que levas para comer', txt: 'Está na mochila: <b>H</b>. Comer e beber dá vida e fôlego.', toque: 'Está na mochila: <b>Mais</b> e depois <b>Mochila</b>. Dá vida e fôlego.' });
     n.ouve('saiu', (id, s) => this.naRua(id, s)); n.ouve('devolveu', k => this.quites(k)); for (const q of ['morto', 'detido']) n.ouve(q, () => this.larga());
   }
   // De noite, com a porta fechada: arrombar (js/mod/roubos.js). fora: a que distância da parede está o sítio da porta
@@ -149,8 +149,8 @@ export default class Lojas {
   // Para a roda (js/armas/roda.js): o que há na mochila que se coma ou beba
   comidas() { return Object.keys(this.mochila).filter(id => this.mochila[id] > 0 && /^(come|bebe|cura)$/.test(COISA[id].t)).map(id => { const o = COISA[id]; return { id: 'come:' + id, come: id, tipo: 'come', nome: o.n, n: this.mochila[id], desc: `${o.t === 'bebe' ? 'Bebe-se' : o.t === 'cura' ? 'Trata feridas' : 'Come-se'} · +${o.en} de vida` }; }); }
   // de: ponto do mundo onde a coisa já está na mão (acabada de receber); sem ele, vai-se buscar à mochila
-  consome(id, de) {
-    const g = this.g, p = g.player, o = COISA[id]; if (!o || !(this.mochila[id] > 0)) return false; const tira = () => { if (--this.mochila[id] < 1) delete this.mochila[id]; }; if (!gesto(g, o.t, { coisa: id, de, meio: () => { g.vida.come(o.en); g.n.avisa('comeu', id); } })) { g.audio.ui?.(2); return false; } tira(); return true;
+  consome(id, de, fim) {
+    const g = this.g, p = g.player, o = COISA[id]; if (!o || !(this.mochila[id] > 0)) return false; /* só se gasta à primeira dentada: quem for interrompido antes fica com ela. A vida vem aos bocados */ const R = (i, n) => Math.round(o.en * i / n); if (!de && g.n.m.armas?.visivel) g.n.m.armas.escolhe('maos'); if (!gesto(g, o.t, { coisa: id, de, meio: () => { if (--this.mochila[id] < 1) delete this.mochila[id]; if (o.t === 'cura') g.vida.come(o.en); g.n.avisa('comeu', id); }, cada: (i, n) => g.vida.come(R(i + 1, n) - R(i, n), i === n - 1 ? 25 + o.en : 25), fim })) { g.audio.ui?.(2); return false; } return true;
   }
   update(dt) { if (this.al) this.toca(dt, this.al); }
   depois(dt) { this.saco.desenha(dt); }

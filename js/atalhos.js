@@ -4,7 +4,7 @@ import { el, rico } from './nucleo.js';
 import { MANUAL, manual } from './mod/transportes.js';
 const $ = s => document.querySelector(s);
 const GERAL = [['B', 'telemóvel'], ['M', 'mapa'], ['C', 'mudar de vista'], ['Ctrl', 'prender a câmara'], ['U', 'música'], ['Esc', 'pausa']];
-const PE = [['W A S D', 'andar'], ['Shift', 'correr'], ['Espaço', 'saltar e trepar'], ['F', 'entrar no carro'], ['E', 'usar, falar, comprar'], ['G', 'assaltar, pegar, pousar'], ['Clique', 'bater ou disparar'], ['Botão direito', 'guarda e pontaria'], ['Tab', 'o que levas'], ['V', 'gestos e danças'], ['Ponto', 'setas do caminho']];
+const PE = [['W A S D', 'andar'], ['Shift', 'correr'], ['Espaço', 'saltar e trepar'], ['F', 'entrar no carro'], ['E', 'usar, falar, comprar'], ['G', 'assaltar, pegar, pousar'], ['Clique', 'bater ou disparar'], ['Botão direito', 'guarda e pontaria'], ['H', 'mochila'], ['Tab', 'armas'], ['V', 'gestos e danças'], ['Ponto', 'setas do caminho']];
 const LUTA = [['Clique', 'murro; segura, mais forte'], ['X', 'pontapé'], ['Z', 'esquivar'], ['Botão direito', 'guarda'], ['E', 'agarrar'], ['W A S D', 'mexer à volta']];
 const AGUA = [['W A S D', 'nadar'], ['Shift', 'nadar depressa'], ['Z', 'mergulhar'], ['Espaço', 'sair da água']];
 const RODA = [['W', 'acelerar'], ['S', 'travar e marcha-atrás'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['Shift', 'nitro'], ['F', 'sair'], ['X', 'endireitar, se virar'], ['H', 'buzina'], ['L', 'luzes'], ['R', 'rádio'], ['Q', 'cabo de reboque'], ['E', 'usar, falar']];

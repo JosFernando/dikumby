@@ -9,15 +9,17 @@ import { COR } from './mapa2d.js';
 import { Chao } from './acontece/sitio.js';
 import { atalho } from './atalho.js';
 import { tela } from './tela.js';
+import { icone } from './icones.js';
 const { hypot, abs, min, max, round, floor, ceil, atan2, sin, cos, tan, PI } = Math, $ = s => document.querySelector(s);
 export const LARANJA = '#ff7417', corDe = tipo => (tipo === 'meu' ? COR.rota : LARANJA);
 export const longe = d => (d > 950 ? `${(d / 1000).toFixed(1).replace('.', ',')} km` : d > 60 ? `${round(d / 10) * 10} m` : `${max(1, round(d))} m`);
+const SAI = { i: 'sai', v: 'Sair' }, NADA = { i: '', v: '' };
 const MAX = 26, PE = { passo: 3, larg: 0.6, alto: 1, de: 2.8, ate: 40 }, RODA = { passo: 9, larg: 1.2, alto: 2.9, de: 8, ate: 130 }; // compridas: vistas de trás, ao longe, encolhem muito
 
 export class Rumo {
   constructor(g) {
     this.g = g; this.L = []; this.y = new Map(); this.bermas = new Map(); this.k = 0; this.lado = 1; this.v = new THREE.Vector3(); const e = this.e = document.createElement('div'); e.id = 'alvo'; e.hidden = true; e.setAttribute('aria-hidden', 'true');
-    e.innerHTML = '<i><svg viewBox="-20 -20 40 40"><path d="M0 19.500 8.300 9.200A12.400 12.400 0 1 0-8.300 9.200z"/><circle r="4.300"/></svg></i><b></b>'; this.eb = e.lastChild; this.ei = e.firstChild; $('#hud').prepend(e);
+    e.innerHTML = '<i><svg viewBox="-20 -20 40 40"><path d="M0 19.500 8.300 9.200A12.400 12.400 0 1 0-8.300 9.200z"/><circle r="4.300"/></svg></i><em></em><b></b>'; this.eb = e.lastChild; this.ei = e.firstChild; this.eg = e.children[1]; $('#hud').prepend(e);
     this.luz = g.missions.makeMarker(LARANJA); this.luz.material.uniforms.k.value = 0.6; this.luz.renderOrder = 54; this.setas = this.fazSetas(); g.scene.add(this.setas);
   }
   // Um só desenho para todas as setas: quadrados deitados no chão, com a forma da seta e a crista de luz feitas no programa
@@ -46,7 +48,7 @@ export class Rumo {
   // { x, y, z, r, tipo }. Dentro de casa só contam as marcas que lá estão também
   alvo() {
     const g = this.g, m = g.missions.mark, F = g.focus, q = this.q ||= {}, poe = (x, y, z, r, tipo) => { q.x = x; q.y = y; q.z = z; q.r = r; q.tipo = tipo; return q; }; if (m.visible && abs(m.position.y - F.y) < 90) return poe(m.position.x, m.position.y, m.position.z, m.scale.x, 'missao');
-    const G = g.goal; if (!G || g.n.dentro || (G !== g.goalM && g.player.alheio)) return null; if (this.gx !== G[0] || this.gz !== G[1]) { this.gx = G[0]; this.gz = G[1]; this.gy = max(SEA, g.city.ground(G[0], G[1])); } return poe(G[0], this.gy, G[1], G === g.goalUser ? 3 : 2, G === g.goalUser ? 'meu' : G === g.goalM ? 'missao' : 'guia');
+    const G = g.goal, s = g.n.dentro; /* dentro de uma casa e com caminho marcado cá fora: mostra-se a porta */ if (s) { if (!G || G === g.goalGuia || g.player.guia || !s.saidaP || !s.O || hypot(G[0] - s.O.x, G[1] - s.O.z) < 16) return null; const w = s.mundo(s.saidaP[0], 0, s.saidaP[1]); return poe(w.x, w.y ?? F.y, w.z, 1, 'sai'); } if (!G || (G !== g.goalM && g.player.alheio)) return null; if (this.gx !== G[0] || this.gz !== G[1]) { this.gx = G[0]; this.gz = G[1]; this.gy = max(SEA, g.city.ground(G[0], G[1])); } return poe(G[0], this.gy, G[1], G === g.goalUser ? 3 : 2, G === g.goalUser ? 'meu' : G === g.goalM ? 'missao' : 'guia');
   }
   // Quem vai a conduzir (ou a pé) segue setas; num barco, no ar ou de passageiro chega o sinal
   get anda() { const p = this.g.player, v = p.car; return !this.g.n.dentro && !this.g.linha && !p.swim && !p.alheio && !(v && (v.boat || v.voa || v.leva)); }
@@ -119,7 +121,7 @@ export class Rumo {
     const F = g.focus, d = q ? hypot(q.x - F.x, q.z - F.z) : 0; this.d = d; this.setas.visible = this.k > 0.02 && this.n > 0 && !!q && this.anda && d > 3; if (this.setas.visible) { this.un.j.value.copy(F); this.un.a.value = this.k; }
     // A coluna: mais larga ao longe, para não passar de um risco; ao pé do sítio já lá está o anel da marca
     const lz = this.luz, al = on && !n.dentro ? clamp((d - 16) / 14, 0, 1) : 0; lz.visible = al > 0.01; if (lz.visible) { const r = clamp(d * 0.0055, 0.4, 2.6); lz.position.set(q.x, q.y, q.z); lz.scale.set(r, 85, r); lz.material.uniforms.k.value = 0.72 * al * this.k; }
-    this.sinal(q, on, d, dt);
+    if (on) (g.avisos.ind ||= null)?.passa(q, this.L.length > 1 && !n.dentro ? this.L[0][2] : d, dt); this.sinal(q, on, d, dt);
   }
   sinal(q, on, d, dt) {
     const g = this.g, e = this.e, de = g.n.dentro ? 2.2 : max(4, (q?.r || 0) + 1.5), ver = on && d > de; if (e.hidden === ver) { e.hidden = !ver; this.sx = undefined; } if (!ver) return; const c = g.camera, v = this.v.set(q.x, q.y + (q.r > 2.1 ? 3 : 2.35), q.z).applyMatrix4(c.matrixWorldInverse), W = tela.w, H = tela.h, f = H / 2 / tan(c.fov * PI / 360), T = g.tel;
@@ -130,7 +132,7 @@ export class Rumo {
     if (dentro) { x = px; y = yd; if (py - 20 < y0 - 30) a = PI; } else { if (!(v.z > 0 && abs(v.x) < abs(v.z) * 0.3)) this.lx = v.x < 0 ? -1 : 1; const s = this.lx || 1, tras = v.z > 0; y = y0 + (y1 - y0) * (tras ? 0.78 : 0.45); x = s > 0 ? dir(y) : esq(y); a = -s * PI / 2 * (tras ? 0.62 : 1); }
     if (this.sx === undefined || (dentro && this.de)) { this.sx = x; this.sy = y; } else { this.sx = damp(this.sx, x, 14, dt); this.sy = damp(this.sy, y, 14, dt); if (dentro && abs(this.sx - x) + abs(this.sy - y) < 3) this.de = 1; } if (!dentro) this.de = 0; this.sa = this.sa === undefined ? a : this.sa + wrapAngle(a - this.sa) * min(1, dt * 14);
     e.style.transform = `translate3d(${this.sx.toFixed(1)}px,${this.sy.toFixed(1)}px,0)`; const r = this.sa.toFixed(2); if (r !== this.ar) { this.ar = r; this.ei.style.transform = `rotate(${r}rad)`; } const o = (clamp((d - de) / 3, 0, 1) * (g.input.aim ? 0.45 : 1)).toFixed(2); if (o !== this.ao) { this.ao = o; e.style.opacity = o; }
-    if ((this.tx = (this.tx || 0) - dt) < 0 || abs(d - this.td) > 15) { this.tx = 0.2; this.td = d; const t = longe(d); if (t !== this.txt) this.eb.textContent = this.txt = t; }
+    if ((this.tx = (this.tx || 0) - dt) < 0 || abs(d - this.td) > 15) { this.tx = 0.2; this.td = d; const I = q.tipo === 'sai' ? SAI : q.tipo === 'meu' ? NADA : g.avisos.ind?.q || NADA, t = q.tipo === 'sai' ? SAI.v : I.v && d < 40 ? `${I.v} · ${longe(d)}` : longe(d); if (t !== this.txt) this.eb.textContent = this.txt = t; if (I.i !== this.ig) { this.ig = I.i; this.eg.innerHTML = I.i ? icone(I.i) : ''; e.classList.toggle('com', !!I.i); } }
   }
 
   // ---------- Ir já para lá ----------

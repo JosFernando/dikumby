@@ -52,7 +52,7 @@ export default class Boleias {
   }
   // Alguém que temos no telemóvel pediu boleia: espera na berma K, longe daqui, e só aparece quando se chega perto. vai: ainda se vai a caminho
   chamada(p, K, q) {
-    const g = this.g, n = g.n, P = g.focus; this.limpaCaminho(); const c = this.c = { fase: 'longe', e: null, p, K, q, t: 0, obj: true, lim: 150 + hypot(P.x - K.x, P.z - K.z) / 5 }; this.at = null; g.setRoute(K.x, K.z, true); n.marca('bol:pede', { x: K.x, z: K.z, simb: 'pessoa', letra: '?', cor: '#e8a33a', nome: `${p.nome} espera aqui` }); g.hud.objective(`Vai buscar ${this.G.pes.chama(p)}`); return c;
+    const g = this.g, n = g.n, P = g.focus; this.limpaCaminho(); const c = this.c = { fase: 'longe', e: null, p, K, q, t: 0, obj: true, lim: 150 + hypot(P.x - K.x, P.z - K.z) / 5 }; this.at = null; g.setRoute(K.x, K.z, true); n.marca('bol:pede', { x: K.x, z: K.z, simb: 'pessoa', letra: '?', cor: '#e8a33a', nome: `${p.nome} espera aqui` }); g.hud.objective(`Vai buscar ${this.G.pes.chama(p)}`, 'Boleia'); return c;
   }
   limpaCaminho() { const c = this.c, u = this.g.goalM; if (c?.fase === 'longe' && u && u[0] === c.K.x && u[1] === c.K.z) this.g.setRoute(); }
   desiste(c, L) { const g = this.g, e = c.e; this.limpaCaminho(); this.c = null; this.marcas(); if (!g.missions.run) g.hud.objective(''); this.esp = rnd(40, 80); if (L) g.n.m.amores?.recado(c.p, L); if (e && !e.gone) { e.intocavel = e.meu = false; this.C.solta(e); } }
@@ -96,7 +96,7 @@ export default class Boleias {
   entra() {}
   parte(c, k) {
     const g = this.g, n = g.n, { p, q, v } = c, H = v.asp, L = p.levei ? B.OUTRA_VEZ : B.SOBE; c.fase = 'viaja'; c.t = 0; c.fila = [this.l(L, p, q)]; p.sabe = true; p.levei = (p.levei || 0) + 1; const K = H?.aberta ? B.CARRO.aberto : v.S.velho && random() < 0.7 ? B.CARRO.velho : /^(sport|super|cupe|musculo|roadster|brisa)/.test(v.kind) ? B.CARRO.bala : v.health < 55 ? B.CARRO.amolgado : null; if (K) c.fila.push(this.l(K, p, q)); c.fila.push(q.porque);
-    Object.assign(c, { tf: 0.5, cal: 0, prox: rnd(7, 12), vida: v.health, sp: v.speed, susto: 0, nota: 0, rap: 0, par: 0, tp: 0, tr: 0, d0: hypot(v.pos.x - q.x, v.pos.z - q.z), dm: 1e9, foi: {}, temas: 0 }); g.setRoute(q.x, q.z, true); n.marca('bol:destino', { x: q.x, z: q.z, simb: 'alvo', letra: '•', cor: '#e8a33a', nome: `${p.nome} fica aqui` }); c.obj = true; g.hud.objective(`Leva ${this.G.pes.chama(p)} ${q.para}`);
+    Object.assign(c, { tf: 0.5, cal: 0, prox: rnd(7, 12), vida: v.health, sp: v.speed, susto: 0, nota: 0, rap: 0, par: 0, tp: 0, tr: 0, d0: hypot(v.pos.x - q.x, v.pos.z - q.z), dm: 1e9, foi: {}, temas: 0 }); g.setRoute(q.x, q.z, true); n.marca('bol:destino', { x: q.x, z: q.z, simb: 'alvo', letra: '•', cor: '#e8a33a', nome: `${p.nome} fica aqui` }); c.obj = true; g.hud.objective(`Leva ${this.G.pes.chama(p)} ${q.para}`, 'Boleia');
   }
 
   // ---------- Pelo caminho ----------

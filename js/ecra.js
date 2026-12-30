@@ -11,7 +11,7 @@ const PASSOS = [['<b>W A S D</b> andar', 16], ['<b>Rato</b> olhar em volta', 9],
 export class Ecra extends Avisos {
   constructor(g) {
     super(g); this.atalhos = new Atalhos(g); const H = this.H, placa = H.zona.bind(H), nome = H.vehicle.bind(H); this.zonas = new Map(); this.zT = 0;
-    H.toast = (txt, k = '') => this.poe({ txt, k }); H.hint = (h, s = 6) => { if (h) this.poe({ txt: g.input.cm.rotula(h), k: 'dica', p: 1, ja: true, seg: Math.min(s, 7), gr: 'dica' }); }; H.objective = t => { this.objectivo(t); };
+    H.toast = (txt, k = '') => this.poe({ txt, k }); H.hint = (h, s = 6) => { if (h) this.poe({ txt: g.input.cm.rotula(h), k: 'dica', p: 1, ja: true, seg: Math.min(s, 7), gr: 'dica' }); }; H.objective = (t, s) => { this.objectivo(t, s); };
     H.vehicle = t => { if (t && !this.modelos.has(t)) { this.modelos.add(t); nome(t); } };
     // A placa do bairro aparece quando se chega a um sítio novo, não a cada esquina
     H.zona = (a, b) => { const T = agora(); if (T < this.calmaAte || T < this.zT || g.missions.run || T - (this.zonas.get(a) ?? -1e9) < 600000) return; this.zonas.set(a, T); this.zT = T + 45000; placa(a, b); };

@@ -20,6 +20,7 @@ export const FEITOS = [
   ['danca', 'Pé de dança', 'Dança durante 1 minuto', c => c.danca, 60, 200], ['kuduro', 'Joelho no chão, cabeça no ar', 'Dança durante 5 minutos', c => c.danca, 300, 800], ['ouvinte', 'Ouvinte fiel', 'Ouve 8 músicas diferentes', c => c.musicas.length, 8, 300],
   ['eleitor', 'Dedo pintado', 'Vota numa eleição da Câmara da Baía', (c, g) => S(g).votos || 0, 1, 0], ['domingos', 'Não falto a um domingo', 'Vota em 4 eleições', (c, g) => S(g).votos || 0, 4, 0], ['cola', 'Cola, alisa, cola', 'Faz 5 trabalhos de campanha, para quem quiseres', (c, g) => S(g).campanha || 0, 5, 1000],
   ['kamba', 'Dois é companhia', 'Encontra um amigo na cidade', c => c.amigos, 1, 500], ['malta', 'A malta toda', 'Junta 4 amigos na mesma cidade', c => c.amigos, 4, 2000],
+  ['cromos', 'Caderneta na mão', 'Apanha 5 cromos de Luanda', (c, g) => g.n.m.hoje?.tem || 0, 5, 800], ['album', 'Luanda inteira', 'Enche o álbum com os 30 cromos', (c, g) => g.n.m.hoje?.tem || 0, 30, 0], ['cheia', 'Semana em cheio', 'Tem 5 dias em cheio na mesma semana', (c, g) => (g.n.m.hoje?.w ? 5 : g.n.m.hoje?.cheios) || 0, 5, 0],
   ['acesa', 'Sete dias acesa', 'Faz uma ofensiva de 7 dias seguidos', (c, g) => g.n.m.ofensiva?.m || 0, 7, 0], ['fogueira', 'Um mês de lume', 'Faz uma ofensiva de 30 dias seguidos', (c, g) => g.n.m.ofensiva?.m || 0, 30, 0],
   ['ano', 'Ano novo, banda de sempre', 'Vê chegar o ano novo na Marginal', (c, g) => S(g).ano || 0, 1, 1000],
 ];

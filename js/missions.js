@@ -29,7 +29,7 @@ export class Missions {
     const g = this.g, H = g.hud, G = H.leg, k = this.vez = (this.vez || 0) + 1; if (G.aLer) { const t = g.time + 7; await this.wait(() => !G.aLer || k !== this.vez || g.time > t || g.input.pressed('KeyJ')); if (k !== this.vez) return; }
     const L = H.say(who, text, s), t0 = g.time + 0.3; await this.wait(() => G.L !== L || g.time > L.fim || (g.time > t0 && g.input.pressed('KeyJ') && !G.vira())); G.tira(L);
   }
-  obj(t) { this.g.hud.objective(t); }
+  obj(t) { this.g.hud.objective(t, this.taxi && !this.run ? `Candongueiro · viagem ${this.taxi.n + 1}` : undefined); }
   goto(x, z, r = 5, o = {}) { const g = this.g, y = o.y ?? g.city.ground(x, z); this.mark.position.set(x, y, z); this.mark.scale.set(r, o.h || 3.4, r); this.mark.visible = true; g.setRoute(x, z); return this.wait(() => { const p = g.focus; if (Math.hypot(p.x - x, p.z - z) < r + 0.6 && Math.abs(p.y - y) < 7 && (!o.car || g.player.car === o.car) && (!o.stop || g.player.speed < 2) && (!o.need || o.need())) { this.mark.visible = false; g.setRoute(); g.audio.ui(1); return true; } }); }
   // Entrar num carro: fica marcado, com o caminho até ele. serve() diz se já se está num que sirva
   async entra(v, txt, serve) { const g = this.g, m = this.mark; this.obj(txt); let T = -1; await this.wait(() => { if (serve ? serve() : g.player.car === v) return true; const a = typeof v === 'function' ? (g.time > T ? (T = g.time + 1, this.aoPe = v()) : this.aoPe) : v; m.visible = !!a; if (a) { m.position.set(a.pos.x, g.city.ground(a.pos.x, a.pos.z), a.pos.z); m.scale.set(2.4, 3, 2.4); g.setRoute(a.pos.x, a.pos.z, true); } else g.setRoute(); return false; }); m.visible = false; g.setRoute(); }

@@ -15,7 +15,7 @@ export const VERBA = { auto: 0.55, poupa: 0.36, solta: 0.9 };
 
 // 3 = só nos telemóveis e nas máquinas mais fracas, quando nem o 2 chega: as sombras do sol deixam de se fazer (ficam as dos prédios, que já vêm
 //     pintadas, e a mancha debaixo de cada carro e de cada pessoa)
-const PARTE = [1, 0.66, 0.45, 0.38], MAPAT = [TEL ? 0.06 : 0.03, 0.09, 0.2, 0.25], SOMT = [0, 0.045, 0.09, 0.1];
+const PARTE = [1, 0.66, 0.45, 0.38], MAPAT = [TEL ? 0.06 : 0.03, 0.09, 0.2, 0.25], SOMT = [0, 0.045, 0.09, 0.1], PERTO = [1e9, 30, 16, 12];
 
 export class Economia {
   constructor(g, gl = g.renderer.getContext()) {
@@ -38,6 +38,11 @@ export class Economia {
   get parte() { return PARTE[this.ap | 0]; }
   get mapaT() { return MAPAT[this.ap | 0]; }
   get somT() { return SOMT[this.ap | 0]; }
+  // Imagem sim, imagem não: no aperto, o que está longe de quem joga só faz as suas contas de duas em duas imagens (de três em três ainda mais ao longe), com o
+  // tempo todo junto; na imagem do meio limita-se a seguir em frente à velocidade que leva. Quem está ao pé mexe-se em todas. d: metros. Devolve 1, 2 ou 3
+  de2(d) { const a = this.ap | 0; return d > PERTO[a] ? (a > 1 && d > 36 ? 3 : 2) : 1; }
+  // Quantas imagens passam, pelo menos, entre dois mapas, dois quadrantes ou dois acertos do som: a 7 por segundo, «quatro vezes por segundo» era quase sempre
+  get folga() { return this.ap > 2 ? 3 : this.ap > 1 ? 2 : 1; }
   aperta(n) { this.ap = n; if (this.g.post) this.g.post.meia = n > 1 ? 3 : n > 0 || this.g.qname === 'movel' ? 2 : 1; this.finoT = 0; this.g.phys?.passo(n ? DT * 2 : DT); }
   // A meio passo, um carro lançado entra demais naquilo em que bate e salta pelo ar. Quando vai bater (um terço de segundo antes) ou há alguém caído
   // por perto, a física volta ao passo certo por um bocado. Devolve o passo desta imagem
@@ -47,8 +52,9 @@ export class Economia {
       if (p.st === 'rag' || p.b?.rag) this.finoT = T + 0.4; else { const V = v?.vel, s = V && v.speed > 6 ? v.speed : 0; for (const e of g.peds.list) { const x = e.pos.x - g.focus.x, z = e.pos.z - g.focus.z; if (e.st === 'rag' ? Math.abs(x) + Math.abs(z) < 45 : s && Math.abs(x * V.z - z * V.x) < s * 2 && x * V.x + z * V.z > 0 && x * V.x + z * V.z < s * (s * 0.33 + 4)) { this.finoT = T + 0.4; break; } } }
       if (v?.S && v.body && !v.boat && v.speed > 6) { const l = v.vel, s = v.speed, dx = l.x / s, dy = l.y / s, dz = l.z / s, w = v.S.W * 0.44, L = s * 0.33 + v.S.L / 2 + 0.6; for (let k = -1; k < 2; k++) if (F.cast(v.pos.x - dz * w * k, v.pos.y + 0.42, v.pos.z + dx * w * k, dx, dy, dz, L, G.RAY_ALL, v.body)) { this.finoT = T + 0.5; break; } }
     }
-    const d = T < (this.finoT || 0) ? DT : DT * 2; if (F.dt !== d) F.passo(d); return d;
+    /* a pé, sem nada a rolar por perto e com poucas imagens por segundo, chega metade dos passos */ let d = T < (this.finoT || 0) ? DT : DT * 2; if (d > DT && this.ap > 2 && !v && g.dtS > 0.045 && !this.mexido()) d = DT * 4; if (F.dt !== d) F.passo(d); return d;
   }
+  mexido() { const g = this.g, p = g.player, P = p.pos; if (p.emp || p.emb || p.colo || p.st !== 'foot' || g.cable || g.cut) return true; for (const v of g.vehicles) if (v.speed > 0.5 && Math.abs(v.pos.x - P.x) + Math.abs(v.pos.z - P.z) < 11) return true; return false; }
   // Só o processador conta para aqui. Sobe depressa, desce devagar, e cada descida que falha adia mais a seguinte
   mede2(dt) {
     const g = this.g; if (g.state !== 'play' || g.paused || this.modo === 'solta' || g.fixedAp !== undefined) return; const c = this.cpu, T = MEIO;

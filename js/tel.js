@@ -11,10 +11,10 @@ import { Avisos, agora, classe } from './avisos.js';
 const $ = s => document.querySelector(s);
 const TECLA = { 'Espaço': 'Space', Shift: 'ShiftLeft', Ctrl: 'ControlLeft', Tab: 'Tab', Enter: 'Enter', Clique: 'M0', 'Botão direito': 'M2' };
 // Os botões não têm nome escrito. Quando uma dica fala de um deles, o desenho vai ao lado do nome
-const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar: 'esquiva', Guarda: 'guarda', Apontar: 'mira', Disparar: 'dispara', Atirar: 'atira', Recarregar: 'recarrega', Cabo: 'cabo', Entrar: 'carro', Sair: 'sai', Mergulhar: 'mergulha', Mais: 'mais', 'Telemóvel': 'fone', 'Cão': 'cao', 'Rádio': 'radio', 'Música': 'musica', Lanterna: 'lanterna', Luzes: 'farol', Falar: 'fala', Buzina: 'buzina', Nitro: 'nitro', Gestos: 'gesto', Mapa: 'mapa', Vista: 'vista', Capota: 'capota', 'O que levo': 'mochila', Endireitar: 'vira' };
+const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar: 'esquiva', Guarda: 'guarda', Apontar: 'mira', Disparar: 'dispara', Atirar: 'atira', Recarregar: 'recarrega', Cabo: 'cabo', Entrar: 'carro', Sair: 'sai', Mergulhar: 'mergulha', Mais: 'mais', 'Telemóvel': 'fone', 'Cão': 'cao', 'Rádio': 'radio', 'Música': 'musica', Lanterna: 'lanterna', Luzes: 'farol', Falar: 'fala', Buzina: 'buzina', Nitro: 'nitro', Gestos: 'gesto', Mapa: 'mapa', Vista: 'vista', Capota: 'capota', Mochila: 'mochila', Endireitar: 'vira' };
 // O que está na gaveta «Mais»: [tecla, desenho, nome, está ligado?, só aparece se…]
 const GAVETA = {
-  pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['Tab', 'mochila', 'O que levo'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
+  pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['KeyH', 'mochila', 'Mochila'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
   roda: [['KeyR', 'radio', 'Rádio'], ['KeyL', 'farol', 'Luzes', g => g.player.car?.lightsOn], ['KeyO', 'capota', 'Capota', g => g.player.car?.asp?.capAlvo, g => !!g.n.m.capota?.meu()], ['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['KeyH', 'buzina', 'Buzina'], ['Ajuda', 'ajuda', 'Comandos']],
   resto: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
 };
@@ -22,7 +22,7 @@ const GAVETA = {
 // Acções de todos os dias: depois de lidas umas vezes, basta o desenho. [como começa a frase, desenho]
 const CORRENTES = [[/^Falar com /, 'fala'], [/^Cumprimentar/, 'gesto'], [/^Assaltar$/, 'mascara'], [/^Meter a mão no bolso$/, 'carteira'], [/^Chamar o táxi$/, 'carro'], [/^(Chamar o piloto|Subir na mota)/, 'mota'], [/^Apanhar um candongueiro$/, 'van'], [/^(Fazer festas|Brincar com|Chamar (?!o |a )) ?/, 'cao'], [/ a capota$/, 'capota'], [/^Pedir uma música$/, 'musica']];
 // As únicas dicas que aparecem sem ninguém pedir todas: explicam o que se está a fazer naquele instante. As outras estão no guia
-const PRECISAS = /^(t:(heli|aviao|queda|vela|pendura|travessia|servico)|preso|stop|micha|gatuno|apreendida|armaFogo|armaAtira|loja|comida|boleia$|gente:(?!banga|favor|adoptar))/;
+const PRECISAS = /^(t:(heli|aviao|queda|vela|pendura|travessia|servico)|preso|stop|micha|gatuno|apreendida|armaFogo|armaAtira|loja|mochila|boleia$|gente:(?!banga|favor|adoptar))/;
 const TECLAS = /<b>(?:[A-Z](?: [A-Z])*|Espaço|Shift|Ctrl|Tab|Enter|Clique|Rato|[Rr]ato \w+|[Bb]otão \w+)<\/b>/;
 const AJUDA = [
   ['toca', 'Andar', 'Arrasta o polegar no lado esquerdo. Até ao fim, corre.'], ['vista', 'Olhar', 'Arrasta o resto do ecrã. Dois dedos aproximam ou afastam.'],
@@ -31,7 +31,7 @@ const AJUDA = [
   ['', 'Travar a câmara', 'O cadeado azul: a personagem olha para onde tu olhas.'], ['cabo', 'Cabo', 'Aparece quando há algo para puxar.'],
   ['acelera', 'Conduzir', 'A alavanca da esquerda vira. À direita tens acelerar e travar. Com o carro parado, o travar passa a marcha-atrás.'], ['nitro', 'Nitro e buzina', 'Aparece por cima do acelerador quando está cheio. A buzina está em Mais.'],
   ['mapa', 'Mapa', 'Toca no mapa do canto. Um toque marca o destino.'], ['fone', 'Telemóvel', 'Mensagens, contactos, banco e o que há para fazer.'],
-  ['mais', 'Mais', 'Vista, música, gestos, lanterna e o que levas. No carro: rádio, luzes e buzina.'], ['cao', 'Cão', 'Aparece quando tens um. Um toque chama-o, segurar dá ordens.'],
+  ['mais', 'Mais', 'Mochila com comida e ferramentas, vista, música, gestos e lanterna. No carro: rádio, luzes e buzina.'], ['cao', 'Cão', 'Aparece quando tens um. Um toque chama-o, segurar dá ordens.'],
 ];
 const IPHONE = 'No iPhone, para ecrã inteiro: Partilhar e «Adicionar ao ecrã principal».';
 
@@ -51,7 +51,7 @@ export class Tel extends Avisos {
     H.hint = (h, s = 6, toque) => { const t = toque || (h && !/<b>/.test(h) ? h : ''); if (t) this.poe({ txt: t, k: 'dica', p: 1, ja: true, seg: Math.min(s, 6), gr: 'dica' }); };
     H.vehicle = t => { if (t && !this.modelos.has(t)) { this.modelos.add(t); const c = g.player.car; this.poe({ txt: t, i: c && (c.boat || c.voa) ? 'entra' : 'carro', p: 0, seg: 2.2, gr: 'carro' }); } };
     H.drift = (p, pay) => { if (pay >= 100) this.poe({ txt: `Derrapagem +${pay} Kz`, k: 'bom', p: 0, seg: 1.8, gr: 'salto' }); };
-    H.zona = (b, s) => this.placa(b, s); H.rua = dt => this.rua(dt); H.objective = t => this.objectivo(t); H.prompt = (h, low) => this.aviso(h, low);
+    H.zona = (b, s) => this.placa(b, s); H.rua = dt => this.rua(dt); H.objective = (t, s) => this.objectivo(t, s); H.prompt = (h, low) => this.aviso(h, low);
     // Ao lado do objectivo, enquanto está aberto e há um sítio para onde ir: ligar e desligar as setas
     const X = this.st = el('button', 'st'); X.type = 'button'; X.innerHTML = icone('setas'); X.append(el('span', '', 'Setas')); X.onclick = e => { e.stopPropagation(); g.rumo.liga(); this.obT = agora() + 4000; };
     this.ob.onclick = () => { const c = this.ob.classList.toggle('curto'); this.obT = c ? 0 : agora() + 6000; };
@@ -137,8 +137,9 @@ export class Tel extends Avisos {
 
   // ---------- Objectivo e placa da rua ----------
   // O objectivo lê-se inteiro uns segundos e recolhe-se num alvo pequeno; um toque volta a abri-lo. Quando muda só a conta («2 de 5»), espreita
-  objectivo(t) {
-    const era = this.obA, novo = super.objectivo(t), T = agora(); t = this.obA; if (this.obA === era && this.ob.querySelector('.ic')) return novo; if (t) this.ob.insertAdjacentHTML('afterbegin', icone('alvo')); if (novo && this.obG) { /* o guia lê-se uma vez; quando volta depois de um serviço, vem já recolhido */ const V = this.obV ||= {}, ja = V[t]; V[t] = 1; if (ja) { this.ob.classList.add('curto'); this.obN = T; return true; } } if (novo) { this.ob.classList.remove('curto'); this.obT = T + clamp(2600 + t.length * 60, 4000, 8500); return true; }
+  lembra() { if (this.ob.hidden) return; super.lembra(); this.ob.classList.remove('curto'); this.obT = agora() + 4500; }
+  objectivo(t, s) {
+    const era = this.obA, novo = super.objectivo(t, s), T = agora(); t = this.obA; if (this.obA === era && this.ob.querySelector('.ic')) return novo; if (novo && this.obG) { /* o guia lê-se uma vez; quando volta depois de um serviço, vem já recolhido */ const V = this.obV ||= {}, ja = V[t]; V[t] = 1; if (ja) { this.ob.classList.add('curto'); this.obN = T; return true; } } if (novo) { this.ob.classList.remove('curto'); this.obT = T + clamp(2600 + t.length * 60, 4000, 8500); return true; }
     if (t && T - (this.obN ?? -1e9) > 4000 && this.ob.classList.contains('curto')) { this.ob.classList.remove('curto'); this.obT = T + 2400; } this.obN = T; return false;
   }
   placa(a, b, seg = 4.5) { if (this.calado) { const T = agora(); if (T < (this.plT || 0) || this.g.hud.leg.L) return; this.plT = T + 40000; b = ''; seg = 2.6; } /* o nome já está escrito em grande, ou estão a ser dados os primeiros passos */ const B = $('#banner'); if (this.passo || (B && !B.hidden && B.firstChild?.textContent === a)) return; const T = agora(), e = this.H.re || this.fazRua(); e.firstChild.textContent = a || ''; e.lastChild.textContent = b || ''; e.hidden = !a && !b; classe(e, 'some', false); this.ruaT = T + seg * 1000; this.ruaP = T + 25000; }

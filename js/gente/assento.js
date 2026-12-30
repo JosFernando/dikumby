@@ -4,8 +4,9 @@ import { noCorpo, POSE } from './poses.js';
 import { deitado, noChao, levantado } from './deitado.js';
 import { ladeira } from './leito.js';
 import { paraCabeca } from '../casas/fofos.js';
+import { noSitio } from './maos.js';
 import { clamp, damp, lerp, smooth } from '../util.js';
-const { sin, acos, cos, abs, min, max, round, hypot } = Math;
+const { sin, acos, cos, abs, min, max, round, hypot, floor } = Math;
 export const ANCA = 0.83; // assento à altura h: a raiz do corpo desce ANCA − h
 export const CHAO = 99;   // sentado no chão, no lugar dos centímetros
 // b: corpo, já com a raiz descida de d metros; w: quanto da pose se vê; t: segundos; s: sorte da pessoa
@@ -16,6 +17,7 @@ export function sentado(b, d, w, t, s = 0.3) {
     if (q > 0.3) { c = -1.42; f = -0.03 + sin(t * 1.5 + i * 2.6 + s * 9) * 0.07 * w; } else c = -acos(clamp(q, -0.86, 0.3));
     const B = b.bones; B[j].rotation.x = lerp(B[j].rotation.x, c, k); B[j + 1].rotation.x = lerp(B[j + 1].rotation.x, f - c, k); B[j + 2].rotation.x = lerp(B[j + 2].rotation.x, q > 0.3 ? 0.35 : -f, k);
   }
+  if (h >= 0.36) { noSitio(b, 'E', 6, w); if (floor(s * 4.999) !== 2) noSitio(b, 'D', 6, w); } /* as mãos pousam nas coxas, onde elas ficaram */
 }
 // ---------- De sentado a deitado ----------
 // q: { chao, h } o assento, e o leito de js/gente/leito.js: { H, lado, estreito, pes, alm, pl, dy }. k: já sentado. v: já em cima do assento, virado ao comprido. u: deitado. r: de lado, a dormir

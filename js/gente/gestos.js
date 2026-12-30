@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { noCorpo, POSE } from './poses.js';
 import { mao, maoLivre } from './maos.js';
-import { COISA, naMao } from '../lojas/lista.js';
+import { naMao } from '../lojas/lista.js';
+import { aBoca, dura, largaComida } from './comer.js';
 import { OBRA, tiraFerramentas } from './ferramentas.js';
 import { smooth, damp, clamp } from '../util.js';
 const { sin, cos, max, hypot } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = V(), L = V(), A = V(), P = V(), D = V(), Q = V(), CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0);
@@ -17,24 +18,13 @@ export function inclina(b, a) { if (b.rag || a !== a) return; b.bones[1].quatern
 // O alvo, trazido para onde o braço chega
 const perto = (o, b, q, y0, y1, r = 0.62) => { const R = b.root.position; if (!q) return poe(o, b, 0.42, -0.1, (y0 + y1) / 2); const dx = q.x - R.x, dz = q.z - R.z, d = hypot(dx, dz) || 1, k = clamp(d, 0.26, r) / d; return o.set(R.x + dx * k, clamp(q.y ?? R.y + y0, R.y + y0, R.y + y1), R.z + dz * k); };
 
-// Comer e beber: a mão vai às costas buscar a coisa, leva-a à boca as vezes que for preciso e deita fora o que sobra.
-// O eixo da coisa segue o polegar: deitada para a boca quando se bebe, de pé quando se descansa
-const BOCA = V(), EIXO = V(), GOLES = [[0.8, 1.5], [1.8, 2.45]], sobeBoca = t => { let v = 0; for (const [a, z] of GOLES) v = max(v, smooth(a, a + 0.26, t) * (1 - smooth(z - 0.2, z, t))); return v; };
-function aBoca(b, w, S, bebe) {
-  const id = S.o.coisa, o = COISA[id], t = S.t, v = sobeBoca(t), R = b.root.position; eixos(b); if (o && t > 0.36 && !S.item && !S.fora && t < 2.6) { S.item = naMao(S.g, id, 'D'); b.bones[10].add(S.item); S.g.audio.burst?.(0.06, 1800, 800, 0.05, 'bandpass', 0.8); } if (S.item && t > 2.72) { S.item.removeFromParent(); S.item = null; }
-  if (S.item) { b.fecha((b.fechada || 0) | 2); if (!bebe) { const n = (t > 1.2 ? 1 : 0) + (t > 2.1 ? 1 : 0); S.item.scale.setScalar(1); S.item.scale.y = 1 - n * 0.3; } } const h = o?.h || 0.1, l = o?.w || 0.07;
-  if (v > 0.01) { b.bones[4].rotateX(bebe ? -0.26 * v : 0.1 * v + sin(t * 17) * 0.03 * v); } b.bones[4].localToWorld(BOCA.set(0, 0.055, 0.115)); EIXO.copy(F).multiplyScalar(bebe ? -0.88 : -0.55).addScaledVector(CIMA, bebe ? -0.42 : 0.6).normalize();
-  if (t < 0.4) { poe(A, b, -0.13, -0.24, 1.02); P.copy(F); D.copy(BAIXO).addScaledVector(F, -0.3); } else { poe(Q, b, 0.3, -0.12, 1.17); EIXO.lerp(CIMA, 1 - v).normalize(); A.copy(BOCA).addScaledVector(EIXO, -(h * (bebe ? 0.52 : 0.62))).lerp(Q, 1 - v).addScaledVector(L, -(l / 2 + 0.004)); P.copy(L); D.crossVectors(P, EIXO); if (t > 2.6) { poe(Q, b, 0.05, -0.28, 0.86); A.lerp(Q, smooth(2.6, 2.95, t)); } }
-  (S.p ||= A.clone()).sub(S.r0 ||= R.clone()).add(R); S.r0.copy(R); S.p.lerp(A, 1 - Math.exp(-15 * (S.dt || 0.02))); mao(b, 'D', S.p, w, P, D, 0.9); for (const [i, q] of [[0, 1.12], [1, 2.05]]) if (t > q && !(S.n > i)) { S.n = i + 1; const a = S.g.audio; if (bebe) { a.ruido?.('o_bebe', 0.35); } else for (const e of [0, 0.13, 0.24]) e || a.ruido?.('o_come', 0.3); if (!i) { const f = S.o.meio; S.o.meio = null; f?.(); } }
-}
-
 // a: quanto demora a entrar, b: a sair, min: o mínimo que se percebe
 const FAZ = {
   apanha: { a: 0.3, b: 0.34, min: 0.95, f(b, w, S) { noCorpo(b, POSE.mexe, w, S.g.time, 0.3); const q = S.o.alvo; eixos(b); perto(A, b, q, 0.05, 0.62, 0.66); if (S.seg > 1.4) { A.x += sin(S.t * 5.2) * 0.05; A.z += cos(S.t * 4.3) * 0.05; } mao(b, 'D', A, w * smooth(0.1, 0.4, S.t), P.copy(BAIXO).addScaledVector(L, 0.35), D.copy(F).addScaledVector(BAIXO, 0.5)); if (S.seg > 1.4) mao(b, 'E', A.addScaledVector(L, 0.24), w * smooth(0.2, 0.6, S.t), P.copy(BAIXO).addScaledVector(L, -0.35), D.copy(F).addScaledVector(BAIXO, 0.5)); } },
   mexe: { a: 0.3, b: 0.3, min: 0.9, f(b, w, S) { noCorpo(b, POSE.trabalha, w * 0.8, S.g.time, 0.3); eixos(b); perto(A, b, S.o.alvo, 0.75, 1.5, 0.6); const q = S.t * 6; A.x += L.x * -0.1 + F.x * sin(q) * 0.03; A.z += L.z * -0.1 + F.z * sin(q) * 0.03; A.y += sin(q * 0.7) * 0.05; mao(b, 'D', A, w, P.copy(F).addScaledVector(BAIXO, 0.6), D.copy(F).addScaledVector(CIMA, 0.35)); A.addScaledVector(L, 0.24); A.y += cos(q) * 0.05; mao(b, 'E', A, w, P.copy(F).addScaledVector(BAIXO, 0.6), D.copy(F).addScaledVector(CIMA, 0.35)); } },
   da: { a: 0.26, b: 0.3, min: 1, f(b, w, S) { eixos(b); poe(A, b, 0.5 + 0.07 * smooth(0.2, 0.6, S.t), -0.1, 1.14); mao(b, 'D', A, w, P.copy(CIMA).addScaledVector(L, 0.3), D.copy(F).addScaledVector(L, 0.12)); } },
-  bebe: { a: 0.22, b: 0.3, min: 3.1, anda: 1, f: (b, w, S) => aBoca(b, w, S, true) },
-  come: { a: 0.22, b: 0.3, min: 3.1, anda: 1, f: (b, w, S) => aBoca(b, w, S, false) },
+  bebe: { a: 0.22, b: 0.3, min: 3.1, seg: o => dura(o.coisa, true), anda: 1, f: (b, w, S) => aBoca(b, w, S, true) },
+  come: { a: 0.22, b: 0.3, min: 3.1, seg: o => dura(o.coisa, false), anda: 1, f: (b, w, S) => aBoca(b, w, S, false) },
   // Um penso no antebraço: abre-se, cola-se e alisa-se
   cura: { a: 0.25, b: 0.3, min: 2.6, f(b, w, S) { const t = S.t; eixos(b); b.bones[4].rotateX(0.3 * w); poe(A, b, 0.34, 0.06, 1.16); mao(b, 'E', A, w, P.copy(BAIXO), D.copy(L).negate().addScaledVector(F, 0.35), 0.9); if (S.item === undefined) { S.item = naMao(S.g, S.o.coisa || 'pensos', 'D'); b.bones[10].add(S.item); } if (S.item && t > 0.7) { S.item.removeFromParent(); S.item = null; } if (t < 0.65) poe(A, b, 0.3, -0.12, 1.2); else poe(A, b, 0.31, 0.13 - 0.05 * sin(t * 6.5), 1.19); mao(b, 'D', A, w, P.copy(BAIXO).addScaledVector(L, t < 0.65 ? 0.8 : 0.1), D.copy(F).addScaledVector(L, 0.7)); if (t > 1.5) { const f = S.o.meio; S.o.meio = null; f?.(); } } },
   acena: { a: 0.25, b: 0.35, min: 1.8, f(b, w, S) { noCorpo(b, POSE.acena, w, S.g.time, 0.3); } },
@@ -48,9 +38,22 @@ const FAZ = {
 };
 // alvo: { x, y, z } ou uma pessoa. Se quem joga se mexer a meio, o gesto larga-se com jeito
 export function gesto(g, nome, o = {}) {
-  const J = g.player, f = FAZ[nome]; if (!f || J.car || J.guia || J.st !== 'foot' || J.swim || J.aposPose || J.b.rag) return false; const q = o.alvo, S = { g, t: o.de ? 0.42 : 0, w: 0, p: o.de?.clone(), seg: max(o.seg || 0, f.min), o: { coisa: o.coisa, meio: o.meio, alvo: q && (q.pos ? { x: q.pos.x, y: q.pos.y + 1.2, z: q.pos.z } : q) } };
-  const passo = (b, dt) => { S.t += dt; S.dt = dt; if (J.speed > (f.anda ? 4 : 1.1) || J.emb || J.car || J.st !== 'foot' || b.rag) S.fora = true; S.w = S.fora ? damp(S.w, 0, 14, dt) : smooth(0, f.a, S.t) * (1 - smooth(S.seg - f.b, S.seg, S.t)); if (S.t >= S.seg || (S.fora && S.w < 0.04) || b.rag) { tiraFerramentas(S); maoLivre(b, 'E'); maoLivre(b, 'D'); if (J.aposPose === passo) J.aposPose = null; return; } f.f(b, S.w, S); };
+  const J = g.player, f = FAZ[nome]; if (!f || J.car || J.guia || J.st !== 'foot' || J.swim || J.aposPose || J.b.rag) return false; const q = o.alvo, S = { g, t: o.de ? 0.42 : 0, w: 0, p: o.de?.clone(), seg: max(o.seg || f.seg?.(o) || 0, f.min), o: { coisa: o.coisa, meio: o.meio, cada: o.cada, alvo: q && (q.pos ? { x: q.pos.x, y: q.pos.y + 1.2, z: q.pos.z } : q) } };
+  const passo = (b, dt) => { S.t += dt; S.dt = dt; if (J.speed > (f.anda ? 4 : 1.1) || J.emb || J.car || J.st !== 'foot' || b.rag) S.fora = true; S.w = S.fora ? damp(S.w, 0, 14, dt) : smooth(0, f.a, S.t) * (1 - smooth(S.seg - f.b, S.seg, S.t)); if (S.t >= S.seg || (S.fora && S.w < 0.04) || b.rag) { largaComida(S); tiraFerramentas(S); maoLivre(b, 'E'); maoLivre(b, 'D'); if (J.aposPose === passo) J.aposPose = null; o.fim?.(!S.fora); return; } f.f(b, S.w, S); };
   J.aposPose = passo; return true;
+}
+// ---------- Responder com o corpo ----------
+// Quem joga também fala com as mãos e com a cabeça: acena que sim, abana que não, abre a mão ao perguntar. É uma camada leve em cima da pose (J.gesticula): quem ocupar o corpo (aposPose, guião) passa à frente
+const MODOS = [[/^(adeus|até|bom dia|boa tarde|boa noite|boas|olá|cumprimentar|vou andando|tchau|como está)/i, 'ola', 1.3], [/^(não|nada|nem|agora não|deixa|esquece|outro dia|desisto)/i, 'nao', 1.1], [/^(sim|claro|bora|vamos|está bem|combinado|aceit|quero|obrigad|certo|pode ser|fixe|dá cá|levo|fico|conta comigo|já vou)/i, 'sim', 1], [/^(provocar|insultar|cala|sai da|vou fazer queixa)/i, 'briga', 1.4], [/\?$/, 'pergunta', 1.4]];
+export const modoDe = t => { for (const [re, m, s] of MODOS) if (re.test(t)) return [m, s]; return ['fala', 1.5]; };
+export function gesticula(g, m, seg = 1.3) {
+  const J = g.player; if (J.car || J.st !== 'foot' || J.swim || J.guia || J.colo || J.b.rag) return false; let t = 0; const s = Math.random(), sai = J.gesticula ? 0.12 : 0;
+  J.gesticula = (b, dt) => {
+    t += dt; if (t >= seg || J.speed > 1.2) { J.gesticula = null; maoLivre(b, 'D'); return; } const w = smooth(sai && 0, 0.22, t) * (1 - smooth(seg - 0.32, seg, t)), c = b.bones[4];
+    if (m === 'sim') c.rotation.x += (0.06 + 0.13 * sin(t * 11)) * w; else if (m === 'nao') { c.rotation.y += 0.3 * sin(t * 9.5) * w; noCorpo(b, POSE.conversa, w * 0.35, g.time, s); } else if (m === 'ola') { /* de perto, um aceno curto à altura do ombro */ eixos(b); const q = sin(t * 13); c.rotation.x += 0.07 * w; poe(A, b, 0.3, -0.3 + 0.035 * q, 1.4); mao(b, 'D', A, w, F, D.copy(CIMA).addScaledVector(L, 0.3 * q), 0.4); }
+    else if (m === 'briga') noCorpo(b, POSE.discute, w, g.time, s); else if (m === 'pergunta') { eixos(b); c.rotation.z += 0.09 * w; c.rotation.x -= 0.05 * w; poe(A, b, 0.36 + 0.03 * sin(t * 6), -0.25, 1.1 + 0.03 * sin(t * 5)); mao(b, 'D', A, w, P.copy(CIMA).addScaledVector(L, 0.25), D.copy(F).addScaledVector(L, -0.35), 0.35); }
+    else { noCorpo(b, POSE.conversa, w * 0.95, g.time, s); c.rotation.x += 0.05 * sin(t * 6.5) * w; }
+  }; return true;
 }
 // Se ninguém disser que gesto é: baixar-se quando a coisa está no chão, mexer-lhe quando está à altura das mãos
 export const gestoDe = (g, q, seg) => gesto(g, q.y !== undefined && q.y > g.player.pos.y + 0.55 ? 'mexe' : 'apanha', { seg, alvo: q });

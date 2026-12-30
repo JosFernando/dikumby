@@ -65,7 +65,7 @@ export default class Contrabando {
   update(dt) {
     const g = this.g, n = this.n, J = g.player; if (g.state !== 'play') return; if ((this.t -= dt) < 0) { this.t = 0.5; if (!n.dentro) this.gente(); if (this.mv !== this.vezes || !this.mv) this.marca(); if (this.c) this.vigia(); } const c = this.c; if (!c) return; if (this.f) { if (this.f(dt)) { const h = this.fim; this.f = this.fim = null; h?.(); } return; }
     if (g.missions.run || n.dentro || g.dying || g.cut || n.falando) return; const P = J.pos, pe = !J.car && J.st === 'foot' && !J.swim;
-    if (c.fase === 'chao') { const o = c.o.position; if (pe && !J.colo && hypot(o.x - P.x, o.z - P.z) < 1.9 && n.accao('contra:o', 'Pegar na carga', { d: 0.2 })) this.gesto(this.carga.pega(c.o), () => { if (!this.carga.levo) this.carga.ja(c.o); c.fase = 'mao'; g.hud.objective('Mete a carga no carro'); }); }
+    if (c.fase === 'chao') { const o = c.o.position; if (pe && !J.colo && hypot(o.x - P.x, o.z - P.z) < 1.9 && n.accao('contra:o', 'Pegar na carga', { d: 0.2 })) this.gesto(this.carga.pega(c.o), () => { if (!this.carga.levo) this.carga.ja(c.o); c.fase = 'mao'; g.hud.objective('Mete a carga no carro', 'Carga escondida'); }); }
     else if (c.fase === 'mao') this.naMao(c, pe, dt); else if (c.fase === 'viagem') this.viagem(c, dt, pe);
   }
   naMao(c, pe, dt) {

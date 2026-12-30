@@ -53,6 +53,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 #left{position:absolute;left:18px;bottom:18px;width:212px}
 /* O sinal do que se procura agora (js/rumo.js): a ponta diz para onde, o número diz a que distância */
 #alvo{position:absolute;left:0;top:0;width:0;height:0;--c:#ff7417;will-change:transform}#alvo i{position:absolute;left:-21px;top:-21px;width:42px;height:42px}#alvo svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}#alvo path{fill:var(--c);stroke:#fff;stroke-width:2.6;stroke-linejoin:round}#alvo circle{fill:#fff}
+#alvo em{position:absolute;left:-11px;top:-11px;width:22px;height:22px;color:#fff}#alvo em .ic{display:block;width:100%;height:100%;stroke-width:2.5}#alvo em .ic path{fill:none;stroke:currentColor;stroke-width:2.5}#alvo em .ic path.ch{fill:currentColor;stroke:none}#alvo.com circle{display:none}#alvo.volta i{animation:alerta .7s ease-in-out infinite alternate}@keyframes alerta{to{transform:rotate(var(--r,0rad)) scale(1.28)}}
 #alvo b{position:absolute;left:-70px;width:140px;bottom:21px;text-align:center;font:800 21px/1 var(--ui);font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 3px #000,0 1px 4px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.6)}
 #mapwrap{position:relative}
 #mini{width:212px;height:212px;display:block}
@@ -75,6 +76,9 @@ nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 #top p{position:relative;background:rgba(14,20,24,.66);padding:7px 14px;border-radius:4px;font-weight:600;font-size:20px}
 /* O objectivo diz em que parte se vai; ao cumprir um passo aparece um visto e entra o seguinte */
 #obj small{display:block;font-size:.7em;line-height:1.15;font-weight:700;color:#ffd08a}#obj.novo span{display:inline-block;animation:objn .45s ease-out}
+#obj>.ic{position:absolute;left:11px;top:50%;width:25px;height:25px;margin-top:-13px;color:#ff9a52}#top #obj{padding-left:46px}
+#obj .an{position:absolute;left:8px;right:8px;bottom:0;height:4px;display:flex;gap:3px}#obj .an[hidden]{display:none}#obj:has(.an:not([hidden])){padding-bottom:11px}#obj .an u{flex:1;border-radius:2px;background:rgba(247,241,227,.36);overflow:hidden}#obj .an s{display:block;height:100%;border-radius:2px;background:#ff9a52;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}
+#obj.volta::before{content:"Estás a afastar-te";display:block;font-size:.7em;line-height:1.15;font-weight:800;color:#ffb3a1}#obj.volta small{display:none}#obj.volta>.ic{color:#ff7a5c}#obj.lembra{animation:lembra .55s ease-in-out 3}@keyframes lembra{50%{transform:scale(1.045);background:rgba(191,78,20,.85)}}
 #obj.novo::after{content:"";position:absolute;right:-13px;top:-9px;width:27px;height:27px;border-radius:50%;background:#1d8a57 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4.200 4.200L18.500 8'/%3E%3C/svg%3E") center/19px no-repeat;animation:visto 1.1s ease-out both}
 @keyframes objn{from{opacity:0;transform:translateY(9px)}}@keyframes visto{0%{opacity:0;transform:scale(.3)}22%{opacity:1;transform:scale(1.18)}34%,76%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @media (prefers-reduced-motion:reduce){#obj.novo span,#obj.novo::after{animation-duration:.01s}}

@@ -51,7 +51,7 @@ export default class Armas {
   }
   dicas(n) {
     const D = (id, titulo, txt, toque) => n.dica({ id, titulo, txt, toque, grupo: 'Armas', primeiro: true });
-    D('armaRoda', 'O que levas contigo', 'Segura <b>Tab</b> para abrir a roda. Um toque em <b>Tab</b> guarda ou tira a arma.', 'Toca em <b>Mais</b> e em <b>O que levo</b> para escolher.');
+    D('armaRoda', 'As tuas armas', 'Segura <b>Tab</b> para abrir a roda. Um toque em <b>Tab</b> guarda ou tira a arma.', 'Toca no desenho da arma, ao canto, para escolher outra.');
     D('armaFogo', 'Arma de fogo', '<b>Botão direito</b> aponta, <b>Clique</b> dispara, <b>R</b> recarrega. Tiros na rua trazem a polícia.', 'Toca em <b>Apontar</b> e depois em <b>Disparar</b>. Tiros na rua trazem a polícia.');
     D('armaVista', 'Arma à vista', 'Se um agente te vir com arma, guarda-a: um toque em <b>Tab</b>.', 'Se um agente te vir com arma, guarda-a: toca no desenho e escolhe Mãos livres.');
     D('armaCerco', 'Agentes armados', 'Guarda a arma e fica parado: deixam de disparar. Um <b>colete</b> aguenta uns tiros.', 'Guarda a arma e fica parado: deixam de disparar e vêm prender-te.');

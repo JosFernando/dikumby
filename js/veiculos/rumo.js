@@ -26,7 +26,7 @@ export class Rumo {
   }
   // Destino novo. so: quanto vale a pena andar a mais para parar do lado certo da rua (quem lá está não precisa de atravessar)
   vai(x, z, { so = 70 } = {}) {
-    const { R, d } = this, B = R.nearestEdge(x, z); if (!B) return false; const e = B.e, h = hypot(B.dx, B.dz) || 1, lado = (z - B.z) * B.dx / h - (x - B.x) * B.dz / h; let m = null; for (const [de, ate, s] of [[e.a, e.b, 1], [e.b, e.a, -1]]) { const P = this.ponto(e, de, B.x, B.z), a = P && this.caminho(e, de, ate, P); if (!a) continue; a.k += abs(lado) < 1 || lado * s > 0 ? 0 : so; if (!m || a.k < m.k) m = { ...a, e, de, ate, P }; }
+    const { R, d } = this, B = R.nearestEdge(x, z); if (!B || (!d.e && !d.perdido())) return false; const e = B.e, h = hypot(B.dx, B.dz) || 1, lado = (z - B.z) * B.dx / h - (x - B.x) * B.dz / h; let m = null; for (const [de, ate, s] of [[e.a, e.b, 1], [e.b, e.a, -1]]) { const P = this.ponto(e, de, B.x, B.z), a = P && this.caminho(e, de, ate, P); if (!a) continue; a.k += abs(lado) < 1 || lado * s > 0 ? 0 : so; if (!m || a.k < m.k) m = { ...a, e, de, ate, P }; }
     if (!m) return false; if (d.serv?.nosso) this.solta(); this.A = m; this.dest = { x, z, so }; this.parou = false; this.esp = 0; d.plan = m.nos.slice(); d.coluna = d.field = null; this.traca(); return true;
   }
   // Encosta já aqui, na rua onde vai. Falso se está num cruzamento ou mesmo em cima dele: pergunta-se outra vez daí a nada

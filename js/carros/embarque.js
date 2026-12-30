@@ -8,6 +8,7 @@ import { clamp, damp, dampAngle, lerp, smooth, wrapAngle } from '../util.js';
 import { prepara, braco, perna } from '../veiculos/maos.js';
 import { senta, levanta, lugar, tiraDe, pessoa } from './sentado.js';
 import { despe } from '../gente/aderecos.js';
+import { mao } from '../gente/maos.js';
 const { sin, cos, abs, min, max, hypot, atan2, sign, PI, random } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), t1 = V(), t2 = V(), t3 = V(), t4 = V(), om = V(), mh = V(), Y = V(0, 1, 0), q1 = Q(), q2 = Q(), q3 = Q(), iq = Q(), pick = a => a[(random() * a.length) | 0], N = 17, sq = [Q(), Q(), Q()];
 const rumoDe = v => atan2(v.fwd.x, v.fwd.z), tr = V();
 // O rumo de um corpo que pode estar inclinado (o ângulo y de Euler engana quando se olha para trás)
@@ -119,6 +120,14 @@ export function amigoSai(b, P, px) { const { v, i, e } = b.sent, o = aoPe(b, v, 
 // Debruçado para dentro do carro, com as mãos no ombro e no braço de quem lá está (o corpo B)
 export function debruca(b, s, k, mao, B) { const O = b.bones; O[1].rotateX(k * 0.5); O[2].rotateX(k * 0.42); O[4].rotateX(-k * 0.35); prepara(b); if (!B || mao < 0.01) return; B.bones[s > 0 ? 5 : 8].getWorldPosition(t2); B.bones[s > 0 ? 6 : 9].getWorldPosition(t3); t2.y += 0.02; maoEm(b, -s, t2, mao, 0.35); maoEm(b, s, t3, mao, 0.35); }
 
+// Já cá fora e parado: a mão de dentro encosta-se à porta e acompanha-a até fechar. Não prende ninguém: quem anda larga-a
+function fechaCom(p, v, porta, s) {
+  const H = V(), P = V(), D = V(0, 1, 0); let T = 0, w = 0; const eu = (b, dt) => {
+    T += dt; const a = v.asp?.pecas.get(porta)?.a ?? 0, vai = T < 1.1 && a > 0.1 && p.speed < 0.6 && p.st === 'foot' && !p.emb && !p.car && !v.removed && !b.rag; w = damp(w, vai ? 1 : 0, vai ? 13 : 9, dt); if (!vai && w < 0.03) { if (p.gesticula === eu) p.gesticula = null; return; } if (v.removed || b.rag) return;
+    const m = puxador(v); naPorta(v, porta, s * (m[0] + 0.012), m[1] + 0.1, m[2] - 0.05, H); naPorta(v, porta, s * (m[0] - 0.2), m[1] + 0.1, m[2] - 0.05, P).sub(H); D.set(sin(b.root.rotation.y) * 0.6, 1, cos(b.root.rotation.y) * 0.6); mao(b, s > 0 ? 'D' : 'E', H, w, P, D, 0.45);
+  }; return eu;
+}
+
 // ---------- O jogador ----------
 export const forca = { jeito: null }; // os testes escolhem aqui a reacção de quem é roubado
 const PARADO = { speed: 0, firme: true };
@@ -204,7 +213,7 @@ export class Embarque {
     if (!this.e) { (g.stats.tut ||= {}).roubo = 1; crime(g, v); this.e = apeia(g, v, s, { ia: () => ({ tx: 0, tz: 0, sp: 0 }) }, { x: W + 0.68, z: zs - 1, dur: 0.95, yaw: 1.4, pose: { maosAoAr: 1 }, fim: e => g.n.daqui(0.35, () => { if (e.gone || e.st === 'rag') return; e.poseExtra = null; e.ia = null; e.keep = false; g.peds.assusta(e, p.pos, 1); g.n.avisa('roubouCarro', v, e); }) }); this.caiu = true; if (this.porta) v.porta(this.porta, 9, 1); this.abriu = true; semDono(v); this.D = null; fogem(g, v, { espera: 0.5 }); if (!this.e) return this.larga(); } if (t > 1.5) { this.jeito = null; this.muda('vai'); this.t = 0; }
   }
   // ---- Sair ----
-  sai(dt) { const { p } = this, I = this.g.input; p.vel.set(0, 0, 0); p.desloca(0, -2 * dt, 0); p.speed = 0; p.grounded = true; this.pose(dt); const P = p.b.pas; if (!P || (P.u > 0.7 && hypot(I.moveX, I.moveY) > 0.3)) p.emb = null; }
+  sai(dt) { const { p } = this, I = this.g.input; p.vel.set(0, 0, 0); p.desloca(0, -2 * dt, 0); p.speed = 0; p.grounded = true; this.pose(dt); const P = p.b.pas, anda = hypot(I.moveX, I.moveY) > 0.3; if (!P || (P.u > 0.7 && anda)) { p.emb = null; if (!anda && this.porta && !p.gesticula) p.gesticula = fechaCom(p, this.v, this.porta, this.s); } }
   // Saltar em andamento: atira-se de lado e, já no chão, rebola (ou cai desamparado, se ia depressa)
   salta(dt) {
     const { p, v, g, s } = this, W = v.S.W / 2, U = this.U; p.pos.copy(v.world(t1.set(s * (W + 0.75), 0, this.zl), t1)); const h = p.chaoEm(p.pos.x, p.pos.y + 0.3, p.pos.z); p.pos.y = max(h, p.pos.y - 0.4) + 0.02; p.rb.setTranslation({ x: p.pos.x, y: p.pos.y - 600, z: p.pos.z }, false); p.yaw = rumoDe(v) + s * 0.7; p.speed = 0; p.mostra(dt, { speed: 0, air: true, vy: -3 }); if (p.b.pas) return; p.emb = null; const L = t1.set(s, 0, 0).applyQuaternion(v.rq); U.set(v.vel.x * 0.93 + L.x * 2.3, 0, v.vel.z * 0.93 + L.z * 2.3); const V0 = hypot(U.x, U.z); p.grounded = true; p.capsula(); g.fx.poeira?.(p.pos, 5, 0.8); if (V0 < 10.5) { p.vel.copy(U); p.yaw = atan2(U.x, U.z); p.rolaT = 0.78; p.rolaX = U.x / V0; p.rolaZ = U.z / V0; p.rolaV = V0; p.rolaN = V0 > 6.5 ? 1 : 0; p.carroT = g.time + 1.3; p.b.toca('rola', { cola: 0.12 }); p.hurt(max(0, V0 - 4) * 1.5); g.audio.golpe?.('corpo', 0.5, p.pos.x, p.pos.y, p.pos.z); p.cam.shake = max(p.cam.shake, 0.4); } else { p.ragdoll(V(U.x, 0.9, U.z), null, { tensao: 0.9, min: 1, tomba: 5 }); p.hurt(min(34, (V0 - 8) * 2)); }
