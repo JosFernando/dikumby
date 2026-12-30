@@ -1,29 +1,27 @@
 // Rádio, músicas por género, ficheiros do jogador e colunas de som na rua.
-// Aqui decide-se o que se ouve e onde; compor, fabricar e misturar é com js/musica/* e js/audio.js.
+// Aqui decide-se o que se ouve e onde; trazer as gravações e misturar é com js/musica/* e js/audio.js.
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 import { el } from '../nucleo.js';
 import { col } from '../geo.js';
 import { TEL } from '../versao.js';
 import { GENEROS, FAIXAS, faixa, doGenero } from '../musica/faixas.js';
-import { R as RECEITAS } from '../musica/sintese.js';
-import { Tocador, partitura } from '../musica/tocador.js';
 import { Minhas, Ficheiro } from '../musica/minhas.js';
 import { Radio, segundos } from '../musica/radio.js';
 import { Locutor } from '../musica/locutor.js';
 import { ESTACOES, estacaoDe } from '../musica/estacoes.js';
 import { Mostrador, Painel, CSS, icone } from '../musica/painel.js';
-import { gravada, estante } from '../musica/discos.js';
+import { estante } from '../musica/discos.js';
 import { Cena } from '../musica/cena.js';
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], TIPICO = { kuduro: 138, kizomba: 90, semba: 108, afrohouse: 121, tarraxinha: 82, kazukuta: 112, rebita: 104, quilapanga: 122, rap: 88 };
 const conta = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h % 9973) / 9973; }, alea = L => L[Math.floor(Math.random() * L.length)];
-const SOM = { musica: 0.8, ambiente: 0.8, efeitos: 1, vozes: 1, graves: 0, agudos: 0, voz: 'murmurio', conversa: 1, legendas: true, rua: false, cena: true };
+const SOM = { musica: 0.8, ambiente: 0.8, efeitos: 1, vozes: 1, graves: 0, agudos: 0, voz: 'gravada', conversa: 1, legendas: true, rua: false, cena: true };
 const QUINTAIS = [], PARTY = [];
 
 export default class {
   constructor(g) {
     this.g = g; const n = g.n, A = this.A = g.audio; this.GENEROS = GENEROS; this.vivas = []; this.modo = null; this.fila = []; this.hist = []; this.fav = new Set(); this.lista = []; this.baralha = false; this.repete = 'todas'; this.radioLiga = true; this.radioPe = false; this.col = new Map(); this.dia = 5; this.hUlt = g.sky.hour; this.fx = FAIXAS[0]; this.agoraF = null; this.b_ = { bpm: 100, fase: 0, passo: 0, compasso: 0, genero: '', forca: 0 }; this.o_ = null; this.tc = 0; this.tj = 0; this.dtm = 0.03; this.espera = null; this.pausa = null; this.seg_ = 0; this.uf = [];
-    const o = g.opt.som && typeof g.opt.som === 'object' ? g.opt.som : {}; for (const k in SOM) if (typeof o[k] !== typeof SOM[k]) o[k] = SOM[k]; if (TEL && !o.tel) { o.tel = 1; o.legendas = false; } g.opt.som = o; for (const k of ['musica', 'ambiente', 'efeitos', 'vozes']) o[k] = clamp(o[k], 0, 1.2); for (const k of ['graves', 'agudos']) o[k] = clamp(o[k], -12, 12); A.opt = g.opt; A.som = o; A.musica = this; A.semana = () => this.semana(); A.radio = d => this.mudaEstacao(d);
+    const o = g.opt.som && typeof g.opt.som === 'object' ? g.opt.som : {}; for (const k in SOM) if (typeof o[k] !== typeof SOM[k]) o[k] = SOM[k]; if (!['gravada', 'legenda'].includes(o.voz)) o.voz = 'gravada'; if (TEL && !o.tel) { o.tel = 1; o.legendas = false; } g.opt.som = o; for (const k of ['musica', 'ambiente', 'efeitos', 'vozes']) o[k] = clamp(o[k], 0, 1.2); for (const k of ['graves', 'agudos']) o[k] = clamp(o[k], -12, 12); A.opt = g.opt; A.som = o; A.musica = this; A.semana = () => this.semana(); A.radio = d => this.mudaEstacao(d);
     this.minhas = new Minhas(() => { this.painel?.refaz(); }); this.radio = new Radio(this); this.cena = new Cena(this); this.radio.conversa = o.conversa; this.daPasta(); A.aoLigar = () => this.monta(); if (A.ok) this.monta(); n.estilo('musica', CSS); this.mostra = new Mostrador(this);
     // Botão de toque a pé e legenda da rádio
     this.leg = el('p', 'm-leg'); this.leg.hidden = true; this.leg.append(el('b'), el('span')); document.querySelector('#low')?.prepend(this.leg);
@@ -52,15 +50,14 @@ export default class {
   // A hora do áudio que está a sair agora pelas colunas do aparelho, alisada para as danças não tremerem
   ouvido() { const A = this.A; if (!A.ok) return performance.now() / 1000; const C = A.ctx, p = performance.now() / 1000; if (this.pO === p) return this.vO; let a = C.currentTime - (C.outputLatency || C.baseLatency || 0); const s = C.getOutputTimestamp?.(); if (s && s.contextTime > 0 && s.performanceTime > 0 && C.state === 'running') { const q = s.contextTime + p - s.performanceTime / 1000; if (Math.abs(q - a) < 0.25) a = q; } const o = a - p; this.o_ = this.o_ === null || Math.abs(o - this.o_) > 0.07 ? o : this.o_ + (o - this.o_) * 0.06; this.pO = p; return this.vO = p + this.o_; }
   // ---------- Tocadores: três no máximo ----------
-  cria(f, destino, o) { const A = this.A, tk = gravada(f) ? new Ficheiro(A.ctx, this.minhas, f, destino, o) : new Tocador(A.ctx, A.banco, f, destino, o); this.vivas.push(tk); return tk; }
+  cria(f, destino, o) { const A = this.A, tk = new Ficheiro(A.ctx, this.minhas, f, destino, o); this.vivas.push(tk); return tk; }
   solta(tk, seg = 0.25) { if (seg <= 0) { tk.cala(0.02); return; } tk.cala(seg); }
   cabe(n = 1) { let v = 0; for (const t of this.vivas) if (!t.morto) v++; while (v + n > 3) { let p = null; for (const c of this.ligadas || []) if (c.tk && !c.tk.morto && (!p || c.v < p.v)) p = c; if (!p) return v + n <= 4; this.calaColuna(p, 0.1); v--; } const S = this.vivas.filter(t => t.morto); while (v + n + S.length > 3 && S.length) { const t = S.shift(); t.cala(0.02); t.fimT = 0; t.ultimo = 0; } return true; }
   frente() { return this.modo === 'radio' ? this.radio.tk : this.modo === 'fones' ? this.tf : null; }
-  monta() { const A = this.A; this.loc = new Locutor(A, A.radioV, (l, H) => this.legenda(l, H)); this.loc.modo = A.som.voz; this.chiado = A.laco('r_branco', 'bandpass', 2600, 0.45, A.radioG); setTimeout(() => A.forja.pede(Object.keys(RECEITAS)), 7000); let i = 0; const le = () => { const f = FAIXAS[i++]; if (f) { if (!f.disco) partitura(f); setTimeout(le, 350); } }; setTimeout(le, 4000); }
+  monta() { const A = this.A; this.loc = new Locutor(A, A.radioV, (l, H) => this.legenda(l, H)); this.loc.modo = A.som.voz; this.chiado = A.laco('u_chiado', 'lowpass', 9000, 0, A.radioG); }
   // ---------- Música escolhida: auscultadores a pé, colunas do carro lá dentro ----------
   poe(f, de = 0) {
-    if (!f) return; this.pausa = null; this.largaBoleia(); if (this.modo === 'radio') { this.radio.desliga(0.2); this.radioPe = false; this.fora = null; } this.modo = 'fones'; this.actual = f; this.largaFones(0.18); const A = this.A; if (!A.ok) { this.painel?.refaz(); return; } const vai = () => { if (this.actual !== f || this.modo !== 'fones' || this.pausa) return; this.espera = null; this.cabe(); this.tf = this.cria(f, A.fones, { t0: A.ctx.currentTime + 0.12 - de, inicio: de, rev: A.rev }); this.fx = f.minha ? this.fx : f; this.mudou(f, 'fones'); };
-    if (gravada(f)) { vai(); return; } const am = partitura(f).amostras(); if (A.banco.tem(am)) vai(); else { this.espera = f; this.painel?.refaz(); A.forja.quando(am).then(vai); }
+    if (!f) return; this.pausa = null; this.largaBoleia(); if (this.modo === 'radio') { this.radio.desliga(0.2); this.radioPe = false; this.fora = null; } this.modo = 'fones'; this.actual = f; this.largaFones(0.18); const A = this.A; if (!A.ok) { this.painel?.refaz(); return; } this.cabe(); this.tf = this.cria(f, A.fones, { t0: A.ctx.currentTime + 0.12 - de, inicio: de, rev: A.rev }); this.fx = f.minha ? this.fx : f; this.mudou(f, 'fones');
   }
   largaFones(seg) { if (this.tf) { this.solta(this.tf, seg); this.tf = null; } }
   posicao() { return this.pausa ? this.pausa.seg : this.tf ? clamp(this.tf.onde(this.agora()).seg, 0, segundos(this.tf.f)) : 0; }
@@ -81,7 +78,7 @@ export default class {
   async daPasta() { const L = await this.minhas.daPasta(); let n = 0; for (const f of L) if (f.dur > 600 && estacaoDe(f)) n++; if (!n) return; this.radio.cresce(); this.escolheEst(); this.painel?.refaz(); }
   escolheEst() { const q = this.querEst; if (!q || this.modo === 'radio' && this.radio.on) return; const i = ESTACOES.findIndex(e => q === 'pasta' ? e.pasta : e.id === q); if (i >= 0) { this.radio.vai(i, true); this.querEst = null; } }
   temRadio(v) { return !!v && !/mota|bici|jetski/.test(v.som?.tipo || v.kind || ''); }
-  chiar() { this.A.burst(0.2, 4200, 1300, 0.05, 'bandpass', 0.7); }
+  chiar() { this.A.trecho('u_chiado', 0.35, 1, 1, 0.25); }
   sintoniza(i, seco) { this.cena.larga(); const r = this.radio, pv = this.g.player.car; r.solta(); if (pv && !pv.remoto) this.radioLiga = i < ESTACOES.length; else this.radioPe = i < ESTACOES.length; if (i >= ESTACOES.length) { r.vai(i, true); r.desliga(); this.modo = this.modo === 'radio' ? null : this.modo; this.mostra.abre(2.2); this.painel?.refaz(); return; } this.largaFones(0.2); this.pausa = null; this.modo = 'radio'; r.on = true; r.vai(i, seco); this.mostra.abre(2.6); this.painel?.refaz(); if (ESTACOES[i].id === 'minha' && !this.minhas.L.length) this.g.hud.toast(this.g.input.touch.on ? 'A Minha está vazia: junta músicas em Música, Minhas' : 'A Minha está vazia: carrega em U e junta músicas', 'radio'); }
   mudaEstacao(d = 1) { this.cena.larga(); const r = this.radio, N = ESTACOES.length + 1; /* à boleia: R volta à rádio do carro, mas não a muda */ const a = this.g.player.car?.remoto; if (a) { const meus = this.modo === 'fones' || this.radioPe; if (meus) { this.largaFones(0.2); this.pausa = null; if (this.radioPe) { this.radioPe = false; r.desliga(0.2); } this.modo = null; this.boleia(a); } if (!meus || !a.ra_) this.g.hud.toast(a.ra_ ? 'Na rádio manda quem conduz' : 'A rádio deste carro está desligada', 'radio'); return r.nome(); } let i = r.i; if (this.modo !== 'radio') i = r.i >= ESTACOES.length ? 0 : r.i; else do i = (i + d + N) % N; while (i < ESTACOES.length && ESTACOES[i].id === 'minha' && !this.minhas.L.length); this.sintoniza(i); return r.nome(i); }
   concurso(t) { this.mostra.concurso(t); }
@@ -124,18 +121,18 @@ export default class {
   }
   sitioDe(c, sala) { if (!c.sala) return c.pos || c; if (sala?.id === c.sala) return c; const p = this.g.n.salas.get(c.sala)?.def.porta; return p && p.x !== undefined ? p : null; }
   arranca(c) {
-    const A = this.A, C = A.ctx; if (c.tk) { c.tk = null; } if (!this.programa(c)) return; const f = c.f; if (f.disco) { if (this.agora() < (c.espT || 0) || !estante.rua(f)) return; } else if (!f.minha) { const am = partitura(f).amostras(); if (!A.banco.tem(am)) { if (c.pf !== f.id) { c.pf = f.id; A.forja.pede(am, true); } return; } } let v = 0; for (const t of this.vivas) if (!t.morto) v++; if (v >= 3) return; if (!c.no) { const N = c.no = { f: C.createBiquadFilter(), g: C.createGain(), p: C.createStereoPanner() }; N.f.type = 'lowpass'; N.f.Q.value = 0.5; N.f.frequency.value = Math.min(c.corte, 4000); N.g.gain.value = 0; N.f.connect(N.g).connect(N.p).connect(c.sala && this.g.n.dentro?.id === c.sala ? A.salao : A.colunas); } c.tk = this.cria(f, c.no.f, { t0: C.currentTime + 0.08 - c.de, leve: true });
+    const A = this.A, C = A.ctx; if (c.tk) { c.tk = null; } if (!this.programa(c)) return; const f = c.f; if (f.disco) { if (this.agora() < (c.espT || 0) || !estante.rua(f)) return; } let v = 0; for (const t of this.vivas) if (!t.morto) v++; if (v >= 3) return; if (!c.no) { const N = c.no = { f: C.createBiquadFilter(), g: C.createGain(), p: C.createStereoPanner() }; N.f.type = 'lowpass'; N.f.Q.value = 0.5; N.f.frequency.value = Math.min(c.corte, 4000); N.g.gain.value = 0; N.f.connect(N.g).connect(N.p).connect(c.sala && this.g.n.dentro?.id === c.sala ? A.salao : A.colunas); } c.tk = this.cria(f, c.no.f, { t0: C.currentTime + 0.08 - c.de, leve: true });
   }
   // O candongueiro mais perto com música aos altos berros: de fora só se ouvem os graves
   veCandongueiro() { const g = this.g, E = this.A.ouve, pv = g.player.car; let m = 42 * 42, o = null; for (const v of g.vehicles) { if (v.kind !== 'candongo' || !v.driver || v === pv || v.dead) continue; const p = v.rp || v.pos, d = ((p.x - E.x) ** 2 + (p.z - E.z) ** 2) * (v === this.candV ? 0.6 : 1); if (d < m && (v.mu_ ??= conta('m' + (v.id ?? Math.random()))) < 0.8) { m = d; o = v; } } const c = this.candC; if (o !== this.candV) { this.candV = o; if (o) { c.pos = o.rp || o.pos; c.s = o.mu_ * 1.2; const h = o.mu_ * 5 % 1; c.genero = h < 0.45 ? 'kuduro' : h < 0.65 ? 'afrohouse' : h < 0.85 ? 'kizomba' : 'semba'; c.lista = null; c.muda = 1; } } if (o) { c.pos = o.rp || o.pos; c.corte = (o.speed || 0) < 0.8 ? 900 : 340; } }
   // ---------- Motor: corre em todos os fotogramas, mesmo com o jogo parado num menu ----------
   motor(dt) {
     const A = this.A, g = this.g, t = this.agora(); if (!A.ok || A.ctx.state === 'suspended') return; this.dtm += (Math.min(dt, 0.5) - this.dtm) * 0.05; const ate = t + clamp(0.42 + this.dtm * 4, 0.45, 0.95), n0 = performance.now();
-    if (this.modo === 'radio' && !this.radio.on) this.radio.liga(); this.radio.update(dt, t); this.porta(dt); if (this.tf) { if (this.tf.perdeu) { g.hud.toast(`Não se consegue tocar «${this.tf.f.nome}»`, 'alerta'); this.solta(this.tf, 0); this.tf = null; this.mas = (this.mas || 0) + 1; if (this.repete === 'uma' || this.mas > Math.min(6, this.lista.length)) { this.mas = 0; this.para(); } else this.seguinte(true); } else if (this.tf.acabou && !this.tf.morto && t > this.tf.fimT - 0.02) { const k = this.tf; this.tf = null; k.morto = true; this.seguinte(true); } else { if (this.mas && (this.tf.toca || !gravada(this.tf.f))) this.mas = 0; const cala = g.n.falando || g.cut ? 0.5 : 1; if (cala !== this.uc_) { this.uc_ = cala; this.tf.volume(cala, 0.2); } } }
-    this.veColunas(dt); this.cena.anda(dt); const V = this.vivas; for (let i = V.length - 1; i >= 0; i--) { const k = V[i]; if (!k.morto && !k.acabou) k.agenda(ate, n0 + 4); if (k.limpa(t)) V.splice(i, 1); } this.loc.nivel = A.vol * A.som.vozes * (g.paused && !A.painel ? 0.35 : 1); this.loc.longe = !!this.fora; this.loc.update(); this.chiado.vol(this.modo === 'radio' && this.radio.on && !this.radio.tk && this.radio.est && !(this.radio.minha && !this.minhas.L.length) ? 0.03 : 0, 0.1);
+    if (this.modo === 'radio' && !this.radio.on) this.radio.liga(); this.radio.update(dt, t); this.porta(dt); if (this.tf) { if (this.tf.perdeu) { g.hud.toast(`Não se consegue tocar «${this.tf.f.nome}»`, 'alerta'); this.solta(this.tf, 0); this.tf = null; this.mas = (this.mas || 0) + 1; if (this.repete === 'uma' || this.mas > Math.min(6, this.lista.length)) { this.mas = 0; this.para(); } else this.seguinte(true); } else if (this.tf.acabou && !this.tf.morto && t > this.tf.fimT - 0.02) { const k = this.tf; this.tf = null; k.morto = true; this.seguinte(true); } else { if (this.mas && (this.tf.toca)) this.mas = 0; const cala = g.n.falando || g.cut ? 0.5 : 1; if (cala !== this.uc_) { this.uc_ = cala; this.tf.volume(cala, 0.2); } } }
+    this.veColunas(dt); this.cena.anda(dt); const V = this.vivas; for (let i = V.length - 1; i >= 0; i--) { const k = V[i]; if (!k.morto && !k.acabou) k.agenda(ate, n0 + 4); if (k.limpa(t)) V.splice(i, 1); } this.loc.update(); this.chiado.vol(this.modo === 'radio' && this.radio.on && !this.radio.tk && this.radio.est && !(this.radio.minha && !this.minhas.L.length) ? 0.3 : 0, 0.1);
     A.auscultadores = this.modo === 'fones' && !g.player.car || this.modo === 'radio' && this.radioPe && !g.player.car; this.letras(); this.mostra.update(dt); this.painel?.anima(dt); this.custo = (this.custo || 0) * 0.98 + (performance.now() - n0) * 0.02; this.pico = Math.max((this.pico || 0) * 0.999, performance.now() - n0);
     // a que vem a seguir vai sendo preparada
-    if (this.tf && !this.prep && segundos(this.tf.f) - this.posicao() < 20) { this.prep = 1; const f = this.acha(this.fila[0] || this.lista[(this.lista.indexOf(this.tf.f.id) + 1) % this.lista.length]); if (f?.disco) estante.blob(f); else if (f && !f.minha) A.forja.pede(partitura(f).amostras(), true); } else if (this.prep && this.posicao() < 15) this.prep = 0;
+    if (this.tf && !this.prep && segundos(this.tf.f) - this.posicao() < 20) { this.prep = 1; const f = this.acha(this.fila[0] || this.lista[(this.lista.indexOf(this.tf.f.id) + 1) % this.lista.length]); if (f?.disco) estante.blob(f); } else if (this.prep && this.posicao() < 15) this.prep = 0;
   }
   // ---------- Teclas ----------
   antes(dt) {

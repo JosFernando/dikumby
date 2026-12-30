@@ -89,7 +89,7 @@ export class Conversa {
   }
   tres(L) { const a = []; for (let k = 0; k < 12 && a.length < 3; k++) { const t = tira(L); if (!a.includes(t)) a.push(t); } return a; }
   piada(usadas) { const L = F.PIADAS.map((_, i) => i).filter(i => !usadas.includes(i) && i !== this.ultP); return this.ultP = L.length ? pick(L) : (Math.random() * F.PIADAS.length) | 0; }
-  riso(e) { const a = this.g.audio; if (a.voz) return a.voz('riso', e.pos.x, e.pos.y + 1.6, e.pos.z, e.mulher ? 1.25 : 0.95); const f = e.mulher ? 330 : 190; for (let k = 0; k < 4; k++) a.tone?.(f * (1.15 - k * 0.05), f * 0.8, 0.09, 0.035, 'triangle', k * 0.13); }
+  riso(e) { const a = this.g.audio; if (a.voz) return a.voz('riso', e.pos.x, e.pos.y + 1.6, e.pos.z, e.mulher ? 1.25 : 0.95); const f = e.mulher ? 330 : 190; for (let k = 0; k < 4; k++) k || a.toca?.(e.mulher ? 'w_murm_f' : 'w_murm_m', { v: 0.35 }); }
   // Quem está ao pé também se ri
   contagia(e) { for (const q of this.g.peds.emRedor(e.pos.x, e.pos.z, 4)) if (q !== e && q.st === 'idle' && !q.senta && !q.fixo && (!q.cesto || q.semCesto) && Math.random() < 0.6) q.gesto(POSE.ri, 1.6); }
 

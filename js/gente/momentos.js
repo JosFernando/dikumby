@@ -16,7 +16,7 @@ export class Momentos {
   espaco(x, y, z, yaw0, quer = 3.6) { let yaw = yaw0, m = -1, D = quer; for (let k = 0; k < 12; k++) { const a = yaw0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.5236, h = this.g.phys.cast(x, y + 1.35, z, sin(a), 0, cos(a), quer + 0.4, FG.RAY_STATIC), d = h ? h.timeOfImpact - 0.4 : quer, s = min(d, quer) - k * 0.06; if (s > m) { m = s; yaw = a; D = min(d, quer); } } return { yaw, d: D }; }
   // Clarão, som e cartão com a imagem do que se está a ver agora
   dispara(txt, seg = 5.5) {
-    const g = this.g, H = document.querySelector('#hud'), a = g.audio, f = el('div', 'gente-clarao'); document.body.append(f); setTimeout(() => f.remove(), 700); a.burst?.(0.05, 5200, 1800, 0.25, 'bandpass'); a.burst?.(0.09, 2400, 700, 0.2, 'bandpass', 0.9, 0.07);
+    const g = this.g, H = document.querySelector('#hud'), a = g.audio, f = el('div', 'gente-clarao'); document.body.append(f); setTimeout(() => f.remove(), 700); a.ruido?.('o_foto', 0.45); 
     const c = el('canvas'); c.width = 420; c.height = 279; if (!window.__leve) try { g.draw(0); const s = g.renderer?.domElement || document.querySelector('canvas'), k = c.width / c.height, w = min(s.width, s.height * k), h = w / k; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, c.width, c.height); } catch (e) { g.n.erro('foto', e); }
     this.cartao?.remove(); const q = this.cartao = el('figure', 'gente-foto'); q.append(c, el('figcaption', '', txt)); H.append(q); setTimeout(() => q.classList.add('sai'), seg * 1000); setTimeout(() => q.remove(), seg * 1000 + 600); this.album.unshift({ c, txt }); if (this.album.length > 12) this.album.pop(); g.stats.fotos = (g.stats.fotos || 0) + 1; return q;
   }
@@ -46,7 +46,7 @@ export class Momentos {
   }
   dancou(e, bom, M) { const { g, G } = this, L = bom ? F.DANCA.bom : F.DANCA.mau; G.pes.muda(e, bom ? 0.7 : 0.15, 'dancou'); e.gesto(bom ? POSE.aplaude : POSE.ri, 2.4); g.vida.fala.diz(e, G.conv.linha(L, e), 3.4); if (bom) G.reac.assiste(M.x, M.z, 3, e, POSE.aplaude); return bom; }
   // Bater com a mão numa caixa: só quando não há música a tocar
-  toca(par, s, b) { const a = this.g.audio, K = q => a.tone?.(150, 48, 0.13, 0.26, 'sine', q * s), C = (q, v = 0.12) => a.burst?.(0.05, 2600, 900, v, 'bandpass', 1.2, q * s), H = q => a.burst?.(0.025, 8000, 6000, 0.05, 'highpass', 0.7, q * s); if (par) { if (b % 2 === 0) { K(0); C(3); } else { C(2); K(2); H(0); } H(2); } else { K(0); if (b % 2 === 0) C(3, 0.15); else { C(2, 0.15); } H(2); } }
+  toca(par, s, b) { const a = this.g.audio, K = q => a.ruido?.('b_bombo', 0.5, q * s), C = (q, v = 0.12) => a.ruido?.('g_palma', v * 3, q * s), H = q => a.ruido?.('o_tique', 0.12, q * s); if (par) { if (b % 2 === 0) { K(0); C(3); } else { C(2); K(2); H(0); } H(2); } else { K(0); if (b % 2 === 0) C(3, 0.15); else { C(2, 0.15); } H(2); } }
   // ---------- Passar das palavras ----------
   briga(e) {
     const { g, G } = this, n = g.n, J = g.player, p = G.pes.de(e), c = n.m.combate; if (e.gone || e.officer || e.st === 'rag' || e.gr) return; if (e.roda) g.peds.sai(e); G.reac.assiste(e.pos.x, e.pos.z, 4, e); if (c?.hostil) { e.wt = 3; e.face = false; e.larga(); c.hostil(e, { alvo: J, estilo: p.feitio === 'timido' ? 'medroso' : 'rua', forca: 0.4 + Math.random() * 0.25, coragem: G.pes.traco(p, 1) }); return; }

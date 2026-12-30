@@ -106,7 +106,7 @@ export class Boca {
     const w = smooth(0, 0.42, t) * (1 - smooth(T - 0.4, T, t)), u = smooth(0.48, 1.15, t) * (1 - smooth(1.85, 2.5, t)), gira = bebe ? smooth(0.62, 1, u) : smooth(0.1, 1, u); inclina(b, 0.13 * w * (1 - u)); b.bones[4].rotateX((bebe ? -0.16 : 0.12) * u); b.root.updateMatrixWorld(true); b.bones[4].localToWorld(B.set(0, 0.05, 0.118));
     const h = lerp(K.t0, K.t1, gira); E.copy(F).multiplyScalar(cos(h)).addScaledVector(CIMA, sin(h)); N.copy(F).multiplyScalar(-sin(h)).addScaledVector(CIMA, cos(h)); C.copy(B).addScaledVector(E, -K.l * (bebe ? 1 : o.scale.z) + (bebe ? 0 : 0.02)); if (bebe) C.addScaledVector(N, -K.r * 0.85); C.lerpVectors(this.p0, C, u); C.y += sin(PI * u) * 0.03;
     o.position.copy(C); /* a caneca de pé tem a asa virada para longe da boca; o pão fica ao comprido */ if (bebe) M4.makeBasis(X.copy(N).negate(), E, D.crossVectors(X, E)); else M4.makeBasis(X.crossVectors(N, E), N, E); QP.setFromRotationMatrix(M4); if (u <= 0.001) this.q0 ? o.quaternion.copy(this.q0) : (this.q0 = o.quaternion.clone()); else o.quaternion.copy(this.q0 || QP).slerp(QP, min(1, u * 5));
-    A.copy(C).addScaledVector(L, -K.w); b.fecha?.((b.fechada || 0) | 2); mao(b, 'D', A, w, P.copy(L), D.crossVectors(L, E), 0.42, true); if (!this.b && t > 1.3) { this.b = 1; const a = this.g.audio; if (bebe) { a.tone?.(210, 120, 0.09, 0.07, 'sine'); a.tone?.(180, 95, 0.09, 0.05, 'sine', 0.18); } else { for (const e of [0, 0.13, 0.24]) a.burst?.(0.05, 1900 - e * 1500, 900, 0.06, 'bandpass', 0.8, e); this.mast = 1.9; } this.meio?.(); }
+    A.copy(C).addScaledVector(L, -K.w); b.fecha?.((b.fechada || 0) | 2); mao(b, 'D', A, w, P.copy(L), D.crossVectors(L, E), 0.42, true); if (!this.b && t > 1.3) { this.b = 1; const a = this.g.audio; if (bebe) { a.ruido?.('o_bebe', 0.35); } else { for (const e of [0, 0.13, 0.24]) e || a.ruido?.('o_come', 0.3); this.mast = 1.9; } this.meio?.(); }
     if (t >= T) { o.position.copy(this.p0); if (this.q0) o.quaternion.copy(this.q0); this.o = this.q0 = null; maoLivre(b, 'D'); this.fim?.(); }
   }
 }
@@ -151,7 +151,7 @@ export class Boleia {
   passo(dt) {
     const v = this.v; if (!v || !this.r || this.st === 'fim') return; if (v.removed || v.dead) { this.st = 'fim'; if (!this.m.fim) this.perdeu = true; return; } this.r.passo(dt); if (this.st === 'vem' && this.r.parou) { this.st = 'espera'; this.buzina(); this.aoChegar?.(); } if (this.st === 'vai' && this.r.parou) this.st = 'chegou';
   }
-  buzina(n = 2) { const a = this.g.audio; for (let i = 0; i < n; i++) { a.tone?.(415, 412, 0.17, 0.09, 'square', i * 0.27); a.tone?.(523, 520, 0.17, 0.06, 'square', i * 0.27); } }
+  buzina(n = 2) { const a = this.g.audio; for (let i = 0; i < n; i++) { a.toca?.('a_buzina', { v: 0.5, quando: i * 0.42 }); } }
   // F ao pé da carrinha
   sobe() { const p = this.g.player; if (p.emb || p.swim || !this.convite) return; if (this.v.speed > 0.8) { this.g.vida?.fala?.diz(this.v, 'Calma, deixa-me encostar!', 2, this.v.S.H + 0.35); return; } p.dropCable?.(); p.largaCoisa?.(); p.danca = false; this.g.n.m.telemovel?.fecha?.(); this.g.n.guiado = true; document.body.classList.add('boleia'); this.vista?.('sobe'); p.emb = new Passageiro(p, this.v, this); }
   sentou() { this.dentro = true; this.g.player.cam.t = null; }

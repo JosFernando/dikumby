@@ -78,7 +78,7 @@ export default class Lote {
   larga() { this.mandaEmbora(); this.S = null; this.t = 0; this.tr = {}; this.tiraPrimo(); }
   // O camião descarrega: um instante às escuras, e está tudo ao pé da betoneira
   async chega() {
-    const g = this.g, n = this.n, S = this.S, A = g.audio; if (!S) return; if (g.cut) { this.poeMaterial(); return; } g.cut = true; g.fade(1); await n.espera(0.5); A.burst?.(1.6, 160, 90, 0.16, 'lowpass', 0.7); A.tone?.(330, 330, 0.3, 0.06, 'sawtooth', 0.3); A.burst?.(0.7, 900, 240, 0.16, 'lowpass', 0.7, 1.3); await n.espera(1.7); this.poeMaterial(); g.cut = false; g.fade(0); n.daqui(0.7, () => this.S === S && this.menu());
+    const g = this.g, n = this.n, S = this.S, A = g.audio; if (!S) return; if (g.cut) { this.poeMaterial(); return; } g.cut = true; g.fade(1); await n.espera(0.5); A.trecho?.('a_obra', 0.5, 1, 1, 1.8); A.ruido?.('o_terra', 0.5, 1.3); await n.espera(1.7); this.poeMaterial(); g.cut = false; g.fade(0); n.daqui(0.7, () => this.S === S && this.menu());
   }
   poeMaterial() { const S = this.S; if (!S) return; S.mat = 1; this.sujo(); this.g.hud.toast(`Material na obra: ${(S.f === 2 && S.tel === 'laje' ? FASES[2].matLaje : FASES[S.f].mat).toLowerCase()}`, 'bom'); this.g.save(); }
   ferragem() { const F = this.g.focus, L = (this.n.m.portas?.L || []).filter(l => l.t === 'ferragem'); let b = null, m = 1e9; for (const l of L) { const d = hypot(l.x - F.x, l.z - F.z); if (d < m) { m = d; b = l; } } return b; }

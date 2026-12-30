@@ -69,7 +69,7 @@ export function contrato(n, d, velha) {
       const A = el('div'), B = el('div'), K = el('div', 'carro'), im = el('img'), D = el('dl'), O = el('ol'); im.src = emblemaURL(q.marca, 96); im.alt = marcaDe(q.marca).nome; K.append(im, el('strong', '', nomeDe(d.t)), el('em', '', d.m)); for (const [a, b] of [['Comprador', d.nome], ['Cor', nomeCor(d.c)], ...d.linhas]) D.append(el('dt', '', a), el('dd', '', b)); D.append(el('dt', 'tot', d.total[0]), el('dd', 'tot', d.total[1])); for (const t of d.clausulas) O.append(el('li', '', t));
       B.append(campo(d.nome, velha, s => { S = s; v.disabled = !s || !!feito; }), el('p', 'moco', 'Factura emitida com Moco · app.moco.ao')); A.append(K, D); if (n.g.input.touch.on) { B.append(O); c.append(A, B); } else c.append(A, O, B); h2 = B.firstChild;
     }, fim: () => ok(feito) });
-    v.onclick = () => { if (!S || feito) return; feito = S; v.disabled = true; h2?.fecha?.(); const k = el('div', 'carimbo', d.carimbo || 'PAGO'), a = n.g.audio; k.setAttribute('role', 'status'); setTimeout(() => { h.folha.append(k); a.burst?.(0.12, 260, 60, 0.4); a.burst?.(0.05, 1800, 700, 0.12); }, 260); setTimeout(() => h.fecha(), 1350); }; h.nav.append(v);
+    v.onclick = () => { if (!S || feito) return; feito = S; v.disabled = true; h2?.fecha?.(); const k = el('div', 'carimbo', d.carimbo || 'PAGO'), a = n.g.audio; k.setAttribute('role', 'status'); setTimeout(() => { h.folha.append(k); a.ruido?.('o_baque', 0.5); a.ruido?.('o_papel', 0.4); }, 260); setTimeout(() => h.fecha(), 1350); }; h.nav.append(v);
   });
 }
 

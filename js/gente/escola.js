@@ -65,5 +65,5 @@ export class Escola {
     if (!this.prof) return; const g = this.g, P = g.player.pos, d = hypot(P.x - 137, P.z - 283), q = !!this.bola.q; if (q !== this.q) { if (this.q !== null && d < 95) this.sino(d, q); this.q = q; } if (d > 34 || !q || g.n.falando) return; this.t -= dt; if (this.t < 0) { this.t = rnd(13, 26); const e = this.prof.g[0]; if (e && !e.fora && !e.foge) g.vida.fala.solta(e, pick(DIZ), 3); g.audio.voz?.('riso', 135.8, 1, 285, 1.7); }
   }
   // Três badaladas à entrada e à saída
-  sino(d, abre) { const g = this.g, v = 0.16 / (1 + d * 0.05), a = g.audio; for (let k = 0; k < 3; k++) { const t = k * 0.62; a.tone?.(1244, 1236, 0.9, v, 'sine', t); a.tone?.(2510, 2490, 0.45, v * 0.35, 'sine', t); } if (!abre && d < 40) { const e = this.prof.g[0]; if (e && !e.fora) g.vida.fala.solta(e, pick(FIM), 3); } }
+  sino(d, abre) { const g = this.g, v = 0.16 / (1 + d * 0.05), a = g.audio; for (let k = 0; k < 3; k++) { const t = k * 0.62; k || a.toca?.('a_sino', { v: v * 5 }); } if (!abre && d < 40) { const e = this.prof.g[0]; if (e && !e.fora) g.vida.fala.solta(e, pick(FIM), 3); } }
 }

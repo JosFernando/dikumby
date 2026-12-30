@@ -46,7 +46,7 @@ export default class {
   // ---------- Geradores que arrancam uns segundos depois ----------
   liga2(c) {
     const g = this.g, F = g.focus; for (let i = 0; i < 2; i++) { const a = random() * 6.28, q = g.city.acha(F.x + sin(a) * (14 + i * 14), F.z + cos(a) * (14 + i * 14), 1, 16); if (!q || hypot(q.x - c.x, q.z - c.z) > c.r) continue; let m = this.ger[i]; if (!m) { const b = new GB(); gerador(b, i ? '#c98a1f' : '#b3261a'); b.box(-0.05, 0.72, -0.05, 0.05, 0.84, 0.05, col('#f1ece0'), null, true); m = this.ger[i] = new THREE.Mesh(b.build(), g.M.prop); m.castShadow = true; g.scene.add(m); } m.position.set(q.x, q.y, q.z); m.rotation.y = random() * 6.28; m.visible = true; m.userData.on = 1; }
-    if (this.ger.some(m => m?.visible)) { g.audio.burst?.(0.12, 300, 90, 0.2); this.som ||= g.audio.laco?.('a_gerador', 'lowpass', 1300, 0.5, g.audio.amb); }
+    if (this.ger.some(m => m?.visible)) { g.audio.ruido?.('m_arranca', 0.5); this.som ||= g.audio.laco?.('a_gerador', 'lowpass', 1300, 0.5, g.audio.amb); }
   }
   cala() { for (const m of this.ger) if (m) m.visible = false; this.som?.vol(0, 0.6); }
 

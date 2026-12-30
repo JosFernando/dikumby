@@ -1,6 +1,7 @@
 // Passeios: a volta de cada quarteirão, as passadeiras que as ligam, o que lá está de pé (postes, bancas, árvores)
 // e quadrados que se enchem em cada fotograma sem deixar lixo.
 import { Perto, clamp } from '../util.js';
+import { G } from '../physics.js';
 
 // Como o Perto de util.js, mas para coisas que se mexem: limpa-se e volta a encher
 export class Quadros {
@@ -9,6 +10,8 @@ export class Quadros {
   poe(o, x, z) { const k = (Math.floor(x / this.l) + 2048) * 4096 + Math.floor(z / this.l) + 2048; let q = this.m.get(k); if (!q) this.m.set(k, q = []); if (!q.length) this.cheios.push(q); q.push(o); }
   em(x, z, r, out) { out.length = 0; const l = this.l, a = Math.floor((x - r) / l), b = Math.floor((x + r) / l), c = Math.floor((z - r) / l), d = Math.floor((z + r) / l); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const q = this.m.get((i + 2048) * 4096 + j + 2048); if (q) for (let n = 0; n < q.length; n++) out.push(q[n]); } return out; }
 }
+// De PAS em PAS metros guarda-se, uma vez, até onde se pode ir para cada lado sem tocar numa parede (em DEC metros). FOLGA: meio corpo e uma mão travessa
+const PAS = 0.8, DEC = 0.02, FOLGA = 0.34, LARG = 2.2;
 const RAIO = { lamp: 0.2, tlight: 0.2, bin: 0.35, bench: 0.75, stall: 1.15, parasol: 0.25, chair: 0.32, crate: 0.4, barrel: 0.38, tyre: 0.4, cone: 0.24, bidao: 0.22, grade: 0.32 };
 
 // Um carreiro (linha de pontos) serve de passeio: vai-se até ao fim e volta-se
@@ -49,6 +52,21 @@ export class Passeios {
   junto(L, x, z) {
     if (L.P) { const P = L.P, C = L.C; let m = 1e9, s = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], dx = P[i][0] - a[0], dz = P[i][1] - a[1], l = C[i] - C[i - 1] || 1, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), 0, 1), D = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (D < m) { m = D; s = C[i - 1] + t * l; } } this.dj = m; return s; }
     const w = L[2] - L[0], d = L[3] - L[1], cx = clamp(x, L[0], L[2]), cz = clamp(z, L[1], L[3]), C = [[cx, L[1], cx - L[0]], [L[2], cz, w + cz - L[1]], [cx, L[3], w + d + L[2] - cx], [L[0], cz, 2 * w + d + L[3] - cz]]; let m = 1e9, s = 0; for (const q of C) { const D = Math.hypot(x - q[0], z - q[1]); if (D < m) { m = D; s = q[2]; } } this.dj = m; return s; }
+  // Quanto há de livre para cada lado no bocado i do passeio. Só se mede quando lá passa alguém, e fica guardado
+  mede(L, i) {
+    const T = L.lg, g = this.g, p = this.ponto(L, (i + 0.5) * PAS), x = p.x, z = p.z, lx = p.dz, lz = -p.dx, y = g.city.ground(x, z) + 0.8, raio = (o, k, m) => { const h = g.phys.cast(x + lx * o, y, z + lz * o, lx * k, 0, lz * k, m, G.RAY_STATIC); return h ? h.timeOfImpact ?? h.toi : -1; }; let a = raio(0, 1, LARG), b = a === 0 ? 0 : raio(0, -1, LARG), lo, hi;
+    if (a !== 0 && b !== 0) { hi = (a < 0 ? LARG : a) - FOLGA; lo = FOLGA - (b < 0 ? LARG : b); }
+    else { /* o passeio entra pela parede dentro: passa-se por fora, do lado que der menos volta */ a = raio(LARG, -1, LARG); b = raio(-LARG, 1, LARG); const e = a > 0 ? LARG - a + FOLGA : 9, d = b > 0 ? LARG - b + FOLGA : 9; if (Math.min(e, d) > LARG - FOLGA) { lo = 1; hi = -1; } else if (e <= d) { lo = e; hi = LARG - FOLGA; } else { lo = FOLGA - LARG; hi = -d; } }
+    T[2 * i] = Math.ceil(lo / DEC); T[2 * i + 1] = Math.floor(hi / DEC);
+  }
+  // Para quem vai no ponto s, virado para dir: entre que desvios (this.lo, this.hi) cabe daqui até alc metros à frente. Devolve false se está tapado de lado a lado
+  larg(L, s, dir = 1, alc = 2.4) {
+    const per = L.per, m = L.P ? L.len : per, N = Math.max(1, Math.floor(m / PAS)), T = L.lg ||= new Int8Array(2 * N).fill(-128); let lo = -9, hi = 9; for (let k = -0.4, n = 0; k <= alc; k += PAS, n++) {
+      let u = (((s + k * dir) % per) + per) % per, v = dir; if (u > m) { u = per - u; v = -v; } const i = Math.min(N - 1, (u / PAS) | 0); if (T[2 * i] === -128) this.mede(L, i); let a = T[2 * i] * DEC, b = T[2 * i + 1] * DEC; if (a > b) { if (!n) continue; this.lo = this.hi = 0; return false; } if (v < 0) { const c = a; a = -b; b = -c; } a = Math.max(lo, a); b = Math.min(hi, b); if (a > b) { if (n > 1) break; /* aos ziguezagues: conta o que está já aqui */ lo = hi = clamp((lo + hi) / 2, b, a); break; } lo = a; hi = b;
+    } this.lo = lo; this.hi = hi; return true;
+  }
+  // Onde acaba o bocado tapado à frente (posição no passeio), ou null se é comprido de mais para lhe dar a volta
+  depois(L, s, dir) { let v = false; for (let k = 0.4; k < 22; k += PAS) { const ok = this.larg(L, s + k * dir, dir, 0.4); if (ok && v) return s + (k + 0.9) * dir; if (!ok) v = true; } return null; }
   volta(x, z, r = 30) { let o = null, m = r; for (const L of this.quad.em(x, z, r)) { const s = this.junto(L, x, z); if (this.dj < m) { m = this.dj; o = { L, s, d: m }; } } return o; }
   // Segundos de vermelho que ainda faltam a quem vem nessa rua (0 se está verde ou amarelo)
   vermelho(n, ew) { const g = this.g, t = (((g.time + (g.relogio || 0) + (n * 7) % 26) % 26) + 26) % 26, k = ew ? (t + 13) % 26 : t; return k < 12.5 ? 0 : 26 - k; }
@@ -57,10 +75,10 @@ export class Passeios {
     if (T.sinal) return this.vermelho(T.n, T.ew) > (T.w * 2) / vel * 0.8; for (const v of vg.em(T.x, T.z, 34, this.L1)) { if (v.speed < 1.5) continue; const dx = T.x - v.pos.x, dz = T.z - v.pos.z, D = Math.hypot(dx, dz); if (D < 34 && (dx * v.vel.x + dz * v.vel.z) / (D * v.speed || 1) > 0.75 && D < v.speed * 3.2 + 5) return false; } return true;
   }
   // Desvio lateral livre à frente: devolve quanto para a esquerda de quem anda (a, dx, dz), ou null se está tudo tapado
-  desvio(e, dx, dz, cx, cz, off, gente, carros, alcance = 2.8) {
+  desvio(e, dx, dz, cx, cz, off, gente, carros, alcance = 2.8, min0 = -9, max0 = 9) {
     const lx = dz, lz = -dx, B = this.L2; let n = 0; const mete = (x, z, hx, hz, folga) => { const rx = x - e.pos.x, rz = z - e.pos.z, f = rx * dx + rz * dz, ha = Math.abs(dx) * hx + Math.abs(dz) * hz, hl = Math.abs(dz) * hx + Math.abs(dx) * hz; if (f < -ha * 0.6 || f > alcance + ha) return; const l = (x - cx) * lx + (z - cz) * lz; B[n++] = l - hl - folga; B[n++] = l + hl + folga; };
     for (const o of this.obs.em(e.pos.x + dx * 1.4, e.pos.z + dz * 1.4, 3.2, this.L1)) mete(o.x, o.z, o.hx, o.hz, 0.3); for (const v of carros.em(e.pos.x, e.pos.z, 6, this.L1)) if (v.speed < 1.5 && !v.boat) { const a = Math.abs(v.fwd.x), b = Math.abs(v.fwd.z); mete(v.pos.x, v.pos.z, (a * v.S.L + b * v.S.W) / 2, (b * v.S.L + a * v.S.W) / 2, 0.35); }
     for (const q of gente.em(e.pos.x + dx, e.pos.z + dz, 2.6, this.L1)) { if (q === e || q.grupo && q.grupo === e.grupo || q.st === 'rag' && q.t > 3) continue; const mesma = q.sp > 0.4 && Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz > 0.5; if (mesma && q.sp >= e.sp - 0.15) continue; mete(q.pos.x, q.pos.z, 0.26, 0.26, 0.26); }
-    if (!n) return off; let m = 1e9, r = null; for (let k = -4; k <= 4; k++) { const o = k * 0.4; let t = 0; for (let i = 0; i < n; i += 2) if (o > B[i] && o < B[i + 1]) { t = 1; break; } if (t) continue; const c = Math.abs(o - off) + Math.abs(o) * 0.12 + (o < off ? 0 : 0.06); if (c < m) { m = c; r = o; } } let t = 0; for (let i = 0; i < n; i += 2) if (off > B[i] && off < B[i + 1]) { t = 1; break; } return t ? r : off;
+    off = clamp(off, min0, max0); if (!n) return off; let m = 1e9, r = null; for (let k = -4; k <= 4; k++) { const o = clamp(k * 0.4, min0, max0); let t = 0; for (let i = 0; i < n; i += 2) if (o > B[i] && o < B[i + 1]) { t = 1; break; } if (t) continue; const c = Math.abs(o - off) + Math.abs(o) * 0.12 + (o < off ? 0 : 0.06); if (c < m) { m = c; r = o; } } let t = 0; for (let i = 0; i < n; i += 2) if (off > B[i] && off < B[i + 1]) { t = 1; break; } return t ? r : off;
   }
 }

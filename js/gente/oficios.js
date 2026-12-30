@@ -79,7 +79,7 @@ export const TIPOS = {
     malha(g, R, v, luz) { M.espelho(g, 0, 1.42, 0.03, 0.5, 0.66); M.cadeira(g, 0, 0.78, PI, '#2b2d30'); g.box(-0.42, 0.86, 0, 0.42, 0.9, 0.2, [0.25, 0.16, 0.09], null, true); for (let k = 0; k < 4; k++) M.garrafa(g, -0.3 + k * 0.16, 0.1, 0.9, ['#2f7f86', '#e0a530', '#ece8dd', '#b3261a'][k]); M.banco(g, 0.98, 0.4, 0.42, '#5b3a1e', 0.42); M.candeeiro(g, luz, 0.42, 2.35, 0.7); g.box(-0.95, 1.1, 0.01, -0.6, 1.9, 0.03, M.PAPEL, null, true); for (let k = 0; k < 6; k++) g.sphere(-0.86 + (k % 2) * 0.17, 1.24 + ((k / 2) | 0) * 0.24, 0.035, 0.055, 0.07, 0.012, [0.05 + k * 0.01, 0.035, 0.03], null, 8, 5); },
     gente: R => [{ x: 0, z: 0.8, r: PI, look: R.pick(['p0', 'p12', 'p6']), idade: R.pick(['jovem', 'adulto']), senta: CAD, preso: true, mudo: true }, { x: 0.08, z: 1.3, r: PI, look: BARBA, idade: 'adulto', oficio: 'barbeiro', preso: true, pose: POSE.trabalha, mao: 'maquina' }, R.chance(0.6) && { x: 0.98, z: 0.4, r: 0, look: R.pick(['p4', 'p12', 'p10']), idade: 'jovem', senta: BANCO, pose: [[POSE.filma, 'camara'], [POSE.conversa], [POSE.le, 'aberto']], muda: true }],
     serve(c, o, e, p, C) { return o.oficio !== 'barbeiro' ? null : [{ t: 'Cortar o cabelo · 800 Kz', ok: C.g.n.tem(800), v: faz(C, 'arranja', ['É já a seguir. Degradê ou clássico?', 'Senta. Sais daqui outra pessoa.'], c, 800, 'Corte fino') }]; },
-    vive(c, dt, C) { if (c.d > 6 || !c.o[1]?.e) return; c.tz = (c.tz || 0) - dt; if (c.tz < 0) { c.tz = 0.5; C.g.audio.tone(118, 116, 0.52, 0.006 * longe(C, c), 'sawtooth'); } },
+    vive(c, dt, C) { if (c.d > 6 || !c.o[1]?.e) return; c.tz = (c.tz || 0) - dt; if (c.tz < 0) { c.tz = 0.5; C.g.audio.fundo?.('l_maquina', 0.3 * longe(C, c), 0.7); } },
   },
   damas: {
     peso: { bairro: 1.6, calmo: 1.4, porto: 1, baixa: 0.7 }, h: [10, 22], tam: [2.4, 1.9], lume: [0, 2.1, 0.95, 6], sol: [[-0.75, 0.75, 0.75, 1.25, 0.62]], falas: F.MESA, variantes: 2, sombra: true,
@@ -93,7 +93,7 @@ export const TIPOS = {
     malha(g, R, v, luz) { M.mesa(g, 0, 1.15, 0.82, 0.76, 0.72, v ? '#ece8dd' : '#9a7440'); M.domino(g, 0, 1.15, 0.72); for (const [x, z, a] of [[-0.8, 1.15, PI / 2], [0.8, 1.15, -PI / 2], [0, 0.4, 0], [0, 1.92, PI]]) M.cadeira(g, x, z, a, v ? '#ece8dd' : ['#c8391f', '#ece8dd'][(x > 0) + 0]); M.candeeiro(g, luz, 0, 2.5, 1.1); M.gambiarra(g, luz, [[-1.3, 2.55, 0.05], [0, 2.6, 0.05], [1.3, 2.55, 0.05]]); },
     gente: R => [[-0.8, 1.15, PI / 2], [0.8, 1.15, -PI / 2], [0, 0.4, 0], [0, 1.92, PI]].map(([x, z, r], k) => ({ x, z, r, look: R.pick(['p0', 'p8', 'p2', 'p4', 'p12']), idade: k < 2 ? 'adulto' : R.pick(['jovem', 'kota']), oficio: 'damas', senta: CAD, preso: true, pose: POSE.mesa })),
     serve(c, o, e, p, C) { return [{ t: 'Jogar uma mão de dominó', v: faz(C, 'domino', ['Senta! Quem perde paga a gasosa.', 'Entra. Mas olha que eu não perdoo!'], c) }]; },
-    vive(c, dt, C) { c.tp = (c.tp ?? 2) - dt; if (c.tp < 0) { c.tp = rnd(2.5, 6.5); if (c.d < 20) { C.g.audio.burst(0.05, 1500, 380, 0.2 * longe(C, c), 'bandpass', 0.8); C.g.audio.tone(210, 120, 0.05, 0.05 * longe(C, c), 'triangle'); } } },
+    vive(c, dt, C) { c.tp = (c.tp ?? 2) - dt; if (c.tp < 0) { c.tp = rnd(2.5, 6.5); if (c.d < 20) { C.g.audio.ruido?.('a_martelo', 0.6 * longe(C, c)); } } },
   },
   vizinhas: {
     peso: { bairro: 2, calmo: 1.6, porto: 0.5 }, h: [16.5, 21.5], tam: [2.7, 1.5], lume: [0.4, 2.05, 0.75, 6], sol: [[-1.15, 0.3, 1.15, 0.95, 0.75]], falas: F.VIZINHAS, variantes: 2,
@@ -129,7 +129,7 @@ export const TIPOS = {
     malha(g, R, v, luz) { M.grelhador(g, -0.85, 0.95, luz); M.mesa(g, 0.9, 1.02, 0.8, 0.62, 0.72, v ? '#c8391f' : '#2a68b0'); M.cadeira(g, 0.9, 0.42, 0, '#ece8dd'); M.cadeira(g, 1.55, 1.02, -PI / 2, '#ece8dd'); M.garrafa(g, 1.1, 1.1, 0.72); M.garrafa(g, 0.72, 0.9, 0.72, '#7a3a1a'); M.caixa(g, -1.52, 0.5, 0.44, 0.38, 0.34, '#2a68b0'); M.candeeiro(g, luz, -0.85, 2.4, 0.8); M.gambiarra(g, luz, [[-0.2, 2.5, 0.05], [0.8, 2.55, 0.05], [1.7, 2.5, 0.05]]); },
     gente: R => [{ x: -0.85, z: 0.4, r: 0, look: R.pick(['mama2', 'p0', 'p13']), idade: 'adulto', oficio: 'grelha', semCesto: true, pose: [[POSE.abana, 'leque'], [POSE.trabalha, 'colher'], [POSE.trabalha, 'colher']], muda: true }, { x: 0.9, z: 0.42, r: 0, look: R.pick(['p5', 'p2', 'p13', 'p8']), idade: 'adulto', senta: CAD, pose: COMER, muda: true }, R.chance(0.75) && { x: 1.55, z: 1.02, r: -PI / 2, look: R.pick(['p4', 'p12', 'p9', 'p0']), idade: 'adulto', senta: CAD, pose: COMER, muda: true }],
     serve(c, o, e, p, C) { return o.oficio !== 'grelha' ? null : [{ t: 'Carapau grelhado com banana-pão · 600 Kz', ok: C.g.n.tem(600), v: faz(C, 'prato', ['Sai já um carapau!', 'Cuidado, que está a ferver.'], 600, 60, 'Carapau grelhado') }]; },
-    vive(c, dt, C) { fumo(C, c, dt, -0.85, 0.95, 0.95, 0.15, 0.2, 1); if (c.d > 10) return; c.ts = (c.ts || 0) - dt; if (c.ts < 0) { c.ts = rnd(0.25, 0.7); C.g.audio.burst(0.4, 5400, 4300, 0.012 * longe(C, c), 'bandpass', 0.8); } },
+    vive(c, dt, C) { fumo(C, c, dt, -0.85, 0.95, 0.95, 0.15, 0.2, 1); if (c.d > 10) return; c.ts = (c.ts || 0) - dt; if (c.ts < 0) { c.ts = rnd(0.25, 0.7); C.g.audio.fundo?.('l_frita', 0.35 * longe(C, c), 0.9); } },
   },
   pneus: {
     peso: { porto: 1.4, bairro: 0.9, calmo: 0.4 }, h: [7, 19], tam: [3, 1.7], sol: [[-1.4, 0.15, -0.6, 0.85, 0.7], [0.75, 0.1, 1.2, 0.9, 0.7]], falas: F.BARBA, cacos: ['#1a1a1c', '#b3261a'], sombra: true,

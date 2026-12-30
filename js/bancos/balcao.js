@@ -35,7 +35,7 @@ export class Troca {
   passo(dt) {
     if (this.fim) return; const t = this.t += dt, S = this.passos ||= this.guarda ? this.entra() : this.sai(); while (this.i < S.length && t >= S[this.i][0]) S[this.i++][1](); this.f?.(t, dt); if (t >= this.seg) this.acaba();
   }
-  conta(t, dt) { const u = sin(t * 13); this.leva(this.c, 0.07 + u * 0.03, 0.09 + abs(u) * 0.02, -0.24, 1, 22); this.leva(this.cE, -0.07, 0.07, -0.25, 1, 16); if ((this.som -= dt) < 0) { this.som = 0.17; this.g.audio.burst?.(0.05, 4200, 2600, 0.03, 'highpass'); } }
+  conta(t, dt) { const u = sin(t * 13); this.leva(this.c, 0.07 + u * 0.03, 0.09 + abs(u) * 0.02, -0.24, 1, 22); this.leva(this.cE, -0.07, 0.07, -0.25, 1, 16); if ((this.som -= dt) < 0) { this.som = 0.17; this.g.audio.fundo?.('l_teclas', 0.4, 0.35); } }
   gaveta() { this.leva(this.c, 0.02, -0.2, -0.42, 1, 10); this.leva(this.cE, -0.1, -0.03, -0.36, 1, 10); }
   toca() { const a = this.g.audio; a.golpe?.('chapa', 0.1, ...this.em(0, 0, -0.4, P).toArray()); }
   entra() {
@@ -44,7 +44,7 @@ export class Troca {
   sai() {
     const c = this.c, j = this.j; return [[0.1, () => { this.toca(); this.gaveta(); }], [0.55, () => { this.onde = 'c'; this.leva(c, 0.04, 0.08, -0.25, 1, 9); }], [0.85, () => { this.som = 0; this.f = this.conta; }], [1.55, () => { this.f = null; this.cE.solta(6); this.leva(c, 0.05, 0.045, 0.07, 1, 8); }], [2.05, () => { this.pousa(0.05, 0.08); c.solta(6); this.leva(j, 0.05, 0.03, 0.09, -1, 9); }], [2.5, () => { this.onde = 'j'; this.aoTrocar?.(); this.bolso = true; j.solta(5); }], [3.05, () => { this.onde = null; }]];
   }
-  pousa(dx, dz) { this.onde = 'mesa'; this.em(dx, 0.003, dz, this.m.position); this.m.rotation.set(0, 0.1, 0); this.g.audio.burst?.(0.07, 2600, 900, 0.05, 'bandpass', 0.8); }
+  pousa(dx, dz) { this.onde = 'mesa'; this.em(dx, 0.003, dz, this.m.position); this.m.rotation.set(0, 0.1, 0); this.g.audio.ruido?.('o_papel', 0.35); }
   // Mão no bolso: ao princípio para tirar, ou no fim para guardar
   get noBolso() { const t = this.t; return this.guarda ? smooth(0, 0.28, t) * (1 - smooth(0.42, 0.66, t)) : smooth(2.6, 2.95, t) * (1 - smooth(3.15, 3.5, t)); }
   segue(b, k) { if (this.onde !== k) return; const o = b.bones[10]; b.root.updateWorldMatrix(true, false); o.updateWorldMatrix(true, false); this.m.position.copy(PUNHO).applyMatrix4(o.matrixWorld); this.m.rotation.set(0.15, b.root.rotation.y, 0); }

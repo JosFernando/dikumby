@@ -115,7 +115,7 @@ export default class Lojas {
   // O botão por baixo do balcão: toca logo, a chamada chega uns segundos depois
   alarme(s, grau) { const l = s.def.loja; if (this.al) { this.al.grau = max(this.al.grau, grau); return; } this.al = { s, l, grau, t: 0, som: 0.7, F: this.g.city.lojas[l.id], feito: false }; }
   toca(dt, a) {
-    const g = this.g, n = g.n, F = a.F, d = n.dentro === a.s; a.t += dt; if ((a.som -= dt) < 0) { a.som = 0.42; a.vez = !a.vez; const k = d ? 1 : clamp(1 - hypot(g.focus.x - F.x, g.focus.z - F.z) / 70, 0, 1); if (k > 0.02) g.audio.tone?.(a.vez ? 980 : 760, a.vez ? 980 : 760, 0.36, 0.05 * k, 'square'); if (d) { const f = a.s.fo[2], c = a.vez; f.cor[0] = 1; f.cor[1] = c ? 0.2 : 0.96; f.cor[2] = c ? 0.14 : 0.88; a.s.luzes(); } }
+    const g = this.g, n = g.n, F = a.F, d = n.dentro === a.s; a.t += dt; if ((a.som -= dt) < 0) { a.som = 0.42; a.vez = !a.vez; const k = d ? 1 : clamp(1 - hypot(g.focus.x - F.x, g.focus.z - F.z) / 70, 0, 1); if (k > 0.02) g.audio.fundo?.('r_alarme', 0.35 * k, 0.6); if (d) { const f = a.s.fo[2], c = a.vez; f.cor[0] = 1; f.cor[1] = c ? 0.2 : 0.96; f.cor[2] = c ? 0.14 : 0.88; a.s.luzes(); } }
     if (!a.feito && !g.cut && (a.t > 3.6 || (!d && a.t > 1.2))) { a.feito = true; n.avisa('crime', 'caixa', { x: F.x, z: F.z, grau: a.grau, serio: true, autor: g.player, porque: `Assalto: ${a.l.nome}` }); } if (a.t > 24 || (!d && a.feito && a.t > 14)) { const f = a.s.fo?.[2]; if (f) { f.cor[0] = 1; f.cor[1] = 0.96; f.cor[2] = 0.88; } this.al = null; }
   }
 

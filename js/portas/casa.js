@@ -42,7 +42,7 @@ export class Vizinhos {
   ponto(q, f = 0, y = 1.5) { return { x: q.x + q.nx * f, y: q.y + y, z: q.z + q.nz * f }; }
   bate(q, ab = false) {
     const g = this.g, F = this.familia(q.casa), h = g.sky.hour, noite = h >= 22.5 || h < 5.5, m = this.de(F), para = this.R?.para === F.i, eu = this.R?.de === F.i; let L = emCasa(F, this.dia, h); if (!L.length && (para || eu || ab)) L = [F.P[F.P.length - 1]]; const amigo = (m?.rel || 0) >= 1, zanga = (m?.rel || 0) <= -1 && this.dia - (m.s ?? -99) <= 3;
-    if (ab) gesto(g, 'acena', { seg: 1 }); else { gesto(g, 'mexe', { seg: 1, alvo: V(q.x, q.y + 1.35, q.z) }); for (const t of [0.16, 0.38, 0.6]) this.n.daqui(t, () => { g.audio.burst?.(0.06, 520, 170, 0.3, 'lowpass', 1.3); g.audio.tone?.(190, 120, 0.07, 0.1, 'sine'); }); }
+    if (ab) gesto(g, 'acena', { seg: 1 }); else { gesto(g, 'mexe', { seg: 1, alvo: V(q.x, q.y + 1.35, q.z) }); this.n.daqui(0.16, () => g.audio.ruido?.('d_bate', 0.6)); }
     const abre = L.length && !zanga && (!noite || amigo || para || F.meus), p = L.length ? (abre && F.P.length > 1 && L.find(p => p.idade === 'kota' && random() < 0.5)) || pick(L) : null; this.P = { q, F, p, L, ab, abre, noite, zanga, t: 0, fase: 'bate', seg: L.length ? 1.2 + random() * 0.9 : 2.7 }; g.stats.bateu = (g.stats.bateu || 0) + 1;
   }
   // Fecha a porta e manda quem abriu para dentro. ja: sem mais nada
@@ -142,7 +142,7 @@ export class Vizinhos {
     const g = this.g, n = this.n, N = n.m.noite?.mesa, m = this.nota(F), o = s.oc, R = refeicao(g.sky.hour) || 'almoço'; let fim = false; if (!N || g.cut || !n.comeca('mesa', () => { fim = true; })) return; const LP = PRATOS.filter(p => (R === 'mata-bicho' ? /^(mikondo|micates|bombo|banana)$/ : /^(muamba|calulu|feijao|kizaca|mufete|muzongue)$/).test(p.id)), p = LP[(F.prato + this.dia) % LP.length], L = s.gente.filter(e => !e.gone && e.st === 'idle').slice(0, 3), T = new Mesa(g, s, F.planta, o.lug);
     try {
       g.cut = true; g.fade(1); await pausa(420); L.forEach((e, i) => T.senta(e, i ? (i === 1 ? 3 : 1) : 2, p)); T.prato(p, 0); T.joga(0); T.ve(); await pausa(80); g.cut = false; g.fade(0);
-      const q = () => { const e = pick(L); return e && !e.gone ? e : null; }; for (let i = 0; i < 3 && !fim; i++) { await n.espera(i ? 2.5 : 1); if (fim || n.dentro !== s) break; const e = q(); if (e) g.hud.diz(trato(e.pes), this.txt(i === 2 ? (F.diz || DIZ).comeu : (F.diz || DIZ).aMesa, e.pes)); g.audio.burst?.(0.06, 2600, 1800, 0.05, 'bandpass', 1.4); g.audio.burst?.(0.05, 2200, 1500, 0.04, 'bandpass', 1.4, 0.3); } if (!fim) await n.espera(1.6);
+      const q = () => { const e = pick(L); return e && !e.gone ? e : null; }; for (let i = 0; i < 3 && !fim; i++) { await n.espera(i ? 2.5 : 1); if (fim || n.dentro !== s) break; const e = q(); if (e) g.hud.diz(trato(e.pes), this.txt(i === 2 ? (F.diz || DIZ).comeu : (F.diz || DIZ).aMesa, e.pes)); g.audio.ruido?.('o_come', 0.35); } if (!fim) await n.espera(1.6);
       if (n.dentro === s && !g.dying) { m.pronto = false; this.nota(F, { c: this.dia, rel: 0.5 }); N.efeito(p); F.trata?.comeu?.(); g.stats.mesas = (g.stats.mesas || 0) + 1; }
     } finally { if (g.cut && !g.dying) { g.cut = false; g.fade(0); } T.fim(); if (n.act?.nome === 'mesa') n.acaba('fim'); }
   }
@@ -151,13 +151,13 @@ export class Vizinhos {
     const g = this.g, n = this.n, J = g.player, o = s.oc, m = this.nota(F), e = s.gente.find(e => !e.gone && e.st === 'idle'), sul = o.cozinha[1] > 0 ? 0 : PI; let fim = false, R = null; if (!e || !n.comeca('cozinha', () => { fim = true; })) return; const G = new Guia(g).liga(), ate = async (f, seg) => { const t = g.time + seg; while (!f() && !fim && n.dentro === s && g.time < t) await n.espera(0.04); };
     try {
       G.vai(s.O.x + o.cozinha[0], s.O.z + o.cozinha[1], sul, 1.7); await ate(() => G.la, 4); if (fim) return; G.pose = POSE.mexe; G.segura('colher'); const cx = n.m.casas.camara(s, o.cozinha[0], 1.15, o.cozinha[1], cos(sul) * 0.9 + (o.cozinha[0] > 0 ? -0.5 : 0.5), -cos(sul) * -0.9, 2.1, 1.7); n.m.gente.olho.usa((P, A) => { P.copy(cx.P); A.copy(cx.A); return 50; }, this); g.hud.diz(trato(e.pes), this.txt((F.diz || DIZ).cozinha, e.pes)); R = new Ritmo(g, { teclas: Array.from({ length: 10 }, () => 'E'), bpm: 92, cada: 1, ini: 4, titulo: 'Mexe o funge' });
-      const lim = g.time + 16; await n.m.gente.cada(dt => { if (fim || n.dentro !== s || g.time > lim) return true; g.hud.prompt('<b>E</b> Mexer'); const r = R.update(dt); if (r) g.audio.burst?.(0.16, r > 1 ? 900 : 700, 320, 0.09, 'bandpass', 0.8); return R.fim; }); if (fim || n.dentro !== s) return; const bem = R.nota > 0.45; m.k = this.dia; m.pronto = bem; this.nota(F, { rel: bem ? 0.5 : 0.15 }); g.hud.diz(trato(e.pes), this.txt(bem ? (F.diz || DIZ).cozido : ['Ganhou bolas! Deixa, que eu acabo.', 'O fumo dá sabor… acho eu.'], e.pes)); if (bem) g.audio.success?.();
+      const lim = g.time + 16; await n.m.gente.cada(dt => { if (fim || n.dentro !== s || g.time > lim) return true; g.hud.prompt('<b>E</b> Mexer'); const r = R.update(dt); if (r) g.audio.ruido?.('o_verte', 0.12); return R.fim; }); if (fim || n.dentro !== s) return; const bem = R.nota > 0.45; m.k = this.dia; m.pronto = bem; this.nota(F, { rel: bem ? 0.5 : 0.15 }); g.hud.diz(trato(e.pes), this.txt(bem ? (F.diz || DIZ).cozido : ['Ganhou bolas! Deixa, que eu acabo.', 'O fumo dá sabor… acho eu.'], e.pes)); if (bem) g.audio.success?.();
     } finally { R?.fecha(); n.m.gente.olho.solta(this); G.larga(); if (n.act?.nome === 'cozinha') n.acaba('fim'); }
   }
 
   // ---------- Sem ninguém ver ----------
   forca(q) {
-    const g = this.g, n = this.n, F = this.familia(q.casa), J = g.player; this.arromba = null; gesto(g, 'mexe', { seg: 2.3, alvo: V(q.x, q.y + 1, q.z) }); for (const t of [0.3, 0.8, 1.4, 1.9]) n.daqui(t, () => g.audio.burst?.(0.06, 2600, 900, 0.12, 'bandpass', 2)); n.daqui(2.35, async () => {
+    const g = this.g, n = this.n, F = this.familia(q.casa), J = g.player; this.arromba = null; gesto(g, 'mexe', { seg: 2.3, alvo: V(q.x, q.y + 1, q.z) }); n.daqui(0.3, () => g.audio.ruido?.('o_metal', 0.2)); n.daqui(2.35, async () => {
       if (g.dying || J.car || hypot(J.pos.x - q.x, J.pos.z - q.z) > 2.4 || n.dentro) return; g.audio.golpe?.('corpo', 0.6, q.x, q.y + 1, q.z); g.audio.porta?.('madeiraAbre', q.x, q.y + 1, q.z); this.M.abre(q, 1); let viu = false; for (const e of g.peds.emRedor(q.x, q.z, 15)) if (!e.gone && (e.st === 'walk' || e.st === 'idle') && !e.intocavel && !e.officer) viu = true; if (viu) n.avisa('crime', 'casa', { x: q.x, z: q.z, grau: 0.35, serio: false, autor: J, porque: 'Arrombaste uma casa' }); g.stats.arrombou = (g.stats.arrombou || 0) + 1; await this.entra(F, q, null, null);
     });
   }

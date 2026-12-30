@@ -84,7 +84,7 @@ export default class Cao {
     // Muitos já não querem mais
     if (lu.hostil && !lu.ko) { lu.coragem *= 0.6; if (Math.random() > lu.coragem) C.foge(e, 0.5); }
   }
-  rosna(d) { const g = this.g, l = d.pos.distanceTo(g.camera.position), v = 0.09 / (1 + l * l * 0.01); if (v < 0.004) return; for (let i = 0; i < 4; i++) g.audio.tone(rnd(84, 102), rnd(70, 84), 0.07, v * (0.7 + (i % 2) * 0.5), 'sawtooth', i * 0.055); }
+  rosna(d) { const g = this.g, l = d.pos.distanceTo(g.camera.position), v = 0.09 / (1 + l * l * 0.01); if (v < 0.004) return; g.audio.toca?.('a_rosna', { v: v * 4, r: rnd(0.92, 1.08) }); }
 
   // ---------- Truques ----------
   async truques(d) {

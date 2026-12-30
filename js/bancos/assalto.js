@@ -68,7 +68,7 @@ class Roubo {
   // Devolve verdadeiro enquanto as mãos estão ocupadas
   mexe(dt) {
     const a = this.act; if (!a) return false; const VOLTA = 0.72, p = this.p; a.fim = 0.16 + a.vezes * VOLTA + 0.22; a.t += dt; p.yaw = dampAngle(p.yaw, this.yaw, 13, dt); const k = (a.t - 0.16) / VOLTA, i = min(a.vezes - 1, max(0, Math.floor(k))); a.u = min(1, max(0, k - i));
-    if (a.u > 0.42 && a.i === i) { a.i = i + 1; a.tira?.(i); this.g.audio.burst?.(0.09, 2300, 900, 0.06, 'bandpass', 0.7); } if (a.u > 0.84 && (a.j | 0) === i) { a.j = i + 1; this.soma(a.kz / a.vezes); if (a.coisa) a.coisa.visible = false; this.g.audio.burst?.(0.14, 1500, 500, 0.07, 'lowpass', 0.6); }
+    if (a.u > 0.42 && a.i === i) { a.i = i + 1; a.tira?.(i); this.g.audio.ruido?.('o_papel', 0.4); } if (a.u > 0.84 && (a.j | 0) === i) { a.j = i + 1; this.soma(a.kz / a.vezes); if (a.coisa) a.coisa.visible = false; this.g.audio.ruido?.('o_pano', 0.4); }
     if (a.t < a.fim) return true; this.act = null; this.nota.visible = false; p.preso = false; this.costas(); a.feito?.(); return false;
   }
   soma(v) { this.kz += v; this.m.d.kz = Math.round(this.kz); this.p.carga = 1 - 0.2 * min(1, this.kz / CHEIO); this.saco.scale.setScalar(0.72 + 0.4 * min(1, this.kz / CHEIO)); }
@@ -76,7 +76,7 @@ class Roubo {
   tempo(dt) {
     if (!this.anda) return; const g = this.g, W = this.n.m.armas; if (W.ultTiro > this.tiro) { this.tiro = W.ultTiro; if (g.time > (this.avT || 0)) { this.avT = g.time + 5; this.t = max(0, this.t - 20); this.m.junto(this.m.fala('Gerente', pick(['Não dispare! Lá fora ouve-se tudo!', 'Calma! Assim a polícia vem mais depressa!']))); } }
     if (!this.fora) { this.t -= dt * (this.b.gA ? 1 : 1.35); g.hud.timer(max(0, this.t)); if (this.t < 10 && g.time > this.sir) { this.sir = g.time + 1; g.audio.tone?.(620, 620, 0.05, 0.05, 'square'); } if (this.t <= 0) { this.fora = true; this.t = 25; g.hud.timer(); this.b.poe('alarme'); this.m.junto(this.m.fala('Polícia', 'Saiam com as mãos no ar!')); } return; }
-    if ((this.t -= dt) < 0 && this.nivel < 5) { this.t = 25; this.nivel++; } if (g.time > this.sir) { this.sir = g.time + 0.5; this.alto ^= 1; g.audio.tone?.(this.alto ? 960 : 720, this.alto ? 720 : 960, 0.46, 0.035, 'square'); }
+    if ((this.t -= dt) < 0 && this.nivel < 5) { this.t = 25; this.nivel++; } if (g.time > this.sir) { this.sir = g.time + 0.5; this.alto ^= 1; g.audio.fundo?.('r_alarme', 0.22, 0.7); }
   }
   // ---------- O gerente ----------
   async gerente(e) {

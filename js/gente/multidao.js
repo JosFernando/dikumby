@@ -55,7 +55,7 @@ export class Multidao {
   longe(G) { const P = this.g.player.pos; return G.o.vem.reduce((a, b) => hypot(b[0] - P.x, b[1] - P.z) > hypot(a[0] - P.x, a[1] - P.z) ? b : a); }
   // Uma bola que se pode pôr em cena, e o clamor da bancada
   bola() { this.bolaG ||= bolaG(); const m = new THREE.Mesh(this.bolaG, this.g.M.prop); m.castShadow = true; this.g.scene.add(m); return m; }
-  clamor(d, k = 1) { const a = this.g.audio, v = 0.3 * k / (1 + d * 0.035); a.burst(1.9, 620, 900, v, 'bandpass', 0.8); a.burst(1.5, 1250, 1500, v * 0.55, 'bandpass', 1.1, 0.08); a.burst(2.4, 480, 380, v * 0.5, 'bandpass', 0.7, 0.25); a.voz?.('claque', this.g.player.pos.x, 2, this.g.player.pos.z, 1); }
+  clamor(d, k = 1) { const a = this.g.audio, v = 0.3 * k / (1 + d * 0.035); a.toca?.('w_claque', { v: v * 2.6 }); a.trecho?.('a_povo', v * 2.2, 1.05, 1.12, 1.6, 0.08); a.voz?.('claque', this.g.player.pos.x, 2, this.g.player.pos.z, 1); }
   vive(G, e, dt, R) {
     const g = this.g, J = g.player, T = g.time, o = G.o; let x = e.hx, z = e.hz, v = 1.35, k = e.kk ?? DE[G.pose] ?? 1, yaw = e.hyaw, w = 1e9; if (e.esp) { if (T < e.esp) { e.sp = 0; return; } e.esp = 0; } if (o.porta) v = o.crianca ? 2.6 : 1.5; else if (o.vem) v = 1.75 + e.sem * 0.55; if (e.vq) v = e.vq;
     if (G.sai && o.porta) { const P = o.porta; x = P.x; z = P.z; if (hypot(e.pos.x - x, e.pos.z - z) < 0.45) { e.fora = true; if (e._b) g.peds.desencarna(e); return; } }

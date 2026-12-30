@@ -111,7 +111,7 @@ export default class Telemovel {
   async atende() { const T = this.toca, g = this.g; this.toca = null; this.pega('ouvido'); g.audio.tone?.(520, 700, 0.08, 0.1, 'sine'); const r = await g.n.conversa(T.quem, T.falas, T.opcoes, { livre: true }); this.pousa(); T.ok(r); }
   tocar(dt) {
     const T = this.toca, g = this.g; if (!T) return; if (g.time > T.fim) { this.toca = null; this.mensagem({ de: T.quem, id: T.id, cor: T.cor, letra: T.letra, sis: 1, txt: 'Chamada não atendida' }); T.ok(null); return; } if (!g.n.livre({ carro: true }) && !this.h) { T.fim += dt; return; }
-    if ((T.t -= dt) < 0) { T.t = 2; if (!g.n.m.portas?.S.toca()) for (const [f, s] of [[784, 0], [988, 0.13], [784, 0.26], [1175, 0.39]]) g.audio.tone?.(f, f, 0.12, 0.13, 'triangle', s); } g.hud.prompt(`<b>B</b> Atender · ${T.quem.replace(/[&<>]/g, '')}`);
+    if ((T.t -= dt) < 0) { T.t = 2; if (!g.n.m.portas?.S.toca()) for (const [f, s] of [[784, 0], [988, 0.13], [784, 0.26], [1175, 0.39]]) s || g.audio.toca?.('u_telefone', { v: 0.45 }); } g.hud.prompt(`<b>B</b> Atender · ${T.quem.replace(/[&<>]/g, '')}`);
   }
   // ---------- Na mão ----------
   malha() { if (this.mm) return this.mm; const g = this.g, b = new GB(), s = new GB(); b.cbox(0.031, -0.085, 0, 0.009, 0.076, 0.154, [0.012, 0.012, 0.014]); s.cbox(0.0362, -0.085, 0, 0.0012, 0.068, 0.142, col('#5d8fa8')); const m = this.mm = new THREE.Mesh(b.build(), g.M.prop); m.add(new THREE.Mesh(s.build(), g.M.neon)); return m; }

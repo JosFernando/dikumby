@@ -33,7 +33,7 @@ export function beira(C, R, sitios, por, agua, f) {
 
 // ---------- Clique ----------
 export function clique(g, p, k, luz) {
-  g.audio.burst(0.03, 5200, 2600, 0.07 * k, 'bandpass', 1.1); g.audio.burst(0.04, 2300, 1000, 0.06 * k, 'bandpass', 0.9, 0.06); if (!luz) return; const y = p.y + 1.72; g.fx.luz(p.x, y, p.z, 11, [2.6, 2.65, 2.9], 0.12); g.fx.spark.add({ x: p.x, y, z: p.z, vx: 0, vy: 0, vz: 0, l: 0.13, s0: 0.75, s1: 0.2, r: 5, g: 5, b: 5.6, a: 1 });
+  g.audio.ruido?.('o_foto', 0.3 * k); if (!luz) return; const y = p.y + 1.72; g.fx.luz(p.x, y, p.z, 11, [2.6, 2.65, 2.9], 0.12); g.fx.spark.add({ x: p.x, y, z: p.z, vx: 0, vy: 0, vz: 0, l: 0.13, s0: 0.75, s1: 0.2, r: 5, g: 5, b: 5.6, a: 1 });
 }
 const eu = o => o.e && !o.e.gone && !o.saiu && o.e.st !== 'rag', visor = S => { const m = el('div', 'gente-mira'); document.querySelector('#hud').append(m); S.limpa.push(() => m.remove()); return m; };
 

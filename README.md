@@ -30,6 +30,10 @@ node servidor.mjs --amigos
 
 A janela mostra um endereço, um código de 4 algarismos e um código QR para abrir no telemóvel. Cabem 8 pessoas.
 
+### Som
+
+As músicas, os efeitos e as vozes da rádio foram feitos com a ElevenLabs e a licença não deixa partilhá-los à parte. Por isso não estão aqui: o jogo vai buscá-los a dikumby.vercel.app quando são precisos. Sem internet, joga-se sem som.
+
 ## Teclas principais
 
 | Tecla | O que faz |

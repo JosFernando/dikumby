@@ -49,7 +49,7 @@ export default class Entrada {
   }
   // O que está a dar na cidade, ou o que começa daqui a pouco
   acontece() { const C = this.g.comum, T = C.agora, v = this.P?.nuvem && C.vesperas; if (v) return ` · Passagem de ano ${v.dia}, às 23h30`; const e = C.programa.find(e => e.t0 <= T) || C.programa.find(e => e.t0 - T < 6e5); if (!e || !this.P?.nuvem) return ''; const m = Math.max(1, Math.round((e.t0 - T) / 6e4)); return ` · ${titulo(e)}${e.t0 > T ? ` daqui a ${m} min` : e.x === null ? '' : ' ' + com('em', this.g.rede.lugar(e.x, e.z))}`; }
-  eu() { const F = this.g.n.m.perfil, b = $('#t-eu'); if (!b || !this.g.saved || !F) return; const [c, s] = b.children, a = le(F.av); s.children[0].textContent = F.chama; s.children[1].textContent = F.bairro ? `${F.bairro} · mudar` : 'Mudar o nome e a figura'; if (a) { F.fotos.pede(a, 'retrato', c, { lado: 144 }); F.revela(); } c.hidden = !a; }
+  eu() { const F = this.g.n.m.perfil, b = $('#t-eu'); if (!b || !this.g.saved || !F) return; const [c, s] = b.children, a = le(F.av); s.children[0].textContent = F.chama; s.children[1].textContent = F.bairro ? `${F.bairro} · mudar` : 'Mudar o nome e a figura'; if (a) { F.fotos.pede(a, 'retrato', c, { lado: 144 }); F.revela(); } c.hidden = !a; this.g.n.m.ofensiva?.noMenu(b); }
 
   // ---------- Entrar ----------
   // sala: um código; sem nada, o convite que se trouxe ou a cidade onde há mais gente

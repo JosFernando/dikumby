@@ -48,3 +48,8 @@ Authors, sob a SIL Open Font License 1.1. Os textos completos estão na mesma pa
 
 6. PROGRAMAS (vendor)
 Three.js (MIT) e Rapier (Apache 2.0). As licenças estão na pasta vendor.
+
+7. SOM (assets/musicas)
+Músicas, efeitos e vozes da rádio feitos com ElevenLabs para este jogo. Fazem parte dele: não
+podem ser tirados daqui, vendidos nem partilhados à parte. As letras das músicas e as
+falas são originais; os artistas, as rádios e as marcas que lá aparecem são inventados.

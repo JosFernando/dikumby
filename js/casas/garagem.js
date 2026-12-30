@@ -58,7 +58,7 @@ class Garagem {
   // O carro que está lá dentro, inteiro, para cá do portão
   get carro() { for (const v of this.g.vehicles) { if (v.removed || v.boat || v.voa || this.d(v.pos) > 8 || abs(v.pos.y - this.y) > 2.4) continue; const [x, z] = this.local(v.pos.x, v.pos.z), f = abs(v.fwd.x * this.S + v.fwd.z * this.C); if (abs(x) < 1.3 && z < -0.26 - v.S.L / 2 * f && z > -FUNDO) return v; } return null; }
   update(dt) {
-    if (this.a !== this.quer) { const v = this.mao ? 0 : 0.5; if (v) { if (this.quer < this.a && this.tapado()) this.quer = 1; this.a = this.quer > this.a ? min(1, this.a + dt * v) : max(0, this.a - dt * v); if ((this.som = (this.som || 0) - dt) < 0) { this.som = 0.16; this.g.audio.burst?.(0.15, 520, 300, 0.09, 'bandpass', 1.2); } } this.poe(); if (this.a === this.quer) this.g.audio.porta?.('ferro', this.x, this.y + 1, this.z); }
+    if (this.a !== this.quer) { const v = this.mao ? 0 : 0.5; if (v) { if (this.quer < this.a && this.tapado()) this.quer = 1; this.a = this.quer > this.a ? min(1, this.a + dt * v) : max(0, this.a - dt * v); if ((this.som = (this.som || 0) - dt) < 0) { this.som = 0.16; this.g.audio.fundo?.('d_portao', 0.4, 0.3); } } this.poe(); if (this.a === this.quer) this.g.audio.porta?.('ferro', this.x, this.y + 1, this.z); }
     this.tranca(this.a < 0.55); if (this.a > 0.05 && this.g.focus && this.d(this.g.focus) < 26) { const q = this.em(0, -3.4, 2.3); this.g.fx.lume(q.x, q.y, q.z, 7.5, [1.15 * this.a, 1.02 * this.a, 0.78 * this.a]); }
   }
 }
@@ -85,7 +85,7 @@ export class Garagens {
 
   // De dentro do carro: o portão é eléctrico
   deCarro(q) {
-    const g = this.g, v = g.player.car; if (q.quer) { q.quer = 0; return; } if (!this.ha(q)) { g.hud.toast('Não cabe mais nenhum'); return; } if (!this.serve(v)) { g.hud.toast('Esse não cabe na garagem', 'alerta'); return; } g.audio.tone?.(1250, 1250, 0.07, 0.06, 'square'); q.quer = 1; q.para = v; q.avisou = 0;
+    const g = this.g, v = g.player.car; if (q.quer) { q.quer = 0; return; } if (!this.ha(q)) { g.hud.toast('Não cabe mais nenhum'); return; } if (!this.serve(v)) { g.hud.toast('Esse não cabe na garagem', 'alerta'); return; } g.audio.ruido?.('o_tique', 0.35); q.quer = 1; q.para = v; q.avisou = 0;
   }
   async aPe(q) {
     const g = this.g, L = this.lista(q); if (q.a > 0.5) return this.puxa(q, 0); if (!L.length) return this.puxa(q, 1); let i = 0; if (L.length > 1) { i = await g.n.menu({ titulo: 'Garagem', sub: () => `${L.length} de ${this.K.lugares(this.casa(q))} lugares`, itens: () => L.map((f, k) => ({ nome: nomeDe(f.t), desc: `Matrícula ${f.m}${f.meu ? '' : ' · sem papéis em teu nome'}`, cor: f.c, valor: 'Tirar', faz: () => { this.escolha = k; } })) }).espera.then(() => { const k = this.escolha; this.escolha = undefined; return k; }); if (i === undefined || q.a > 0.5 || !L[i]) return; }
@@ -105,7 +105,7 @@ export class Garagens {
         if (w > 0.7 || t > 0) { t += dt; q.a = lerp(a0, abre, smooth(0, 1, clamp(t / T, 0, 1))); q.poe(); } const c = q.agarra(A), y = A.y, z = A.z; hy = hy === undefined ? y : damp(hy, y, 16, dt); hz = damp(hz, z, 16, dt); hc = damp(hc, c ? 1 : 0, 14, dt); w = damp(w, solta ? 0 : 1, 9, dt); if (w < 0.01) return;
         const chao = b.root.position.y - q.y, baixo = smooth(1.25, 0.85, hy - chao); if (baixo > 0) inclina(b, 0.42 * w * baixo); for (const l of [1, -1]) { q.k.grupo.localToWorld(P.set(-0.23 * l, min(hy, chao + 2.0), hz)); D.set(-q.S * (0.25 + hc * 0.75), 1 - hc * 0.8, -q.C * (0.25 + hc * 0.75)); N1.set(-q.S * (1 - hc), hc, -q.C * (1 - hc)); mao(b, l > 0 ? 'E' : 'D', P, w, N1, D, 0.35, true); } b.fecha?.(hc < 0.5 && w > 0.6 ? 3 : 0);
       };
-      let r = 0; await ate(() => { if (++r % 7 === 0 && t > 0) g.audio.burst?.(0.12, 620, 260, 0.1, 'bandpass', 1.1); if (!abre && t > 0.3 && q.tapado()) preso = true; return t >= T || preso; }, T + 3); solta = 1; if (preso) { q.quer = 1; g.hud.toast('O carro ainda está debaixo do portão', 'alerta'); } else if (!fim) { q.a = q.quer; q.poe(); g.audio.porta?.('ferro', q.x, q.y + 1, q.z); } await n.espera(0.3);
+      let r = 0; await ate(() => { if (++r % 7 === 0 && t > 0) g.audio.fundo?.('d_portao', 0.4, 0.3); if (!abre && t > 0.3 && q.tapado()) preso = true; return t >= T || preso; }, T + 3); solta = 1; if (preso) { q.quer = 1; g.hud.toast('O carro ainda está debaixo do portão', 'alerta'); } else if (!fim) { q.a = q.quer; q.poe(); g.audio.porta?.('ferro', q.x, q.y + 1, q.z); } await n.espera(0.3);
     } finally { q.mao = 0; G1.apos = null; p.b.fecha?.(0); G1.larga(); if (n.act?.nome === 'garagem') n.acaba('fim'); this.ocupado = false; }
     q.tranca(q.a < 0.55); if (!abre && q.a < 0.02) this.guarda(q); else if (abre && q.sai) g.hud.toast('Entra no carro e sai com calma. O portão fecha-se sozinho');
   }

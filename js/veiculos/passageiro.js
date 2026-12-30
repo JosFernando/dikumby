@@ -17,7 +17,7 @@ export const beira = (v, tras) => { const P = v.S.portas?.[tras ? 1 : 0]; return
 
 // Senta o jogador no lugar i do carro v, na viagem W
 export function aBordo(p, v, W, i) {
-  const g = p.game, A = v.asp, L = lugar(v, i); p.dropCable?.(); p.largaCoisa?.(); p.danca = false; p.emb = null; if (A?.gente) A.gente = A.gente.filter(o => o[0] !== i); W.i = i; W.olhos = L && [L.x * 0.9, L.y + min(0.67, L.alto - 0.14), L.z + 0.16]; v.leva = W; p.car = v; p.body = null; g.audio.burst(0.12, 700, 150, 0.3); p.cam.idle = max(p.cam.idle, 1.7); p.b.root.visible = senta(p.b, v, i, 1 / 60); W.sentou();
+  const g = p.game, A = v.asp, L = lugar(v, i); p.dropCable?.(); p.largaCoisa?.(); p.danca = false; p.emb = null; if (A?.gente) A.gente = A.gente.filter(o => o[0] !== i); W.i = i; W.olhos = L && [L.x * 0.9, L.y + min(0.67, L.alto - 0.14), L.z + 0.16]; v.leva = W; p.car = v; p.body = null; g.audio.porta?.('carroFecha'); p.cam.idle = max(p.cam.idle, 1.7); p.b.root.visible = senta(p.b, v, i, 1 / 60); W.sentou();
 }
 
 // F ao pé do carro que veio buscar-nos

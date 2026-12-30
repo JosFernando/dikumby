@@ -80,7 +80,7 @@ export class Paraquedas {
   }
   pousa(mar) {
     const g = this.g, p = g.player, v = this.v, vz = -v.y, vh = Math.hypot(v.x, v.z), y = p.pos.y - Math.max(0, this.alto), aberta = this.st > 1; this.ult = { vz, vh, x: p.pos.x, z: p.pos.z, aberta, suave: this.flare < 0.97 && vz < 2.6 };
-    if (mar) { this.larga(p.pos.y); this.acaba(); g.fx.splash(p.pos, 16, 1.6); g.audio.burst?.(0.4, 700, 200, 0.4); if (vz > 16) p.hurt((vz - 16) * 3); g.n.avisa('paraquedas', this.ult); return; }
+    if (mar) { this.larga(p.pos.y); this.acaba(); g.fx.splash(p.pos, 16, 1.6); g.audio.ruido?.('o_agua', 0.7); if (vz > 16) p.hurt((vz - 16) * 3); g.n.avisa('paraquedas', this.ult); return; }
     if (vz > 7.5 || vh > 14.5) { const k = V(v.x * 0.5, 0.6, v.z * 0.5); this.larga(y); this.acaba(); p.ragdoll(k, V(0, 0.3, 0)); p.hurt((vz - 5) * 6); g.audio.hit?.(); g.n.avisa('paraquedas', this.ult); return; }
     this.larga(y); this.acaba(); p.place(p.pos.x, y + 0.02, p.pos.z); p.yaw = this.yaw; p.grounded = true; p.vel.set(v.x * 0.55, 0, v.z * 0.55); g.audio.step?.(); g.audio.burst?.(0.3, 500, 140, 0.2); if (aberta) { g.hud.toast(this.ult.suave ? 'Aterragem de pena' : 'Pés no chão', 'bom'); g.n.avisa('paraquedas', this.ult); }
   }
@@ -99,7 +99,7 @@ export class Paraquedas {
     const g = this.g, p = g.player; if (this.st && (p.car || p.st !== 'foot' || g.dying || g.state !== 'play')) { this.larga(p.pos.y); this.acaba(); }
     if (this.st > 1) { this.vela ||= new Vela(g); t1.set(0, 1.42, -0.04).applyQuaternion(p.b.root.quaternion).add(p.b.root.position); this.vela.poe(t1.x, t1.y, t1.z, p.yaw, this.k, this.gir, this.trava, this.bal); }
     for (let i = this.velas.length - 1; i >= 0; i--) if (this.velas[i].murcha(dt, this.velas[i].chao)) { this.velas[i].tira(); this.velas.splice(i, 1); }
-    if (this.st) { const s = -this.v.y; this.som = damp(this.som || 0, clamp(s / 50, 0, 1), 3, dt); if ((this.passo -= dt) < 0) { this.passo = 0.16; g.audio.burst?.(0.3, 420 + this.som * 900, 300 + this.som * 500, 0.03 + this.som * 0.12, 'bandpass', 0.6); } }
+    if (this.st) { const s = -this.v.y; this.som = damp(this.som || 0, clamp(s / 50, 0, 1), 3, dt); if ((this.passo -= dt) < 0) { this.passo = 0.16; g.audio.fundo?.('p_vento', 0.05 + this.som * 0.5, 0.35); } }
     g.n.poe('pq', this.st ? [this.st, Math.round(this.yaw * 100) / 100, Math.round(this.gir * 10) / 10] : null);
   }
   // Câmara mais atrás, para se ver a vela e o chão
