@@ -7,6 +7,7 @@
 //     '_' baixo (1 raiz, 5 quinta, 8 oitava, v quinta abaixo, c e k aproximação à raiz seguinte, - segura)
 //  v  viradas (último compasso da secção); cala = canais que se calam na segunda metade
 //  f  forma: [secção, compassos, harmonia, desenhos, { v virada, p prato, sobe, desce, f filtro, tr tom acima, g dB }]
+import { DISCOS, cena } from './discos.js';
 export const GENEROS = [
   { id: 'kuduro', nome: 'Kuduro', cor: '#ff5a1f', cor2: '#ffd23c', txt: 'Batida rápida, para gastar a sola' },
   { id: 'kizomba', nome: 'Kizomba', cor: '#8c2f5b', cor2: '#f2a65a', txt: 'Devagar, a dois, de noite' },
@@ -386,6 +387,8 @@ export const doGenero = g => FAIXAS.filter(f => f.g === g);
 // Volume final de cada faixa, medido para todas ficarem a −18 LUFS (dB)
 const NIVEL = { kd1: 2.1, kd2: 1.5, kd3: 1.1, kd4: 1.5, kz1: 2.3, kz2: 2.5, kz3: 2.1, kz4: 2.8, sb1: 2.2, sb2: 2.2, sb3: 2, sb4: 2.4, ah1: 1.8, ah2: 1.8, ah3: 1.7, tx1: 2.8, tx2: 2.4, tx3: 2, kk1: 1.7, kk2: 1.9, kk3: 1.4, rb1: 2.8, rb2: 3.3, rb3: 2.7, qp1: 1.8, qp2: 2, qp3: 1.3, rp1: 2, rp2: 2 };
 for (const f of FAIXAS) f.nivel = NIVEL[f.id] ?? 2;
+// Um género que já tenha músicas gravadas larga as que são compostas em código
+{ const G = new Set(DISCOS.filter(d => !d.uso).map(d => d.g)); if (G.size) FAIXAS.splice(0, FAIXAS.length, ...DISCOS.filter(d => !d.uso), ...FAIXAS.filter(f => !G.has(f.g))); }
 
 // Camas: o fundo baixinho por baixo de quem fala na rádio. Não aparecem na lista de músicas
 const cama = f => ({ artista: '', cama: 1, ...f });
@@ -399,3 +402,5 @@ export const CAMAS = {
     h: { A: 'D | Bm7 | G | A7' }, d: { bombo: 'x.......x.....o.', dk: 'D..ud..uD..ud.u.', ks: '#1.3.4.2.5.3.4.2. | 1.3.4.2.5.4.3.2.', bx: '_1-----5-1---3-.. | 1-----5-8---5-..', vl: '=....x.......x...', cg: '..h..h....h..l..' },
     f: [['fundo', 8, 'A', 'dk ks bx cg'], ['fundo', 8, 'A', 'bombo dk ks bx vl cg'], ['fundo', 8, 'A', 'dk ks bx vl'], ['fundo', 8, 'A', 'bombo dk ks bx vl cg']] }),
 };
+// Com fundos gravados, são esses que ficam por baixo da conversa
+for (const k in CAMAS) { const d = cena('cama_' + k)[0]; if (d) CAMAS[k] = { ...d, cama: 1 }; }

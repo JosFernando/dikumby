@@ -2,7 +2,8 @@
 // Entre as músicas há conversa, trânsito, tempo, notícias do que o jogador fez, publicidade e concursos em directo.
 import { clamp } from '../util.js';
 import { Tocador, partitura } from './tocador.js';
-import { faixa, CAMAS } from './faixas.js';
+import { faixa, doGenero, CAMAS } from './faixas.js';
+import { gravada } from './discos.js';
 import { ESTACOES, GENTE } from './estacoes.js';
 import * as F from './falas.js';
 import { fmtKz } from '../util.js';
@@ -17,7 +18,9 @@ export class Radio {
   get est() { return this.i < N ? ESTACOES[this.i] : null; }
   get minha() { return this.est?.id === 'minha'; }
   // ---------- O relógio de cada estação ----------
-  lista(i) { const e = ESTACOES[i]; return e.id === 'minha' ? this.M.minhasFaixas() : e.pasta ? e.faixas.map(id => this.M.acha(id)).filter(Boolean) : e.faixas.map(faixa); }
+  lista(i) { const e = ESTACOES[i]; return e.id === 'minha' ? this.M.minhasFaixas() : e.pasta ? e.faixas.map(id => this.M.acha(id)).filter(Boolean) : this.da(e); }
+  // As gravadas do género da estação vêm primeiro; das outras ficam as que ainda existirem
+  da(e) { if (e.L_) return e.L_; const R = e.faixas.map(faixa).filter(Boolean), D = doGenero(e.g).filter(f => f.disco && !R.includes(f)); return e.L_ = [...D, ...R]; }
   faixaDe(i, k) { const v = this.v[i], q = this.M.minhas.L; if (v.fx && v.fxk === k) return v.fx; if (v.fk === k && v.fq === q && (v.fn === q.length || !v.fm)) return v.f; const L = this.lista(i), c = Math.floor(k / (L.length || 1)); v.fk = k; v.fq = q; v.fn = q.length; v.fm = ESTACOES[i].id === 'minha'; return v.f = L.length ? baralho(L, 77 + i * 131 + c * 17)[((k % L.length) + L.length) % L.length] : null; }
   dura(i, v) { if (v.fase === 'bloco') return v.dur || 26; const f = this.faixaDe(i, v.k); return f ? segundos(f) + 0.3 : 30; }
   anda(i, agora) { const v = this.v[i], e = ESTACOES[i]; if (this.guiada && i === this.i) return v; if (v.novo) { v.novo = 0; v.t0 = agora - Math.random() * 0.55 * this.dura(i, v); } for (let n = 0; n < 400; n++) { const d = this.dura(i, v); if (agora < v.t0 + d) break; v.t0 += d; if (v.fase === 'musica') { v.k++; if (e.cama && v.k % 2 === 0) { v.fase = 'bloco'; v.dur = 26; } } else v.fase = 'musica'; } return v; }
@@ -40,20 +43,20 @@ export class Radio {
   // As músicas do jogador podem não abrir, ou acabar antes do que diziam: segue para a próxima. Se nenhuma abrir, a estação cala-se
   veMinha(tk, v, agora) {
     if (tk.toca && tk.inicio === 0) { tk.inicio = undefined; v.t0 = tk.t0; } if (this.mas && tk.toca && agora - tk.t0 > 2) this.mas = 0; if (!tk.perdeu && !(tk.acabou && !tk.morto && agora < v.t0 + this.dura(this.i, v) - 1.5)) return; if (tk.perdeu || agora - tk.t0 < 2) this.mas = (this.mas || 0) + 1;
-    if (this.mas > Math.min(6, this.M.minhas.L.length)) { this.mas = 0; this.M.para(); this.g.hud.toast('As tuas músicas não abrem. Vê em Música, Minhas', 'alerta'); return; } this.salta();
+    if (tk.f.disco) { if (this.mas > Math.min(3, this.lista(this.i).length)) { /* sem rede: a estação fica a chiar e tenta mais tarde */ this.mas = 0; this.espT = agora + 15; } this.salta(); return; } if (this.mas > Math.min(6, this.M.minhas.L.length)) { this.mas = 0; this.M.para(); this.g.hud.toast('As tuas músicas não abrem. Vê em Música, Minhas', 'alerta'); return; } this.salta();
   }
   // ---------- A cada fotograma ----------
   update(dt, agora) {
-    const M = this.M, A = M.A, e = this.est; if (!this.on || !e) return; const v = this.anda(this.i, agora), chave = v.fase + v.k; if (this.item !== chave) this.entra(v, chave, agora); const tk = this.tk; if (tk) { const fala = M.loc.fala; tk.volume(v.fase === 'bloco' ? (fala ? 0.62 : 0.9) : fala ? 0.36 : 1, fala ? 0.09 : 0.3); if (tk.f.minha) this.veMinha(tk, v, agora); }
+    const M = this.M, A = M.A, e = this.est; if (!this.on || !e) return; const v = this.anda(this.i, agora), chave = v.fase + v.k; if (this.item !== chave && !(agora < this.espT)) this.entra(v, chave, agora); const tk = this.tk; if (tk) { const fala = M.loc.fala; tk.volume(M.cena?.forte ? 0 : v.fase === 'bloco' ? (fala ? 0.62 : 0.9) : fala ? 0.36 : 1, fala ? 0.09 : 0.3); if (gravada(tk.f) && !tk.f.cama) this.veMinha(tk, v, agora); }
     if (v.fase === 'bloco' && this.item === chave && !M.loc.fala && this.disse) { v.dur = Math.min(v.dur, agora - v.t0 + 0.25); }
-    if (this.conc) this.veConcurso(dt); if (!e.dj || !this.conversa || this.guiada) return;
+    if (this.conc) this.veConcurso(dt); if (!e.dj || !this.conversa || this.guiada || M.cena?.forte) return;
     // interjeições a meio da música, com a música baixa
     if (v.fase === 'musica' && tk && !M.loc.fala && !this.conc && !this.g.n.falando) { this.tcalma -= dt; const resta = v.t0 + this.dura(this.i, v) - agora; if (this.tcalma < 0 && resta > 20) { this.tcalma = this.conversa > 1 ? rnd(30, 55) : rnd(55, 95); const x = Math.random(); this.fala(x < 0.16 ? [['dj', F.VINHETA[e.id]]] : x < 0.24 ? this.concursoAbre() || this.conversaDe(e) : this.conversaDe(e)); } else if (resta < 6.5 && resta > 4 && !this.saiu && Math.random() < 0.5) { this.saiu = 1; this.fala([['dj', this.troca(this.pesca('saiu', F.SAIU), M.fx)]]); } }
   }
   entra(v, chave, agora) {
     const M = this.M, A = M.A, i = this.i, e = this.est, bloco = v.fase === 'bloco', f = bloco ? CAMAS[e.cama] : this.faixaDe(i, v.k); if (!f) { this.item = chave; return; } if (this.espera === f.id) return; const ant = this.tk;
-    const toca = () => { if (!this.on || this.i !== i || this.item === chave) return; if (!M.cabe()) return; const t0 = bloco ? A.ctx.currentTime + 0.05 : v.t0; this.item = chave; this.saiu = 0; if (this.tk) M.solta(this.tk, bloco ? 0.5 : 1.4); const tk = this.tk = M.cria(f, A.radioG, { t0, rev: A.rev, inicio: f.minha && agora - v.t0 < 8 ? 0 : undefined }); tk.radio = 1; M.fx = bloco ? M.fx : f; if (!bloco) M.mudou(f, 'radio'); this.disse = 0; if (bloco) this.bloco(e, v); else if (e.dj && this.conversa && agora - v.t0 < 3 && Math.random() < (ant ? 0.75 : 0.3)) { this.fala([['dj', this.troca(this.pesca('an' + e.dj, F.ANUNCIA[e.dj]), f)]]); } };
-    if (f.minha) { this.espera = f.id; toca(); this.espera = null; return; } const am = partitura(f).amostras(); if (A.banco.tem(am)) { this.espera = null; toca(); } else { this.espera = f.id; A.forja.quando(am).then(() => { if (this.espera === f.id) this.espera = null; }); }
+    const toca = () => { if (!this.on || this.i !== i || this.item === chave) return; if (!M.cabe()) return; const t0 = bloco ? A.ctx.currentTime + 0.05 : v.t0; this.item = chave; this.saiu = 0; if (this.tk) M.solta(this.tk, bloco ? 0.5 : 1.4); const tk = this.tk = M.cria(f, A.radioG, { t0, rev: A.rev, inicio: bloco ? 0 : gravada(f) && agora - v.t0 < 8 ? 0 : undefined }); tk.radio = 1; M.fx = bloco ? M.fx : f; if (!bloco) M.mudou(f, 'radio'); this.disse = 0; if (bloco) this.bloco(e, v); else if (e.dj && this.conversa && agora - v.t0 < 3 && Math.random() < (ant ? 0.75 : 0.3)) { this.fala([['dj', this.troca(this.pesca('an' + e.dj, F.ANUNCIA[e.dj]), f)]]); } };
+    if (gravada(f)) { this.espera = f.id; toca(); this.espera = null; return; } const am = partitura(f).amostras(); if (A.banco.tem(am)) { this.espera = null; toca(); } else { this.espera = f.id; A.forja.quando(am).then(() => { if (this.espera === f.id) this.espera = null; }); }
   }
   // ---------- Escolher o que se diz ----------
   // Uma frase que ainda não tenha saído há pouco tempo
