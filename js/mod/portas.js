@@ -56,18 +56,20 @@ export default class Portas {
     const g = this.g, n = this.n, J = g.player, P = J.pos, h = g.sky.hour; let l = null, m = 1.75, u = 0; for (const q of this.aqui) { const b = q.b, dx = P.x - b.x, dz = P.z - b.z, d = dx * b.nx + dz * b.nz, k = dx * b.nz - dz * b.nx; if (d > 0 && d < m && abs(k) < b.w + 0.3 && abs(P.y - b.y) < 1.2) { m = d; l = q; u = k; } }
     if (l) {
       const a = aberta(l, h); if (n.accao('porta:loja', a ? `Entrar · ${l.nome}` : `Fechado · ${horas(l)}`, { d: 0.3 + m * 0.4 })) { if (a) this.entra(l); else this.batente(l); return; }
+      const R = n.m.roubos; if (!a && R?.pode() && n.accao('porta:arromba', 'Arrombar a porta', { tecla: 'G', d: 0.3 + m * 0.4 })) { R.porta(l, l.b, () => this.entra(l, true)); return; }
       if (a && m < 0.62 && abs(u) < l.b.w - 0.1 && this.anda(-l.nx, -l.nz)) { if ((this.emp += dt) > EMPURRA) { this.emp = 0; this.entra(l); } } else this.emp = 0; return;
     }
     this.emp = 0; if (J.speed > 5.2) return; const q = this.C.perto(P.x, P.z, 1.7, 3).find(q => { const dx = P.x - q.x, dz = P.z - q.z; return dx * q.nx + dz * q.nz > 0.1 && abs(dx * q.nz - dz * q.nx) < 0.85 && abs(P.y - q.y) < 1.2 && sin(J.yaw) * -q.nx + cos(J.yaw) * -q.nz > 0.2; }); if (q) this.V.aviso(q);
   }
   batente(l) { const g = this.g, b = l.b; gesto(g, 'mexe', { seg: 0.9, alvo: new THREE.Vector3(b.x, b.y + 1.2, b.z) }); g.audio.porta?.('chapa', b.x, b.y + 1.2, b.z); }
-  async entra(l) {
-    const n = this.n; if (this.indo) return; this.indo = true; try { const s = this.sala(l); if (!s) return; s.rua = l; n.salas.set(s.id, s); if (!await s.entra()) { s.desmonta(); n.salas.delete(s.id); } } catch (e) { n.erro('portas', e); } finally { this.indo = false; }
+  // vazia: por uma porta arrombada, com a loja fechada
+  async entra(l, vazia) {
+    const n = this.n; if (this.indo) return; this.indo = true; try { const s = this.sala(l); if (!s) return; s.rua = l; s.vazia = !!vazia; n.salas.set(s.id, s); if (!await s.entra()) { s.desmonta(); n.salas.delete(s.id); } } catch (e) { n.erro('portas', e); } finally { this.indo = false; }
   }
   sala(l) { return l.t === 'cantina' ? this.n.m.lojas?.daRua(l) : salaDe(l, this); }
   // Também se sai a andar: contra a porta, sem carregar em nada. De uma loja com coisas por pagar no saco, não
   saida(dt) {
-    const g = this.g, s = this.n.dentro, P = g.player.pos, x = P.x - s.O.x - s.saidaP[0], z = P.z - s.O.z; if (abs(x) < 0.55 && z > s.F / 2 - 0.72 && s === this.n.dentro && !s.itens?.length && this.n.livre() && !this.n.act && this.anda(0, 1)) { if ((this.emp += dt) > EMPURRA) { this.emp = 0; s.sai(); } } else this.emp = 0;
+    const g = this.g, s = this.n.dentro, P = g.player.pos, x = P.x - s.O.x - s.saidaP[0], z = P.z - s.O.z; if (abs(x) < 0.55 && z > s.F / 2 - 0.72 && s === this.n.dentro && (!s.itens?.length || s.vazia) && this.n.livre() && !this.n.act && this.anda(0, 1)) { if ((this.emp += dt) > EMPURRA) { this.emp = 0; s.sai(); } } else this.emp = 0;
   }
   // A cantina aberta mais perto de um sítio
   cantina(x, z) { const h = this.g.sky.hour; let b = null, m = 420; for (const l of this.L) if (l.t === 'cantina' && aberta(l, h)) { const d = hypot(l.x - x, l.z - z); if (d < m) { m = d; b = l; } } return b; }

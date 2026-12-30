@@ -67,7 +67,7 @@ export class Servicos {
       case 'oficina': B(l.lava ? 'Lavar o carro' : 'Tratar do carro', () => this.carro(s, l)); break;
       case 'hotel': B('Pedir um quarto', () => this.quarto(s, l)); break;
       case 'telefones': B('Capas e toques', () => this.telefone(s, l)); break;
-      case 'ferragem': B('Ver o material', () => n.m.lote?.loja(nome, s.e)); break;
+      case 'ferragem': B('Ver o material', () => this.ferragem(s, l, nome)); break;
       case 'moveis': B('Ver os móveis', () => encomendas(n, { quem: nome, e: s.e, salta: 3 })); break;
       case 'livros': B('Ver os livros', () => this.livros(s, l)); L('leitura', s.lug[0], s.lug[1] + 0.75, 1.0, 'Sentar a ler', () => this.senta_ler(s, l), () => this.meus.size > 0); break;
       case 'banco': B(`Falar com ${nome}`, () => this.banco(s, l)); L('atm', ...s.atm, 1.05, 'Caixa automática', () => this.banco(s, l, true)); break;
@@ -77,7 +77,11 @@ export class Servicos {
       case 'fotos': B(`Tirar retratos · ${kz('servico', 500)}`, () => this.retrato(s, l)); break;
     } n.m.familia?.pedido.balcao(k, s, l); void g;
   }
-  chegou(s, l) { s.ola = 0.9; this.n.ensina('lojas-rua'); void l; }
+  // Na ferragem há o material da obra e há ferramentas de mão
+  ferragem(s, l, nome) {
+    const n = this.n, R = n.m.roubos, obra = () => n.m.lote?.loja(nome, s.e); if (!R) return obra(); return n.menu({ titulo: l.nome, sub: `Ao balcão: ${nome}`, voltar: 'Só estou a ver', itens: [{ nome: 'Material para a obra', desc: 'Cimento, blocos, zinco e tintas para a tua casa', faz: () => n.daqui(0.05, obra) }, { nome: 'Ferramentas', desc: 'Pé-de-cabra e berbequim', faz: () => n.daqui(0.05, () => R.loja(['pe', 'berbequim'], 'Ferramentas', l.nome)) }] });
+  }
+  chegou(s, l) { if (s.vazia) return; s.ola = 0.9; this.n.ensina('lojas-rua'); void l; }
   saiu(s, l) { s.escuro = false; void l; }
   dentro(s, l, p, dt) { if (s.ola > 0 && (s.ola -= dt) <= 0) this.fala(s, OLA[l.bar ? 'bar' : l.homem ? 'homem' : l.lava ? 'lava' : l.placa === 16 ? 'alfaiate' : l.t] || OLA.comida); }
 

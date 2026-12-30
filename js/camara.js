@@ -18,7 +18,7 @@ export function recolhe(g, C, x, y, z, dist, dt) {
     if (D < C.d - 0.55) { const c = 0.6 / C.d, a = F.cast(t.x, t.y, t.z, x + z * c, y, z - x * c, C.d, G.RAY_CAM), b = !a && F.cast(t.x, t.y, t.z, x - z * c, y, z + x * c, C.d, G.RAY_CAM); if (!a && !b) { C.fino = (C.fino || 0) + dt; if (C.fino < 1.2) D = C.d; } else C.fino = 0; }
   } else C.fino = 0;
   // Paredes que aí vêm de lado: encurta-se um pouco antes de lá chegar, e a imagem não dá um salto
-  if (dist > 1.5 && !g.player.car) { let m = 1; for (const s of [-1, 1]) { const c = cos(0.34), n = sin(0.34) * s, h = F.cast(t.x, t.y, t.z, x * c + z * n, y, z * c - x * n, C.d, G.RAY_CAM); if (h) m = min(m, h.timeOfImpact / C.d); } C.perto = damp(C.perto ?? 1, 1 - (1 - m) * 0.42, m < (C.perto ?? 1) ? 5 : 2.4, dt); D = min(D, max(1.1, C.d * C.perto)); } else C.perto = 1;
+  if (dist > 1.5) { let m = 1; for (const s of [-1, 1]) { const c = cos(0.34), n = sin(0.34) * s, h = F.cast(t.x, t.y, t.z, x * c + z * n, y, z * c - x * n, C.d, G.RAY_CAM); if (h) m = min(m, h.timeOfImpact / C.d); } C.perto = damp(C.perto ?? 1, 1 - (1 - m) * 0.42, m < (C.perto ?? 1) ? 5 : 2.4, dt); D = min(D, max(1.1, C.d * C.perto)); } else C.perto = 1;
   if (D < C.d - 0.02) { C.d = max(D, C.d - dt * (D < C.d * C.perto - 0.05 ? 60 : 8)); C.colou = 0.35; } return C.real = max(0.22, min(D, C.d + 0.02));
 }
 // Quem anda sem mexer na câmara vê-a rodar devagar para trás de si. De costas ou de lado parado não se mexe. tel: num telemóvel é mais ligeira, que o

@@ -56,6 +56,7 @@ export const NOMES = [
   'juntos', // A rua de todos: quem está perto uns dos outros vê os mesmos carros e a mesma gente
   'corridas', // A Liga das Ruas: circuitos com arco, rivais, eliminação e contra-relógio
   'ofensiva', // A roleta do dia e os dias seguidos
+  'roubos', // As ferramentas dos assaltos: gazua, pé-de-cabra, berbequim e carga; lojas fechadas à noite
   // guardado até acabarem os três capítulos (pedido 88): 'futebol', // Futebol a sério: sete campos, jogo amigável e a Taça dos Bairros
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista

@@ -31,6 +31,7 @@ class Baloes {
   }
   // Quem está a falar já tem o balão por cima da cabeça
   ocupa(a) { return this.e.some(b => b.t > 0 && b.alvo === a); }
+  cala(a) { for (const b of this.e) if (b.t > 0 && b.alvo === a) b.t = 0; }
   // O que se diz na rua sem ser para o jogador. No telemóvel é raro: uma de cada vez, só a pé, de quem está mesmo perto, e nunca por cima de outra coisa para ler
   solta(alvo, texto, seg, alt) {
     const g = this.g; if (g.tel?.calado) { const p = alvo.pos || alvo, J = g.player; if (J.car || g.missions.run || g.hud.leg.L || g.avisos.A || this.e.some(b => b.t > 0) || g.time < (this.ts || 0) || texto.length > 52 || Math.hypot(p.x - J.pos.x, p.z - J.pos.z) > 9) return false; this.ts = g.time + rnd(16, 28); }

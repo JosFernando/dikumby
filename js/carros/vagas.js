@@ -7,6 +7,7 @@ import { Vehicle } from '../vehicle.js';
 import { escolhe, bairro } from './mistura.js';
 import { abertaPor, formaDe } from './capota.js';
 import { Perto, hash2 } from '../util.js';
+import { G } from '../physics.js';
 const PERTO = { movel: 5, baixa: 8, media: 13, alta: 19, ultra: 27 }, LONGE = { movel: 14, baixa: 34, media: 60, alta: 90, ultra: 140 }, RAIO = { movel: 110, baixa: 150, media: 180, alta: 210, ultra: 240 };
 const OCUP = { centro: 0.78, popular: 0.6, rico: 0.72, novo: 0.8, porto: 0.6, campo: 0.35, praia: 0.7 };
 
@@ -14,10 +15,12 @@ export class Vagas {
   constructor(T) {
     this.T = T; const g = this.g = T.game; this.lista = g.city.parking; this.idx = new Perto(60); this.lista.forEach((p, i) => this.idx.poe(i, p[0], p[2])); const q = g.qname; this.np = PERTO[q] || 13; this.nl = LONGE[q] || 60; this.r = RAIO[q] || 180; this.t = 0; this.perto = []; this.longe = []; this.info = new Map(); this.vaga = new Map();
   }
+  // Um lugar com uma parede lá dentro nunca leva carro: a física atirava-o ao ar
+  parede(p, y) { const f = this.g.phys, s = Math.sin(p[3]), c = Math.cos(p[3]); for (const b of [-1.7, 0, 1.7]) for (const l of [-0.7, 0.7]) { const h = f?.cast(p[0] + s * b + c * l, y + 0.9, p[2] + c * b - s * l, 0, 1, 0, 0.04, G.RAY_STATIC); if (h && (h.timeOfImpact ?? h.toi) < 1e-4) return true; } return false; }
   // O que está neste lugar: sai sempre o mesmo, até se ir embora do bairro
   dados(i) {
     let o = this.info.get(i); if (o !== undefined) return o; const g = this.g, p = this.lista[i], h = k => hash2(i * 13 + k, 977 + k * 31), b = bairro(p[0], p[2]), x = p[0], z = p[2]; o = null;
-    if (h(1) < (OCUP[b] ?? 0.65)) { let t = escolhe(x, z, g.sky.hour, true, h(2)); if (SPECS[t].L > 6.2) t = 'furgao'; const S = SPECS[t], cs = coresDe(t), chao = g.city.ground(x, z), laje = p[1] > chao + 0.3, y = laje ? p[1] : chao, s = Math.sin(p[3]), c = Math.cos(p[3]), pit = laje ? 0 : -Math.atan2(g.city.ground(x + s * 1.4, z + c * 1.4) - g.city.ground(x - s * 1.4, z - c * 1.4), 2.8) / 2, a = p[3] / 2 + (h(7) - 0.5) * 0.03, dl = (h(8) - 0.5) * 0.22, df = (h(9) - 0.5) * Math.max(0, 6.4 - S.L) * 0.5; o = { i, tipo: t, S, cor: cs[(h(3) * cs.length) | 0], placa: PLACAS[N_PROPRIAS + ((h(4) * (PLACAS.length - N_PROPRIAS)) | 0)], frase: (h(5) * 16) | 0, sujo: 0.15 + h(6) * 0.6, p: { x: x + c * dl + s * df, y, z: z - s * dl + c * df }, yaw: a * 2, q: { x: Math.sin(pit) * Math.cos(a), y: Math.sin(a) * Math.cos(pit), z: -Math.sin(pit) * Math.sin(a), w: Math.cos(a) * Math.cos(pit) } }; o.c = new THREE.Color(o.cor); o.pl = placaUV(o.placa, new THREE.Vector4()); }
+    if (h(1) < (OCUP[b] ?? 0.65)) { let t = escolhe(x, z, g.sky.hour, true, h(2)); if (SPECS[t].L > 6.2) t = 'furgao'; const S = SPECS[t], cs = coresDe(t), chao = g.city.ground(x, z), laje = p[1] > chao + 0.3, y = laje ? p[1] : chao; if (this.parede(p, y)) { this.info.set(i, null); this.vaga.set(i, Infinity); return null; } const s = Math.sin(p[3]), c = Math.cos(p[3]), pit = laje ? 0 : -Math.atan2(g.city.ground(x + s * 1.4, z + c * 1.4) - g.city.ground(x - s * 1.4, z - c * 1.4), 2.8) / 2, a = p[3] / 2 + (h(7) - 0.5) * 0.03, dl = (h(8) - 0.5) * 0.22, df = (h(9) - 0.5) * Math.max(0, 6.4 - S.L) * 0.5; o = { i, tipo: t, S, cor: cs[(h(3) * cs.length) | 0], placa: PLACAS[N_PROPRIAS + ((h(4) * (PLACAS.length - N_PROPRIAS)) | 0)], frase: (h(5) * 16) | 0, sujo: 0.15 + h(6) * 0.6, p: { x: x + c * dl + s * df, y, z: z - s * dl + c * df }, yaw: a * 2, q: { x: Math.sin(pit) * Math.cos(a), y: Math.sin(a) * Math.cos(pit), z: -Math.sin(pit) * Math.sin(a), w: Math.cos(a) * Math.cos(pit) } }; o.c = new THREE.Color(o.cor); o.pl = placaUV(o.placa, new THREE.Vector4()); }
     this.info.set(i, o); return o;
   }
   // Lugar vazio? E lugar guardado para um carro do jogador que ficou lá, mesmo quando ele anda longe

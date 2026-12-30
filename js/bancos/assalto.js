@@ -17,11 +17,12 @@ import { Planos, guiado, vaiPara } from '../cap1/cenas.js';
 import { rumo, semFicar } from '../missoes/golpe.js';
 import { S0 } from '../missoes/golpe_sala.js';
 import { maco } from './balcao.js';
+import { Cofre } from '../roubos/cofre.js';
 import { dampAngle, fmtKz, smooth, wrapAngle } from '../util.js';
 const { sin, cos, atan2, hypot, abs, min, max, ceil, random, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SUL = PI, BAIXO = V(0, -1, 0), CIMA = V(0, 1, 0), pick = L => L[(random() * L.length) | 0], K0 = [0, 0, 0, 0];
 const A = V(), B = V(), F = V(), L = V(), P = V(), D = V(), PUNHO = V(0.03, -0.12, 0.035);
-// Segundos até a polícia chegar, e quanto demora a fechadura do cofre
-const POLICIA = 150, TARDE = 35, FECHADURA = 22, CHEIO = 7000;
+// Segundos até a polícia chegar
+const POLICIA = 150, TARDE = 35, CHEIO = 7000;
 
 // ---------- O que se veste e o que se leva ----------
 // Lenço por cima do nariz, com a ponta para baixo, preso ao osso da cabeça
@@ -46,7 +47,7 @@ const chao = e => { quieto(e); e.senta = 0; e.mao = null; e.gesto(POSE.refem, 1e
 
 class Roubo {
   constructor(m, s) {
-    Object.assign(this, { m, g: m.g, n: m.n, p: m.p, s, b: s.banco, kz: 0, t: POLICIA, anda: false, fora: false, sir: 0, act: null, mandou: 0, cofreT: -1, nivel: 3, L: new Set(), tx: '', deu: 0 }); this.saco = saco(this.g); this.saco.scale.setScalar(0.72); this.mE = new Leva('E'); this.mD = new Leva('D'); for (const k of [this.mE, this.mD]) k.v = 3.4; this.V = [];
+    Object.assign(this, { m, g: m.g, n: m.n, p: m.p, s, b: s.banco, kz: 0, t: POLICIA, anda: false, fora: false, sir: 0, act: null, nivel: 3, L: new Set(), tx: '', deu: 0 }); this.saco = saco(this.g); this.saco.scale.setScalar(0.72); this.mE = new Leva('E'); this.mD = new Leva('D'); for (const k of [this.mE, this.mD]) k.v = 3.4; this.V = [];
     this.nota = maco(this.g, 3); this.nota.visible = false; this.g.scene.add(this.nota); m.noFim(() => this.limpa());
   }
   limpa() { const p = this.p; p.forcaMira = null; p.carga = 0; if (p.aposPose === this.f) p.aposPose = null; for (const l of ['E', 'D']) maoLivre(p.b, l); semAlca(this.saco); this.saco.removeFromParent(); this.nota.removeFromParent(); this.cara?.removeFromParent(); for (const v of this.V) v.m.removeFromParent(); this.g.hud.timer(); }
@@ -78,21 +79,13 @@ class Roubo {
     if (!this.fora) { this.t -= dt * (this.b.gA ? 1 : 1.35); g.hud.timer(max(0, this.t)); if (this.t < 10 && g.time > this.sir) { this.sir = g.time + 1; g.audio.tone?.(620, 620, 0.05, 0.05, 'square'); } if (this.t <= 0) { this.fora = true; this.t = 25; g.hud.timer(); this.b.poe('alarme'); this.m.junto(this.m.fala('Polícia', 'Saiam com as mãos no ar!')); } return; }
     if ((this.t -= dt) < 0 && this.nivel < 5) { this.t = 25; this.nivel++; } if (g.time > this.sir) { this.sir = g.time + 0.5; this.alto ^= 1; g.audio.fundo?.('r_alarme', 0.22, 0.7); }
   }
-  // ---------- O gerente ----------
-  async gerente(e) {
-    const { m, b, s } = this, vive = () => !e.gone && this.n.dentro === s; this.mandou = 1; const R = new Rende(e); quieto(e); e.gesto(POSE.senta, 0.01); await m.dorme(0.5); e.senta = 0; e.larga?.(); await m.dorme(0.5); let C = [[7.5, 0.05], [7.35, 1.83], [6.1, 1.83]], fim = [1.02, -4.42], seg = 0;
-    const anda = async () => { let la = false; e.ia = (q, dt) => { e.tr = 9; e.rodeio = 0; e.bate = false; const x = e.pos.x - s.O.x, z = e.pos.z - s.O.z; let [X, Z] = C.length ? C[0] : rumo(x, z, ...fim); const d = hypot(X - x, Z - z); if (C.length && d < 0.3) C.shift(); if (!C.length && hypot(fim[0] - x, fim[1] - z) < 0.22) { la = true; return { sp: 0, yaw: fim[2] ?? SUL, k: 7 }; } return { tx: X - x, tz: Z - z, sp: 2.5, k: 8, livre: true }; }; seg = 0; await m.espera(dt => { seg += dt || 0; return la || !vive() || seg > 26; }); if (vive() && !la) { const q = this.w(fim[0], 0, fim[1]); e.pos.x = q.x; e.pos.z = q.z; } };
-    await anda(); if (!vive()) return; e.yaw = SUL; R.larga(); const D_ = new Leva('D'), E_ = new Leva('E'), PA = V(0, 0, -1), CI = V(0, 1, 0.15).normalize(), y = this.w(0, 0, 0).y; e.aposPose = (c, dt) => { const a = 0.25 + 0.55 * sin(b.roda * 1.6); D_.vai(A.set(s.O.x + 1.5 + cos(a) * 0.4, y + 1.15 + sin(a) * 0.4, s.O.z - 4.93), PA, CI, 16); E_.vai(B.set(s.O.x + 0.78, y + 1.34, s.O.z - 5.0), PA, CI, 16); inclina(c, 0.1); D_.faz(c, dt, 0.35); E_.faz(c, dt, 0.9); };
-    this.diz(e, 'Fechadura de tempo. É esperar!', 3); this.cofreT = FECHADURA; await m.espera(dt => { this.cofreT -= dt || 0; b.roda += (dt || 0) * (this.cofreT < 1.2 ? 6 : 0.9); return this.cofreT <= 0 || !vive(); }); if (!vive()) return; e.aposPose = null; if (e._b) for (const l of ['E', 'D']) maoLivre(e._b, l);
-    const R2 = new Rende(e); C = [[-0.2, -3.9]]; fim = [-0.7, -3.2, 0.5]; this.g.audio.golpe?.('chapa', 0.5); await m.dorme(0.3); await anda(); b.cofre(true); this.g.audio.porta?.('ferro', ...this.w(1.5, 1.2, -5.2).toArray()); this.g.audio.tone?.(70, 44, 1.1, 0.22, 'sawtooth'); this.diz(e, 'Está aberto! Leve e vá-se embora!', 3); await m.dorme(1.6); R2.larga(); if (vive()) chao(e);
-  }
 }
 
 // ---------- Primeira parte: dentro do banco ----------
 const GRITO = ['Aiué, minha mãe!', 'Calma! Calma!', 'Eu só vim pagar a luz!', 'Ninguém se mexe, avó!', 'Leva a minha senha, leva!'];
 async function dentro(m) {
   const { g, n, p } = m, s = n.dentro; if (s?.id !== 'sede') m.falha('O banco já fechou'); semFicar(m); const b = s.banco, G = b.G, W = n.m.armas; s.fila?.fecha(); const R = m.r = new Roubo(m, s); m.d.kz = 0; b.normal(); b.presa = true; s.def.armas = true; m.noFim(() => { s.def.armas = false; }); m.semPolicia(); n.m.portas?.S?.assaltaram?.();
-  const vivos = (...Q) => Q.map(o => o?.e).filter(e => e && !e.gone && !e.corta), fila = vivos(...G.fila, ...G.reserva), sent = vivos(...G.sentados), caixas = vivos(G.caixa2, G.lueji, G.outra), ger = vivos(G.gerente)[0], ze = vivos(G.ze)[0]; for (const e of [...fila, ...sent, ...caixas, ger, ze]) if (e) { e.intocavel = true; quieto(e); }
+  const vivos = (...Q) => Q.map(o => o?.e).filter(e => e && !e.gone && !e.corta), fila = vivos(...G.fila, ...G.reserva), sent = vivos(...G.sentados), caixas = vivos(G.caixa2, G.lueji, G.outra), ger = vivos(G.gerente), ze = vivos(G.ze)[0]; for (const e of [...fila, ...sent, ...caixas, ...ger, ze]) if (e) { e.intocavel = true; quieto(e); }
   for (const k in VALOR) { const q = VALOR[k], o = q.m(g); o.position.copy(R.w(...q.p)); g.scene.add(o); R.V.push({ ...q, m: o, k }); }
 
   // O lenço, a arma e o salão no chão
@@ -104,7 +97,7 @@ async function dentro(m) {
     };
     H.vai(k.x, k.z, SUL, 2.6); Q.ve(pt(-0.75, 1.62, 5.6), rosto(1.48), 33, { ate: pt(-0.5, 1.6, 5.85), seg: 3, dura: 0.35, livre: true, cine: true }); let e = 0; await m.espera(dt => (e += dt || 0) > 3 || H.la && abs(wrapAngle(p.yaw - SUL)) < 0.12); fase = 1; await m.dorme(1.15); if (!cara.parent) p.b.bones[4].add(cara); cara.position.y = 0; cara.scale.setScalar(1);
     H.apos = null; for (const l of ['E', 'D']) maoLivre(p.b, l); R.costas(); W.escolhe(arma, 1); g.audio.tiro?.('recarga', p.pos.x, p.pos.y + 1.2, p.pos.z); const alvo = p.forcaMira = R.w(-1.6, 1.35, 3); Q.ve(pt(2.55, 2.05, 10.1), pt(-2.2, 1.0, 5.4), 56, { ate: pt(2.2, 1.95, 9.8), seg: 4, dura: 0.01, livre: true, cine: true });
-    m.junto(m.fala(n.nome(), 'Isto é um assalto! Toda a gente no chão!')); await m.dorme(0.5); fila.forEach((e, i) => n.daqui(0.1 + i * 0.22, () => { if (!e.gone) { chao(e); R.diz(e, GRITO[i % GRITO.length], 2.2); } })); for (const e of [...sent, ...caixas]) { n.daqui(0.15 + random() * 0.5, () => { if (e.gone) return; if (caixas.includes(e)) { e.larga(); e.mao = null; } else { e.mao = null; e.gesto(POSE.senta, 1e9); } new Rende(e); }); } n.daqui(1.7, () => R.diz(sent[1], GRITO[3], 2)); g.audio.voz?.('susto', p.pos.x - 4, p.pos.y + 1.4, p.pos.z - 2);
+    m.junto(m.fala(n.nome(), 'Isto é um assalto! Toda a gente no chão!')); await m.dorme(0.5); fila.forEach((e, i) => n.daqui(0.1 + i * 0.22, () => { if (!e.gone) { chao(e); R.diz(e, GRITO[i % GRITO.length], 2.2); } })); for (const e of [...sent, ...ger, ...caixas]) { n.daqui(0.15 + random() * 0.5, () => { if (e.gone) return; if (caixas.includes(e)) { e.larga(); e.mao = null; } else { e.mao = null; e.gesto(POSE.senta, 1e9); } new Rende(e); }); } n.daqui(1.7, () => R.diz(sent[1], GRITO[3], 2)); g.audio.voz?.('susto', p.pos.x - 4, p.pos.y + 1.4, p.pos.z - 2);
     let t2 = 0; await m.espera(dt => { t2 += dt || 0; alvo.copy(R.w(-1.6 + 2.6 * smooth(0.8, 2.6, t2), 1.35, 3)); return t2 > 3; });
   }); Q.solta(); p.forcaMira = null;
 
@@ -122,22 +115,23 @@ async function dentro(m) {
     await m.dorme(0.35); ze.aposPose = null; if (ze._b) for (const l of ['E', 'D']) maoLivre(ze._b, l); chao(ze); p.forcaMira = null;
   }
 
-  // Por ordem de cada um: grade, portinhola, gerente, gavetas, cofre e o que mais houver
+  // Por ordem de cada um: grade, portinhola, cofre (com a ferramenta que se trouxe), gavetas e o que mais houver
   R.anda = true; R.tiro = W.ultTiro; const mundo = (x, z, y = 0) => { const q = R.w(x, y, z); return { x: q.x, y: q.y, z: q.z }; }, botao = mundo(...S0.botao), bate = (q, txt) => { p.yaw = atan2(q.x - p.pos.x, q.z - p.pos.z); return gesto(g, 'mexe', { seg: 0.5, alvo: { ...q, y: q.y + 1.2 } }); };
   const aberto = () => b.gk < 0.25, X = [], junta = (id, x, z, r, texto, quando, faz, tecla) => X.push({ id, x, z, r, texto, quando, faz, tecla });
   junta('grade', S0.botao[0], S0.botao[1] - 0.45, 1.25, () => b.gA ? 'Subir a grade e sair' : 'Baixar a grade da rua', () => g.time > (R.gT || 0) && (b.gA ? !!R.kz || R.fora : !R.kz && !R.sai), () => { R.gT = g.time + 1.6; bate({ ...botao, z: botao.z + 0.5 }); if (b.gA) { b.gv = 0.7; b.grade(0); R.sai = true; if (!R.carro) R.carro = carro(m); } else { b.gv = 0.7; b.grade(1); } g.audio.porta?.('ferro', botao.x, botao.y + 1, botao.z); });
   junta('porta', 5.9, 3.65, 1.1, 'Abrir a portinhola', () => !b.pA, () => { bate(mundo(5.9, 3)); b.portinhola(true); });
-  if (ger) junta('ger', 8.9, 0.6, 2.7, 'Mandar abrir o cofre', () => !R.mandou, () => { p.forcaMira = V(ger.pos.x, ger.pos.y + 0.9, ger.pos.z); p.yaw = atan2(ger.pos.x - p.pos.x, ger.pos.z - p.pos.z); n.daqui(1.4, () => { p.forcaMira = null; }); m.junto(m.falas([[n.nome(), 'O cofre. Agora, se faz favor.'], ['Gerente', 'Eu abro! Mas a fechadura demora.']])); m.junto(R.gerente(ger)); }); else R.mandou = 1, b.cofre(true);
+  const K = R.K = new Cofre(m, R), [cx, cz] = S0.cofre, longe = { x: -2.2, z: -3.6 }; junta('fura', cx + 0.25, cz, 1.3, 'Pôr o berbequim no cofre', () => K.livre && K.tem('berbequim'), () => K.fura()); junta('cola', cx + 0.25, cz, 1.3, 'Colar a carga', () => K.livre && K.tem('carga'), () => K.cola(), 'G'); junta('solta', cx + 0.25, cz, 1.4, 'Soltar a broca', () => K.e === 'presa', () => K.solta());
+  junta('nada', cx, cz, 1.3, 'Tentar abrir o cofre', () => K.livre && !K.da && !K.viu, () => { K.viu = 1; bate(mundo(cx, cz - 0.6)); m.junto(m.fala(n.nome(), 'Sem berbequim nem carga, isto não abre.')); });
   b.gav.forEach((o, i) => junta('gav' + i, o.onde[0], o.onde[1], 0.85, 'Esvaziar a gaveta', () => o.notas.visible, () => { o.uA = 1; g.audio.porta?.('abre', ...R.w(o.onde[0], 0.9, 2.5).toArray()); R.tira({ p: R.w(o.onde[0], 0.94, 2.5), kz: o.kz, vezes: o.kz > 400 ? 2 : 1, tira: k => { if (o.kz <= 400 || k) o.notas.visible = false; } }); }));
   b.macos.forEach((o, i) => junta('maco' + i, o.onde[0], o.onde[1], 1.0, 'Meter no saco', () => b.vA && o.visible, () => R.tira({ p: R.w(o.position.x, o.position.y + 0.1, o.position.z), kz: 500, vezes: 2, tira: k => { o.scale.y = k ? 1 : 0.5; if (k) o.visible = false; } })));
   let c17 = 0; const J17 = joia(g); J17.visible = false; g.scene.add(J17); m.noFim(() => J17.removeFromParent()); junta('c17', S0.c17[0], S0.c17[1], 1.1, () => c17 ? 'Levar as joias' : 'Abrir a caixa 17', () => b.vA && c17 < 2, () => { const q = R.w(S0.c17[0], 1.95, S0.c17[1] - 0.7); if (!c17) { c17 = 1; p.yaw = SUL; gesto(g, 'mexe', { seg: 0.6, alvo: q }); b.porta17(true); g.audio.porta?.('ferro', q.x, q.y, q.z); } else { c17 = 2; R.tira({ p: q, kz: 1200, coisa: J17 }); } });
   for (const v of R.V) junta('val:' + v.k, v.de[0], v.de[1], 1.0, v.nome, () => !v.levado, () => { v.levado = 1; R.tira({ p: v.m.position.clone(), kz: v.kz, coisa: v.m, feito: () => { if (v.diz) m.junto(m.fala(n.nome(), v.diz)); } }); });
   if (R.pistola) junta('pis', 0.75, 8.75, 1.0, 'Apanhar a pistola', () => R.pistola?.parent, () => { const o = R.pistola; gesto(g, 'apanha', { seg: 0.9, alvo: o.position }); n.daqui(0.55, () => { o.removeFromParent(); W.da('bengo', 15); g.hud.toast('Guardaste a pistola do Sô Zé', 'bom'); }); });
   const perto = f => { let q = null, md = 1e9; for (const x of X) { if (!f(x) || !x.quando()) continue; const d = R.ca(x.x, x.z); if (d < md) { md = d; q = x; } } return q; }, acha = id => X.find(x => x.id === id), cofre = { x: S0.cofre[0], z: S0.cofre[1] }, saida = { x: 0, z: 9.9 };
-  const plano = () => { const kz = R.kz ? ` · ${fmtKz(Math.round(R.kz))}` : ''; if (R.sai || R.kz && !b.gA) { if (R.sai || R.fora) return ['Foge pela porta da rua', saida]; } if (!b.gA && !R.kz) return ['Baixa a grade: o botão está ao lado da porta', acha('grade')]; if (!b.pA) return ['Abre a portinhola, à direita do balcão', acha('porta')]; if (!R.mandou) return ['Vai ao gabinete e manda o gerente abrir o cofre', acha('ger')]; const gav = perto(x => /^gav/.test(x.id)); if (!b.vA) { const f = R.cofreT > 0 ? `O cofre abre em ${ceil(R.cofreT)} s` : 'O gerente vai abrir o cofre'; return gav ? [`${f}. Esvazia as gavetas`, gav] : [f, cofre]; } const mc = !R.fora && perto(x => /^(maco|c17)/.test(x.id)); if (mc) return ['Enche o saco no cofre' + kz, mc]; return b.gA ? ['Sobe a grade e foge' + kz, acha('grade')] : ['Foge pela porta da rua', saida]; };
+  const plano = () => { const kz = R.kz ? ` · ${fmtKz(Math.round(R.kz))}` : ''; if (R.sai || R.kz && !b.gA) { if (R.sai || R.fora) return ['Foge pela porta da rua', saida]; } if (!b.gA && !R.kz) return ['Baixa a grade: o botão está ao lado da porta', acha('grade')]; if (!b.pA) return ['Abre a portinhola, à direita do balcão', acha('porta')]; const gav = perto(x => /^gav/.test(x.id)); if (K.e === 'pavio') return [K.texto, longe]; if (K.e === 'presa' || K.e === 'poe') return [K.texto, cofre]; if (K.livre && K.da) return [K.tem('berbequim') ? 'Põe o berbequim no cofre' : 'Cola a carga no cofre', cofre]; if (!b.vA) { if (gav) return [K.e ? 'Esvazia as gavetas enquanto o cofre cede' : 'Esvazia as gavetas' + kz, gav]; if (K.e) return [K.texto || 'O cofre está quase', cofre]; } const mc = !R.fora && perto(x => /^(maco|c17)/.test(x.id)); if (mc) return ['Enche o saco no cofre' + kz, mc]; return b.gA ? ['Sobe a grade e foge' + kz, acha('grade')] : ['Foge pela porta da rua', saida]; };
   await m.espera(dt => {
-    if (n.dentro !== s) return true; dt = dt || 0; R.tempo(dt); if (R.mexe(dt)) { m.semMarca(); return false; } if (b.presa && !b.gA && aberto() && (R.kz || R.sai)) b.presa = false; else if (b.gA) b.presa = true; const [txt, q] = plano(); if (txt !== R.tx) { R.tx = txt; m.obj(txt); } if (q) m.marcaEm(mundo(q.x, q.z), 0.75, 1.8); if (!n.livre()) return false;
-    let k = null, md = 9; for (const x of X) { if (!x.quando()) continue; const d = R.ca(x.x, x.z) / x.r; if (d < 1 && d < md) { md = d; k = x; } } if (k && n.accao('as:' + k.id, typeof k.texto === 'function' ? k.texto() : k.texto, { d: md - 5 })) k.faz(); return false;
+    if (n.dentro !== s) return true; dt = dt || 0; R.tempo(dt); K.anda(dt); if (R.mexe(dt)) { m.semMarca(); return false; } if (b.presa && !b.gA && aberto() && (R.kz || R.sai)) b.presa = false; else if (b.gA) b.presa = true; const [txt, q] = plano(); if (txt !== R.tx) { R.tx = txt; m.obj(txt); } if (q) m.marcaEm(mundo(q.x, q.z), 0.75, 1.8); if (!n.livre()) return false;
+    for (const T of ['E', 'G']) { let k = null, md = 9; for (const x of X) { if ((x.tecla || 'E') !== T || !x.quando()) continue; const d = R.ca(x.x, x.z) / x.r; if (d < 1 && d < md) { md = d; k = x; } } if (k && n.accao('as:' + k.id, typeof k.texto === 'function' ? k.texto() : k.texto, { tecla: T, d: md - 5 })) { k.faz(); break; } } return false;
   }); R.anda = false; m.semMarca(); m.obj(''); g.hud.timer(); if (!R.kz) m.falha('Saíste de mãos a abanar');
 }
 
