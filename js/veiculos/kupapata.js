@@ -141,7 +141,7 @@ export class Kupapatas {
   }
   // Quantas kingas andam na rua: poucas, menos à noite e à chuva
   poeKingas(dt) {
-    this.kT -= dt; if (this.kT > 0) return; this.kT = 2.5; const g = this.g, h = g.sky.hour, q = Math.max(1, Math.round((g.Q.motas ?? 3) * 0.6)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1), n = Math.round(q * (g.sky.rain > 0.4 ? 0.2 : 1) * (h < 5.4 || h > 21.5 ? 0.3 : 1)); if (this.kingas.size >= n) return; const s = g.traffic.spot(this.quente ? 60 : 24, 130); this.quente = true; if (!s || s.e.len <= 40) return; const quem = quemJa(POVO); if (quem) this.kingas.add(new Kinga(this, s, quem)); else this.kT = 0.5;
+    const g = this.g; if (g.fechada) { /* rua fechada para uma prova */ for (const k of [...this.kingas]) if (k.v.driver === k) k.fim(); this.kT = 1; return; } this.kT -= dt; if (this.kT > 0) return; this.kT = 2.5; const h = g.sky.hour, q = Math.max(1, Math.round((g.Q.motas ?? 3) * 0.6)) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1), n = Math.round(q * (g.sky.rain > 0.4 ? 0.2 : 1) * (h < 5.4 || h > 21.5 ? 0.3 : 1)); if (this.kingas.size >= n) return; const s = g.traffic.spot(this.quente ? 60 : 24, 130); this.quente = true; if (!s || s.e.len <= 40) return; const quem = quemJa(POVO); if (quem) this.kingas.add(new Kinga(this, s, quem)); else this.kT = 0.5;
   }
 
   // ================= Ir à pendura =================

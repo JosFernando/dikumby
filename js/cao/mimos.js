@@ -21,7 +21,7 @@ export class Mimos {
     const D = 2.35, q = yaw + s * 1.25; if (g.n && !g.n.vista) g.n.m.gente?.olho?.usa((P, A) => { P.set(J.pos.x + sin(q) * D, J.pos.y + 1.25, J.pos.z + cos(q) * D); A.set(J.pos.x + sin(yaw) * 0.42, J.pos.y + 0.52, J.pos.z + cos(yaw) * 0.42); return 46; }, this, 0.8); return true;
   }
   update(dt) {
-    const A = this.A; if (!A) return; const g = this.g, J = g.player, d = A.d, t = g.time - A.t0, I = g.input; if (!this.K.list.includes(d) || J.car || J.st !== 'foot' || J.aposPose === null || g.dying || g.cut) { this.acaba(true); return; }
+    const A = this.A; if (!A) return; const g = this.g, J = g.player, d = A.d, t = g.time - A.t0, I = g.input; if (!this.K.list.includes(d) || J.car || J.st !== 'foot' || J.aposPose === null || g.dying || g.cut || !d.enc || d.st === 'foge') { this.acaba(true); return; } /* assustou-se e fugiu: as mãos largam-no */
     A.perto = hypot(d.enc[0] - d.pos.x, d.enc[1] - d.pos.z) < 0.17 && (d.vira === undefined || abs(wrapAngle(d.yaw - d.vira)) < 0.4) && d.st !== 'foge'; if (A.perto && !A.tp) A.tp = g.time; const c = A.tp ? g.time - A.tp : 0;
     if (A.o.barriga && !A.fim && c > 1.9 && c < A.seg - 0.55) { if (!d.barriga) { d.barriga = 1; d.lado = A.s; g.audio.burst(0.12, 260, 120, 0.1); } } else d.barriga = 0;
     if (!A.fim && (hypot(I.moveX, I.moveY) > 0.4 && t > 0.7 || c > A.seg || !A.tp && t > 3.4)) { A.fim = g.time; g.n?.m.gente?.olho?.solta(this); } if (A.fim) d.barriga = 0;

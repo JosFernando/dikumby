@@ -56,7 +56,7 @@ export class Nuvem {
 
   // ---- Ligações ----
   abre() {
-    if (this.nova) return; const u = new URL(this.url); u.searchParams.set('sala', this.sala); u.searchParams.set('eu', this.eu); u.searchParams.set('ap', aparelho()); u.searchParams.set('d', TEL ? 't' : 'p'); u.searchParams.set('v', '2'); u.searchParams.set('r', '1'); let w; try { w = new WebSocket(u); w.binaryType = 'arraybuffer'; } catch { this.tenta = agora() + 5000; return; } this.nova = w; w.t = agora();
+    if (this.nova) return; const u = new URL(this.url); u.searchParams.set('sala', this.sala); u.searchParams.set('eu', this.eu); u.searchParams.set('ap', aparelho()); u.searchParams.set('d', TEL ? 't' : 'p'); u.searchParams.set('v', '2'); u.searchParams.set('r', '1'); const B = this.r.blq.map(b => b.k).join(''); if (B) u.searchParams.set('bl', B); let w; try { w = new WebSocket(u); w.binaryType = 'arraybuffer'; } catch { this.tenta = agora() + 5000; return; } this.nova = w; w.t = agora();
     w.onmessage = m => { if (typeof m.data !== 'string') { w.t = agora(); if (w === this.w || this.mais.includes(w)) this.move(w, new Uint8Array(m.data)); return; } let o; try { o = JSON.parse(m.data); } catch { return; } w.t = agora(); if (o.t === 'ola') { this.r.g.comum?.ouve(o); this.aceita(w, o); } else if (o.t === 'vivo') this.r.g.comum?.ouve(o); else if (w === this.w || this.mais.includes(w)) this.ouve(o, w); }; w.onclose = e => this.fechou(w, e.code, e.reason);
   }
   fecha(w, adeus) { if (!w) return; w.onclose = w.onmessage = null; try { if (adeus && w.readyState === 1) w.send('{"adeus":1}'); w.close(1000); } catch { /* já estava */ } }
@@ -85,14 +85,18 @@ export class Nuvem {
     else if (o.t === 'rua') { if (this.ve(o.id) === w) this.r.g.juntos?.ouve(o.id, o.r); }
     else if (o.t === 'todos') { for (const a of o.todos) { w.gente.add(a.id); if (a.s !== undefined) w.vagas[a.s] = a.id; if (this.ve(a.id) === w) this.poe(a.id, a.e); } }
     else if (o.t === 'fora') { w.gente.delete(o.id); this.arruma(); }
-    else if (o.t === 'recado' || o.t === 'prenda') this.r.daCasa(o); else if (o.t === 'mudo') this.r.calado(Number(o.ate) || 0);
+    else if (o.t === 'recado' || o.t === 'prenda') this.r.daCasa(o); else if (o.t === 'mudo') this.r.calado(Number(o.ate) || 0); else if (o.t === 'bloq') this.r.selado(o.id, o.k);
     else if (o.t === 'muda' && w === this.w) { const a = o.casa === w.casa ? null : o.casa; this.la = o.n || 0; if (a !== this.alvo) { this.alvo = a; this.erros = 0; if (a) { this.tenta = 0; setTimeout(() => this.vigia(), 40 + Math.random() * 300); } } }
   }
   // Larga as ligações que já não mostram ninguém que não se veja noutra. Quem não está em nenhuma sai do jogo, com dois segundos de espera: pode só estar a mudar
   arruma() { for (const m of [...this.mais].reverse()) if (m.readyState > 1 || this.mais.length > 3 || [...m.gente].every(i => this.ve(i) !== m)) { this.mais = this.mais.filter(x => x !== m); this.fecha(m, true); } for (const i of [...this.cru.keys()]) if (this.ve(i)) this.foi.delete(i); else if (!this.foi.has(i)) { this.foi.set(i, agora()); setTimeout(() => this.arruma(), 2600); } else if (agora() - this.foi.get(i) > 2500) this.tira(i); }
   tira(i) { this.cru.delete(i); this.foi.delete(i); this.r.sai(i); }
   // Uma queixa sobre alguém da mesma cidade, para quem gere o jogo ver. m é a posição do motivo na lista (js/mod/papo.js)
-  denuncia(id, m) { const w = this.ve(id); if (w?.readyState !== 1) return false; w.send(JSON.stringify({ den: { id, m } })); return true; }
+  denuncia(id, m, l) { return this.pede({ den: { id, m, ...(l && { l: 1 }) } }, id); }
+  // Bloquear: a máquina deixa de mostrar um ao outro e devolve o selo desse par, que o jogo guarda (js/rede.js)
+  bloqueia(id) { return this.pede({ bl: { id } }, id); }
+  desbloqueia(k) { for (const w of [this.w, ...this.mais]) if (w?.readyState === 1) w.send(JSON.stringify({ ds: k })); }
+  pede(o, id) { const w = this.ve(id) || this.w; if (w?.readyState !== 1) return false; w.send(JSON.stringify(o)); return true; }
   fechou(w, code, porque) {
     if (this.mais.includes(w)) { this.arruma(); return; } if (w === this.nova) { this.nova = null; if (this.w && !(code === 4003 && this.alvo)) { this.tenta = agora() + 3000; return; } } else if (w === this.w) { this.w = this.alvo = null; this.erros = 0; } else return; if (!this.quer) return;
     if (code === 4003 && this.aberta && (this.salta = (this.salta || 0) + 1) < 4) { this.larga(); this.limpa(); this.escolhe(this.sala).then(k => { this.sala = k; this.liga(); }); return; } if (code > 4005 && code < 4009) { this.ate = +(/^ate:(\d+)$/.exec(porque || '')?.[1] || 0); this.larga(); this.limpa(); this.r.estado({ 4006: 'fechada', 4007: 'barrado', 4008: 'manutencao' }[code]); return; } if (code === 4000 || code === 4003) { this.larga(); this.limpa(); this.r.estado(code === 4003 ? 'cheia' : 'recusado'); return; } if (code === 4004) { this.descansa('parado'); return; }

@@ -32,6 +32,7 @@ const FALA = {
   calmo: ['Assim está bem. Vamos falar.', 'Boa. Ninguém se magoa.', 'Calma. É só uma conversa.'],
 };
 
+const g_t = o => o.g.time;
 export class Agentes {
   constructor(pol) {
     this.pol = pol; this.g = pol.game; this.L = []; this.quem = []; this.K = 0; this.porta = 0; this.fim = null; this.tem = false; this.algemas = false; this.deCarro = false;
@@ -157,8 +158,8 @@ export class Agentes {
   tapado(e, x, z, l = 0.7, y = 0.6, fora = null) { return this.g.phys.cast(e.pos.x, e.pos.y + y, e.pos.z, x, 0, z, l, G.RAY_WHEEL, fora); }
   // Contorna paredes e carros: apalpa o caminho em frente e segue pelo lado mais livre. Muros baixos, passa-os por cima
   rumo(e, q, dt) {
-    const a = e.ag; if (!(q.sp > 0) || !a || e.gone) { if (a) a.desv = 0; return q; } const l = Math.hypot(q.tx, q.tz) || 1, x = q.tx / l, z = q.tz / l; if ((a.rumoT -= dt) < 0) {
-      a.rumoT = 0.13 + Math.random() * 0.05; const alc = Math.min(l, 1.2 + e.sp * 0.3), F = a.fora, h = this.tapado(e, x, z, alc, 0.55, F); if (!h) { if (a.desv && (a.livre = (a.livre || 0) + 1) > 1) a.desv = 0; } else { a.livre = 0; if (e.sp > 2.4 && this.salta(e, x, z)) return q; const s = a.desv ? Math.sign(a.desv) : Math.random() < 0.5 ? 1 : -1; let m = null; for (const d of [0.55, 1.1, 1.65, 2.3]) { for (const k of [s, -s]) { const w = d * k, c = Math.cos(w), n = Math.sin(w); if (!this.tapado(e, x * c + z * n, z * c - x * n, alc * 0.85, 0.55, F)) { m = w; break; } } if (m !== null) break; } a.desv = m ?? s * 2.6; }
+    const a = e.ag; if (!(q.sp > 0) || !a || e.gone) { if (a) a.desv = 0; return q; } /* já tem um caminho à volta (gente/rodeios.js), ou está à espera dele: os palpites paravam-no nos cantos */ if (e.nav && (e.nav.v || e.nav.ped)) { a.desv = 0; return q; } const l = Math.hypot(q.tx, q.tz) || 1, x = q.tx / l, z = q.tz / l; if ((a.rumoT -= dt) < 0) {
+      a.rumoT = 0.13 + Math.random() * 0.05; const alc = Math.min(l, 1.2 + e.sp * 0.3), F = a.fora, h = this.tapado(e, x, z, alc, 0.55, F); if (!h) { if (a.desv && (a.livre = (a.livre || 0) + 1) > 1) a.desv = 0; } else { a.livre = 0; if (e.sp > 2.4 && this.salta(e, x, z)) return q; const s = a.desv ? Math.sign(a.desv) : Math.random() < 0.5 ? 1 : -1; let m = null; for (const d of [0.55, 1.1, 1.65, 2.3]) { for (const k of [s, -s]) { const w = d * k, c = Math.cos(w), n = Math.sin(w); if (!this.tapado(e, x * c + z * n, z * c - x * n, alc * 0.85, 0.55, F)) { m = w; break; } } if (m !== null) break; } a.desv = m ?? 0; /* a apalpar há tempo de mais sem sair dali: que se procure o caminho a sério */ if (a.desv && g_t(this) - (a.desvT ||= g_t(this)) > 1.1) { a.desv = 0; a.desvT = 0; this.g.peds.pedeVolta?.(e, e.pos.x + q.tx, e.pos.z + q.tz); } if (!a.desv) a.desvT = 0; }
     } if (a.desv) { const c = Math.cos(a.desv), n = Math.sin(a.desv); q.tx = (x * c + z * n) * l; q.tz = (z * c - x * n) * l; } return q;
   }
   // Muro baixo entre ele e quem foge: passa-o com uma mão em cima

@@ -137,8 +137,9 @@ export class Nucleo {
 
   // O que se ganha a trabalhar, em missões, biscates e corridas: nas cidades da internet há horas em que rende a dobrar (js/comum.js).
   // Cada nível (js/mod/nivel.js) junta-lhe 1 %. Vendas, prendas, apostas e o que passa de um jogador para outro não contam
-  ganho(v) { return Math.round(v * (this.g.comum?.vezes || 1) * (this.m.nivel?.rende || 1)); }
-  ganha(v, motivo, calado) { const k = this.g.comum?.vezes || 1; this.recebe(this.ganho(v), motivo && k > 1 ? `${motivo} (${k === 2 ? 'a dobrar' : `×${String(k).replace('.', ',')}`})` : motivo, calado); }
+  get rende() { return Math.max(this.g.comum?.vezes || 1, this.m.ofensiva?.vezes || 1); } /* o evento da cidade ou o prémio da roleta (js/mod/ofensiva.js): conta o maior */
+  ganho(v) { return Math.round(v * this.rende * (this.m.nivel?.rende || 1)); }
+  ganha(v, motivo, calado) { const k = this.rende; this.recebe(this.ganho(v), motivo && k > 1 ? `${motivo} (${k === 2 ? 'a dobrar' : `×${String(k).replace('.', ',')}`})` : motivo, calado); }
 
   // As notas passam mesmo de mão em mão (js/gente/troca.js). dir: 1 paga quem joga, -1 recebe. Quem está do outro lado é a
   // pessoa com quem se fala, ou se acabou de falar; a pagar, serve também quem estiver ali à frente, calmo

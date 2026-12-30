@@ -3,7 +3,8 @@
 //  - No computador a imagem junta-se ao longo do tempo. A cena desenha-se com menos pontos do que o ecrã tem, cada vez com a câmara
 //    desviada uma fracção de ponto, e soma-se ao que já se viu nas imagens anteriores, levado para o sítio onde está agora. Ao fim de
 //    um instante há o pormenor do ecrã inteiro e arestas lisas pelo preço de uma imagem pequena.
-//  - No telemóvel é uma imagem só: arestas alisadas (FXAA) e ampliação cúbica.
+//    No telemóvel é o mesmo caminho, com contas mais curtas (Q.leve).
+//  - Aparelhos que perdem a imagem, ou sem telas de vírgula: uma imagem só, arestas alisadas (FXAA) e ampliação cúbica.
 // As telas reservam-se uma vez, no tamanho maior; mudar de resolução é só usar um canto delas, e por isso não custa nada (ver economia.js).
 import * as THREE from 'three';
 const V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', CORPOS = 8, NH = 32;
@@ -21,7 +22,7 @@ const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THRE
 
 export class Post {
   constructor(r, Q) {
-    this.r = r; this.Q = Q; this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.scene.add(this.q); this.junto = Q.junta !== false && !!r.getContext().getExtension('EXT_color_buffer_float'); this.f = 0; this.novo = true; this.mats = [];
+    this.r = r; this.Q = Q; this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.scene.add(this.q); this.junto = Q.junta !== false && !!r.getContext().getExtension('EXT_color_buffer_float'); this.corpos = Q.leve ? 5 : CORPOS; this.f = 0; this.novo = true; this.mats = [];
     const M = (u, f) => { const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: 'varying vec2 vUv;\n' + f, depthTest: false, depthWrite: false }); this.mats.push(m); return m; }, canto = { kk: this.kk = { value: new THREE.Vector2(1, 1) }, lm: this.lm = { value: new THREE.Vector2(1, 1) } }, todo = () => ({ kk: { value: new THREE.Vector2(1, 1) }, lm: { value: new THREE.Vector2(1, 1) } });
     this.down = M({ t: t(), px: v2(), first: n(0), ...todo() }, CANTO + 'uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=min(texture2D(t,K(vUv+o*px)).rgb,vec3(60.)); if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.7,2.2,l)/(1.+l*.06); } return c; } void main(){ gl_FragColor=vec4((s(vec2(-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.)))*.25,1.); }');
     this.up = M({ t: t(), b: t(), px: v2(), k: n(0.7) }, 'uniform sampler2D t,b; uniform vec2 px; uniform float k; void main(){ vec3 c=texture2D(t,vUv).rgb*.25; c+=(texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.125; c+=(texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb)*.0625; gl_FragColor=vec4(texture2D(b,vUv).rgb+c*k,1.); }');
@@ -61,9 +62,9 @@ export class Post {
       void main(){ ivec2 i=ivec2(gl_FragCoord.xy); vec4 q=texelFetch(t,i,0); vec3 c=min(q.rgb,vec3(200.)); if(useAO>.5) c*=(texture2D(ao,K(vUv+px*vec2(1.5,.5))).r+texture2D(ao,K(vUv-px*vec2(1.5,.5))).r+texture2D(ao,K(vUv+px*vec2(-.5,1.5))).r+texture2D(ao,K(vUv+px*vec2(.5,-1.5))).r)*.25;
         float z=texelFetch(d,i,0).r*2.-1.; z=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x)); c=tinta(halo(tm(c),vUv)); gl_FragColor=vec4(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),dot(c,vec3(-.25,.5,-.25)),q.a>1.05?-z:z); }`);
     // 2) Junta: c = imagem pequena de agora, h = o que já se juntou (no quarto canal, quanta confiança merece)
-    const o4 = () => ({ value: Array.from({ length: CORPOS }, () => new THREE.Vector4()) });
-    this.junta = M({ c: t(), h: t(), sz: v2(), rz: v2(), jt: v2(), pm: { value: new THREE.Matrix4() }, rd: v3(), rx: v3(), ry: v3(), longe: n(1000), fr: n(0), nova: n(1), no: n(0), zona: { value: new THREE.Vector4() }, oa: o4(), ob: o4(), oc: o4() }, /* glsl */`
-      uniform sampler2D c,h; uniform vec2 sz,rz,jt; uniform mat4 pm; uniform vec3 rd,rx,ry; uniform float longe,fr,nova; uniform int no; uniform vec4 zona; uniform vec4 oa[${CORPOS}],ob[${CORPOS}],oc[${CORPOS}];
+    const CP = this.corpos, o4 = () => ({ value: Array.from({ length: CP }, () => new THREE.Vector4()) });
+    this.junta = M({ c: t(), h: t(), sz: v2(), rz: v2(), jt: v2(), pm: { value: new THREE.Matrix4() }, rd: v3(), rx: v3(), ry: v3(), longe: n(1000), fr: n(0), nova: n(1), no: n(0), zona: { value: new THREE.Vector4() }, oa: o4(), ob: o4(), oc: o4() }, (this.Q.leve ? '#define LEVE\n' : '') + /* glsl */`
+      uniform sampler2D c,h; uniform vec2 sz,rz,jt; uniform mat4 pm; uniform vec3 rd,rx,ry; uniform float longe,fr,nova; uniform int no; uniform vec4 zona; uniform vec4 oa[${CP}],ob[${CP}],oc[${CP}];
       vec3 yc(vec3 v){ return vec3(dot(v,vec3(.25,.5,.25)),.5*(v.x-v.z),dot(v,vec3(-.25,.5,-.25))); }
       #define TX(x,y) texelFetchOffset(c,i,0,ivec2(x,y))
       vec3 rgb(vec3 v){ float g=v.x-v.z; return vec3(g+v.y,v.x+v.z,g-v.y); }
@@ -71,8 +72,13 @@ export class Post {
         vec4 q=texture2D(h,m); vec3 s=q.rgb*w.x*w.y+texture2D(h,vec2(l.x,m.y)).rgb*w0.x*w.y+texture2D(h,vec2(r.x,m.y)).rgb*w3.x*w.y+texture2D(h,vec2(m.x,l.y)).rgb*w.x*w0.y+texture2D(h,vec2(m.x,r.y)).rgb*w.x*w3.y; return vec4(max(s/(w.x*w.y+(w0.x+w3.x)*w.y+w.x*(w0.y+w3.y)),0.),q.a); }
       void main(){ vec2 q=vUv*sz+jt; ivec2 i=clamp(ivec2(q),ivec2(1),ivec2(sz)-2); vec2 f=q-vec2(i)-.5;
         // O ponto mais perto, os quatro à volta e o do canto para onde este se inclina
+        #ifdef LEVE
+        vec4 A=texelFetch(c,i,0), B=TX(-1,0), C=TX(1,0), D=TX(0,-1), E=TX(0,1), kk=1.-min((dot(f,f)+1.+2.*vec4(f.x,-f.x,f.y,-f.y))*.62,1.); float k0=1.-dot(f,f)*.62; k0*=k0; k0*=k0; kk*=kk; kk*=kk; float w=k0+dot(kk,vec4(1.));
+        vec3 s=(A.rgb*k0+B.rgb*kk.x+C.rgb*kk.y+D.rgb*kk.z+E.rgb*kk.w)/w, m=(A.rgb+B.rgb+C.rgb+D.rgb+E.rgb)*.2, sd=sqrt(max((A.rgb*A.rgb+B.rgb*B.rgb+C.rgb*C.rgb+D.rgb*D.rgb+E.rgb*E.rgb)*.2-m*m,0.)); vec4 za=vec4(B.a,C.a,D.a,E.a), zb=abs(za); float z=min(abs(A.a),min(min(zb.x,zb.y),min(zb.z,zb.w))), viva=dot(kk,1.-step(0.,za))+(A.a<0.?k0:0.);
+        #else
         vec4 A=texelFetch(c,i,0), B=TX(-1,0), C=TX(1,0), D=TX(0,-1), E=TX(0,1), F=texelFetch(c,i+ivec2(f.x<0.?-1:1,f.y<0.?-1:1),0); float l2=dot(f,f), k0=exp(-2.5*l2), k5=exp(-2.5*(l2+2.-2.*(abs(f.x)+abs(f.y)))), w; vec4 kk=exp(-2.5*(l2+1.+2.*vec4(f.x,-f.x,f.y,-f.y))); w=k0+k5+dot(kk,vec4(1.));
         vec3 s=(A.rgb*k0+B.rgb*kk.x+C.rgb*kk.y+D.rgb*kk.z+E.rgb*kk.w+F.rgb*k5)/w, m=(A.rgb+B.rgb+C.rgb+D.rgb+E.rgb+F.rgb)/6., sd=sqrt(max((A.rgb*A.rgb+B.rgb*B.rgb+C.rgb*C.rgb+D.rgb*D.rgb+E.rgb*E.rgb+F.rgb*F.rgb)/6.-m*m,0.)); vec4 za=vec4(B.a,C.a,D.a,E.a), zb=abs(za); float z=min(min(abs(A.a),abs(F.a)),min(min(zb.x,zb.y),min(zb.z,zb.w))), viva=dot(kk,1.-step(0.,za))+(A.a<0.?k0:0.);
+        #endif
         // Onde estava este ponto na imagem anterior: a câmara andou, e alguns corpos também
         vec2 e=vUv*2.-1.; vec3 p=(rd+rx*e.x+ry*e.y)*z; float perto=z<longe*.97?1.:0.;
         if(no>0&&all(greaterThan(e,zona.xy))&&all(lessThan(e,zona.zw))) for(int j=0;j<no;j++){ vec3 d=p-oa[j].xyz; vec2 l=vec2(d.x*oc[j].z-d.z*oc[j].w,d.x*oc[j].w+d.z*oc[j].z); if(d.y>0.&&d.y<oa[j].w&&abs(l.x)<oc[j].x&&abs(l.y)<oc[j].y){ float a=ob[j].w, si=sin(a), co=cos(a); p=oa[j].xyz+ob[j].xyz+vec3(co*d.x+si*d.z,d.y,co*d.z-si*d.x); break; } }
@@ -119,7 +125,7 @@ export class Post {
       const x = p.x - C.x, y = p.y - C.y, z = p.z - C.z, d = Math.sqrt(x * x + y * y + z * z); if (d > 120 || -(x * F[8] + y * F[9] + z * F[10]) < -hl - 1) return; const c = a.c; c.v = (hl + h * 0.5) / (d + 0.5); c.x = x; c.y = y + y0; c.z = z; c.dx = dx; c.dy = dy; c.dz = dz; c.dw = dw; c.hw = hw; c.hl = hl; c.h = h - y0; c.yaw = yaw; L.push(c); };
     for (const v of g.vehicles) { const S = v.S, q = v.rq, b = v.boat || v.voa, leve = S.W < 1.2; if (v.mesh?.visible === false) continue; poe(v, v.rp, Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), (S.W || 2.4) / 2 + 0.2, (S.L || 6) / 2 + 0.2, b ? (S.H || 3) + 1.4 : leve ? 2 : (S.H || 1.6) + 0.25, b ? -0.5 : 0.09); }
     const corpo = (o, b) => { const r = b?.root; if (r?.visible) poe(o, r.position, r.rotation.y, 0.6, 0.6, 1.98, 0.07); }; const p = g.player; if (p && !p.car) corpo(p, p.b); for (const e of g.peds?.list || []) corpo(e, e._b); if (g.rede?.on) for (const a of g.rede.malta()) if (!a.v) corpo(a, a.b);
-    L.sort((a, b) => b.v - a.v); if (L.length > CORPOS) L.length = CORPOS;
+    L.sort((a, b) => b.v - a.v); if (L.length > this.corpos) L.length = this.corpos;
     // Rectângulo do ecrã que os apanha a todos: fora dele a placa nem os procura
     const Z = this.junta.uniforms.zona.value.set(2, 2, -2, -2), P = cam.projectionMatrix.elements; for (const c of L) { const r = Math.hypot(c.hw, c.hl), y = c.y + c.h / 2, fz = -(c.x * F[8] + y * F[9] + c.z * F[10]), R = r + c.h / 2; if (fz < R * 1.3) { Z.set(-2, -2, 2, 2); break; } const x_ = (c.x * F[0] + y * F[1] + c.z * F[2]) * P[0] / fz, y_ = (c.x * F[4] + y * F[5] + c.z * F[6]) * P[5] / fz, k = R / (fz - R) * 1.15 + 0.02; Z.x = Math.min(Z.x, x_ - k * P[0]); Z.z = Math.max(Z.z, x_ + k * P[0]); Z.y = Math.min(Z.y, y_ - k * P[5]); Z.w = Math.max(Z.w, y_ + k * P[5]); }
   }

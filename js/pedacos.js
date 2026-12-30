@@ -30,7 +30,7 @@ export class Pedacos extends THREE.Mesh {
     const g = this.geometry.drawRange; g.start = n ? I[0] / b : 0; g.count = n ? C[0] : 0; this.nd = n;
   }
   resto(r) {
-    const n = this.nd - 1; if (n < 1) return; const gl = r.getContext(), { I, C, tipo } = this; if (gl !== GL) { GL = gl; MD = gl.getExtension('WEBGL_multi_draw'); }
+    const n = this.nd - 1; if (n < 1 || r.saltou === this) return; const gl = r.getContext(), { I, C, tipo } = this; if (gl !== GL) { GL = gl; MD = gl.getExtension('WEBGL_multi_draw'); }
     if (MD) MD.multiDrawElementsWEBGL(gl.TRIANGLES, C, 1, tipo, I, 1, n); else for (let k = 1; k <= n; k++) gl.drawElements(gl.TRIANGLES, C[k], tipo, I[k]); let t = 0; for (let k = 1; k <= n; k++) t += C[k]; r.info.update(t, gl.TRIANGLES, 1);
   }
   onBeforeRender(r, cena, cam) { this.escolhe(cam, false); }

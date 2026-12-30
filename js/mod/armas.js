@@ -87,7 +87,7 @@ export default class Armas {
   antes(dt) {
     const g = this.g, n = g.n, pl = g.player, I = g.input, M = this.M, t = g.time, v = pl.car; this.roda.antes(dt); if (!this.tem(this.id) || (n.dentro && this.id !== 'maos' && !this.loja.naCarreira && !n.dentro.def.armas && (this.a.mun || this.a.assusta))) this.escolhe('maos', 1); const a = this.a, frases = $('#frases')?.hidden === false, fogo = !!a.mun, atira = a.tipo === 'atira', rag = pl.st === 'rag';
     // Muda-se de mãos vazias para isto quando há mais que fazer com elas
-    const some = !!(v || g.cable || pl.agarrado || pl.preso || pl.guia || (pl.man && !pl.man.passo) || pl.danca || pl.colo || n.falando || g.cut || pl.swim); M.oculta = some; if (rag && M.m) M.descai(); this.visivel = !!M.m && !some && !M.vazia && !rag; pl.arma = a.tipo === 'mao' ? null : a; if (this.visivel && fogo) this.vistoT = t; pl.peso = (this.visivel ? a.pesa || 1 : 1) * (this.col.v > 0 ? COLETES[this.col.n].pesa : 1) * (pl.colo?.lento || 1);
+    const some = !pl.forcaMira && !!(v || g.cable || pl.agarrado || pl.preso || pl.guia || (pl.man && !pl.man.passo) || pl.danca || pl.colo || n.falando || g.cut || pl.swim); M.oculta = some; if (rag && M.m) M.descai(); this.visivel = !!M.m && !some && !M.vazia && !rag; pl.arma = a.tipo === 'mao' ? null : a; if (this.visivel && fogo) this.vistoT = t; pl.peso = (this.visivel ? a.pesa || 1 : 1) * (this.col.v > 0 ? COLETES[this.col.n].pesa : 1) * (pl.colo?.lento || 1) * (pl.carga || 1);
     const pronto = !some && !rag && n.livre({ sala: this.loja.naCarreira }) && !(pl.rolaT > 0) && !this.roda.on, naJ = !!v && fogo && JANELA(a) && !v.boat && !v.assento && !pl.alheio && !!v.S.roof && n.livre({ carro: true }) && !this.roda.on; this.pronto = pronto; this.naJ = naJ;
     if (n.livre({ carro: true }) && !this.roda.on && !frases) { if (!v) { for (let i = 1; i < 9; i++) if (I.hit['Digit' + i]) { I.hit['Digit' + i] = 0; if (!this.grupo(i - 1)) g.audio.ui?.(2); } if (I.wheel) { this.passa(Math.sign(I.wheel)); I.wheel = 0; } if (I.hit.KeyR && fogo) { I.hit.KeyR = 0; this.recarrega(true); } } }
     // No telemóvel a mira é um botão de ligar e desligar: sobra um dedo para o manípulo e outro para disparar
@@ -96,6 +96,7 @@ export default class Armas {
     if ((pronto || naJ) && fogo) {
       if (I.hit.M0) this.querT = t + 0.22; if (a.auto && I.fogo) this.querT = t + 0.05; if (this.querT > t && !v) { const s = n.m.combate?.respeito(pl.pos); if (s) { this.querT = -9; if (t > (this.respT || 0)) { this.respT = t + 4; g.hud.toast(s.motivo || 'Aqui guarda-se respeito.'); } } } if (this.querT > t) this.prontoT = t + 0.95; this.olha(v); if (!v) { M.mira = mira || t < this.prontoT; pl.apronta = M.mira && !mira; M.alvo.copy(this.alvoP); M.temAlvo = true; if (mira) this.ajuda(dt); }
     } else this.querT = -9;
+    /* uma cena manda apontar: js/bancos/assalto.js */ if (pl.forcaMira && fogo && this.visivel) { M.mira = M.temAlvo = true; M.alvo.copy(pl.forcaMira); }
     if (atira) this.T.antes(dt, pronto, mira, I);
   }
   // O que está no centro do ecrã, a contar do corpo para a frente (o que ficou atrás do ombro não conta)

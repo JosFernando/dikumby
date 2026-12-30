@@ -39,6 +39,7 @@ export const COISAS = [
     { t: 'Comprar roupa', d: 'Vês cada peça em ti antes de pagar.', onde: loja('roupa') },
     { t: 'Tratar do carro', d: 'Deixa-o à porta da oficina e entra: lavagem, pneus, pintura e nitro.', onde: loja('oficina') },
     { t: 'Guardar kumbu no banco', d: 'Rende um pouco por dia e ninguém to rouba. Das 8h às 16h.', onde: loja('banco'), valor: (g, n) => (n.m.portas.S.kz ? fmtKz(n.m.portas.S.kz) : '') },
+    { t: 'Assaltar o Banco da Baía', d: 'Na sede da Marginal, das 8h às 16h. Leva uma arma de fogo e chega-te ao balcão.', onde: () => ({ x: -323, z: 177.7 }), valor: (g, n) => (n.m.portas.S.fechado ? 'Reabre amanhã' : g.stats.bancos ? `${g.stats.bancos}×` : '') },
     { t: 'Treinar no ginásio', d: 'Pesos e saco. Quem treina corre durante mais tempo.', onde: loja('ginasio'), valor: (g, n) => (n.m.portas.S.folego ? `Forma: ${n.m.portas.S.folego.toFixed(1).replace('.', ',').replace(',0', '')} em 10` : '') },
     { t: 'Ver uma fita no cinema', d: 'Três filmes curtos, da uma da tarde à uma da manhã.', onde: loja('cinema') },
     { t: 'Ler os livros da livraria', d: 'Doze livrinhos sobre Angola. Há prémio para quem os ler todos.', onde: loja('livros'), valor: (g, n) => `${n.m.portas.S.lidos.size} de 12`, ok: (g, n) => n.m.portas.S.lidos.size >= 12 },

@@ -25,13 +25,18 @@ export class Rota {
     } return ne || this.e;
   }
   extend() {
-    const R = this.T.roads, c = this.g.city, n = this.to, N = c.nodes[n]; let ne = null; if (this.plan?.length) { const nx = this.plan.shift(); for (const id of N.e) if (R.other(c.edges[id], n) === nx) { ne = c.edges[id]; break; } } else if (this.plan) return false;
+    const R = this.T.roads, c = this.g.city, n = this.to, N = c.nodes[n]; if (!N) return this.perdido(); let ne = null; if (this.plan?.length) { const nx = this.plan.shift(); for (const id of N.e) if (R.other(c.edges[id], n) === nx) { ne = c.edges[id]; break; } } else if (this.plan) return false;
     if (!ne && this.coluna) ne = this.coluna.get(n) || null; if (!ne && this.field) { let m = 1e9; for (const id of N.e) { const e = c.edges[id], d = this.field[R.other(e, n)] + e.len + (e === this.e ? 120 : 0); if (d < m) { m = d; ne = e; } } if (this.ateLa && this.field[n] < 1) { const r = this.rua; this.field = this.rua = null; ne = r && r !== this.e && (r.a === n || r.b === n) ? r : null; } }
     const l = this.pts[this.pts.length - 1]; if (!ne) ne = this.segue(N, n, l); this.coluna?.set(n, ne);
     // A direito mantém-se a ordem das faixas (ninguém cruza o vizinho); à direita entra-se na de fora, à esquerda na de dentro
     let lane = 0; if (this.mode === 'traffic' && ne.ln > 1 && !this.coluna) { const a = R.lane(ne, n, 0)[0], cr = l && a ? l.dx * a.dz - l.dz * a.dx : 0, ln = this.e?.ln || 1, f = this.lane || 0; lane = cr > 0.4 ? ne.ln - 1 : cr < -0.4 ? 0 : ln < 2 ? (Math.random() * ne.ln) | 0 : f === ln - 1 && ne.ln > ln ? f + ((Math.random() * (ne.ln - ln + 1)) | 0) : Math.min(f, ne.ln - 1); }
     const L = R.lane(ne, n, this.faixas && ne.ln > 1 ? lane = this.faixaPara(ne, n, lane) : lane); if (!L.length) return false; const last = l || L[0], cr = last.dx * L[0].dz - last.dz * L[0].dx, G0 = this.gate; this.pts.push(...R.turn(last, L[0], N.dead), ...L); if (G0) { G0.vira = N.dead ? 1 : cr > 0.35 ? 2 : cr < -0.35 ? 1 : 0; G0.sai = L[0]; G0.ne = ne.id; G0.nl = lane; }
     this.prevGate = G0; this.from = n; this.lane = lane; this.e = ne; this.to = R.other(ne, n); this.gates = this.gates || []; this.gates.push(G0); this.gate = { n: this.to, p: L[L.length - 1], e: ne, from: n, lane }; return true;
+  }
+  // Um condutor sem rua (uma barreira que passou a perseguir, um carro que era de outro jogador): entra na faixa mais perto, virado para onde já vai
+  perdido() {
+    const R = this.T.roads, v = this.v, P = v ? v.pos : this.p, hx = v ? v.fwd.x : this.hx, hz = v ? v.fwd.z : this.hz, E = P && R.nearestEdge(P.x, P.z); if (!E) return false; const de = E.dx * hx + E.dz * hz >= 0 ? E.e.a : E.e.b, l = (E.e.ln || 1) - 1, L = R.lane(E.e, de, l); if (L.length < 2) return false;
+    let i = 0; while (i < L.length - 2 && (L[i].x - P.x) * L[i].dx + (L[i].z - P.z) * L[i].dz < 5) i++; this.gates = []; this.prevGate = undefined; this.inside = undefined; this.join(E.e, de, l, i); return true;
   }
   // Faixa que serve à curva que vem a seguir no plano: à direita a de fora, à esquerda a de dentro; no fim, a do passeio
   faixaPara(e, de, lane) {
@@ -85,7 +90,7 @@ export class Leve extends Rota {
   passa() { const A = this.pts[this.k], B = this.pts[this.k + 1]; if (!B) return false; const x = B.x - A.x, z = B.z - A.z, l = this.l = raiz(x * x + z * z) || 0.01; this.dx = x / l; this.dz = z / l; this.dy = (B.y - A.y) / l; return true; }
   // Anda sobre a linha; as decisões tomam-se de tantos em tantos fotogramas
   passo(dt) {
-    if (this.sombra) return this.sombra.anda(this, dt); /* é de outro jogador: segue-o (js/juntos/sombras.js) */ if (--this.n < 0) { this.n = 3 + ((this.id * 3) | 0); this.decide(dt * (this.n + 1)); } const a = this.vt - this.sp; this.sp += a > 0 ? Math.min(a, (this.S.pesado ? 1.1 : 2.3) * dt) : Math.max(a, -6.5 * dt); if (this.sp < 0.03 && this.vt < 0.03) this.sp = 0;
+    if (this.sombra) return this.sombra.anda(this, dt); /* é de outro jogador: segue-o (js/juntos/sombras.js) */ if (!this.gate) return false; /* ficou sem rua: sai de cena */ if (--this.n < 0) { this.n = 3 + ((this.id * 3) | 0); this.decide(dt * (this.n + 1)); } const a = this.vt - this.sp; this.sp += a > 0 ? Math.min(a, (this.S.pesado ? 1.1 : 2.3) * dt) : Math.max(a, -6.5 * dt); if (this.sp < 0.03 && this.vt < 0.03) this.sp = 0;
     this.u += this.sp * dt; while (this.u >= this.l) { this.u -= this.l; this.k++; if (this.pts.length - this.k < 14 && !this.extend() && this.pts.length - this.k < 3) return false; if (!this.passa()) return false; } if (this.k > 48) { this.pts.splice(0, 40); this.k -= 40; }
     const A = this.pts[this.k], r = Math.min(1, dt * (2 + this.sp * 0.75)); this.hx += (this.dx - this.hx) * r; this.hz += (this.dz - this.hz) * r; const h = raiz(this.hx * this.hx + this.hz * this.hz) || 1; this.hx /= h; this.hz /= h; this.pit += (this.dy - this.pit) * r; if (this.off !== this.offA && this.sp > 1) { const o = this.offA - this.off; this.off = Math.abs(o) < 0.01 ? this.offA : this.off + o * Math.min(1, 1.3 * dt); } this.p.x = A.x + this.dx * this.u - this.dz * this.off; this.p.y = A.y + this.dy * this.u; this.p.z = A.z + this.dz * this.u + this.dx * this.off; this.pose(); return true;
   }

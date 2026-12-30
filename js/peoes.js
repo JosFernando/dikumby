@@ -12,8 +12,10 @@ import { POSE, noCorpo, naFigura } from './gente/poses.js';
 import { abre, ciclo } from './passada.js';
 import { Passeios, Quadros, carreiro, foraDaEstrada } from './gente/passeios.js';
 import { Peao, V } from './gente/peao.js';
+import { Rodeios } from './gente/rodeios.js';
 import { veste, despe, aprumo, PANOS_CHUVA } from './gente/aderecos.js';
 import { quem, quantos } from './gente/quem.js';
+const q0 = (q, e) => { q.v = e.base * e.pressa; q.livre = true; };
 const rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], { sin, cos, hypot, atan2, abs, sign, min, max } = Math;
 
 // Por qualidade: malha simples a partir de, figura a partir de, máximo de esqueletos, até onde nasce gente (metros), quantos por cada Q.peds
@@ -23,7 +25,7 @@ const CORES_S = PANOS_CHUVA.map(cor), ANCA = 0.36;
 export class Peds {
   constructor(game) {
     this.game = game; this.list = []; this.loops = [...game.city.loops, [-364, -470, -350.5, 470], [-650, -500, -649.6, 220], [-629.6, -500, -629, 220], [22, 262, 100, 344], ...(game.city.trilhos || []).flatMap(P => foraDaEstrada(P, game.traffic.roads)).map(carreiro)]; this.t = 0; this.z = new Passeios(game, this.loops); this.perto = this.z.quad; this.fig = new Figuras(game);
-    const N = NIV[game.qname] || NIV.baixa; this.d1 = N[0]; this.d2 = this.r2 = N[1]; this.max0 = this.max = N[2]; this.raio = N[3]; this.fim = N[3] + 38; this.mais = N[4]; this.qg = new Quadros(6); this.qv = new Quadros(16); this.reserva = new Map(); this.nres = this.corpos = this.novos = this.raios = 0; this.rd = []; this.vez = []; this.fantasmas = []; /* coisas de rodas que ocupam o passeio: { eu: true, pos, sp, yaw, grupo } */ this.W = []; this.W2 = []; this.Wc = []; this.We = []; this.Wf = []; /* um saco por ciclo: quem é atropelado assusta os outros, e a fuga deles também procura à volta */ this.q = { x: 0, z: 0, v: 0, yaw: undefined, k: 7, livre: true }; this.op = { speed: 0, cower: false, sit: false, dance: false }; this.ult = V(1e6); this.tc = 0; this.cheio = 0; this.batida = 0; this.eu = { pos: null, eu: true, sp: 0, yaw: 0, st: 'walk', t: 0 };
+    const N = NIV[game.qname] || NIV.baixa; this.d1 = N[0]; this.d2 = this.r2 = N[1]; this.max0 = this.max = N[2]; this.raio = N[3]; this.fim = N[3] + 38; this.mais = N[4]; this.qg = new Quadros(6); this.rod = new Rodeios(game, this.qg); this.qv = new Quadros(16); this.reserva = new Map(); this.nres = this.corpos = this.novos = this.raios = 0; this.rd = []; this.vez = []; this.fantasmas = []; /* coisas de rodas que ocupam o passeio: { eu: true, pos, sp, yaw, grupo } */ this.W = []; this.W2 = []; this.Wc = []; this.We = []; this.Wf = []; /* um saco por ciclo: quem é atropelado assusta os outros, e a fuga deles também procura à volta */ this.q = { x: 0, z: 0, v: 0, yaw: undefined, k: 7, livre: true }; this.op = { speed: 0, cower: false, sit: false, dance: false }; this.ult = V(1e6); this.tc = 0; this.cheio = 0; this.batida = 0; this.eu = { pos: null, eu: true, sp: 0, yaw: 0, st: 'walk', t: 0 };
     // As figuras só seguem para a placa depois de todos terem posto as suas (peões, multidões): no começo do desenho
     const f = new THREE.Object3D(); f.updateMatrixWorld = () => { if (this.fig.aberta) this.fig.acaba(); }; game.scene.add(f);
   }
@@ -71,47 +73,80 @@ export class Peds {
   update(dt) {
     const g = this.game, Z = this, J = g.player, dentro = !!g.n?.dentro; this.fig.comeca(); this.novos = 0; this.raios = 14; aquece(); const m = g.n?.m?.musica?.batida?.(); this.batida += dt * (m?.bpm || 138) / 60; if (m) { const f = (m.passo ?? 0) / 4 + (m.fase || 0) / 4, d = ((f - this.batida) % 4 + 6) % 4 - 2; this.batida += d * min(1, dt * 4); } else if (g.vida?.festa > 0.03 && g.audio.ok && !J?.car) { const a = g.audio, b = (a.i16 - (a.next - a.ctx.currentTime) * 138 / 15) / 4, d = ((b - this.batida) % 1 + 1.5) % 1 - 0.5; if (Number.isFinite(d)) this.batida += d * min(1, dt * 4); } /* sem módulo de música, o passo acerta-se pela coluna da festa */
     this.qg.limpa(); this.qv.limpa(); for (const e of this.list) { this.arruma(e); if (!e.sala) this.qg.poe(e, e.pos.x, e.pos.z); } if (J && !J.car && !dentro) { const u = this.eu; u.pos = J.pos; u.sp = J.speed || 0; u.yaw = J.yaw; this.qg.poe(u, J.pos.x, J.pos.z); } if (!dentro) for (const u of this.fantasmas) this.qg.poe(u, u.pos.x, u.pos.z); for (const v of g.vehicles) if (!v.boat && !v.removed) this.qv.poe(v, v.pos.x, v.pos.z);
-    if (!dentro) { this.gere(dt); this.carros(dt); this.encontros(dt); } this.tc -= dt; if (this.tc < 0) { this.tc = 0.5; if (!dentro) this.clima(); this.r2 = this.corpos > this.max ? max(12, this.r2 - 2.5) : min(this.d2, this.r2 + 0.8); } this.rodas(dt);
+    if (!dentro) { this.gere(dt); this.carros(dt); this.encontros(dt); } this.tc -= dt; if (this.tc < 0) { this.tc = 0.5; if (!dentro) this.clima(); this.r2 = this.corpos > this.max ? max(12, this.r2 - 2.5) : min(this.d2, this.r2 + 0.8); } this.rodas(dt); this.rod.anda(g.eco?.ap > 1 ? 0.8 : 1.3);
     const L = this.vez; L.length = 0; for (const e of this.list) L.push(e); for (let i = 0; i < L.length; i++) { const e = L[i]; if (dentro && !e.sala) { e.visto = false; continue; } Z.vive(e, dt); }
   }
   vive(e, dt) {
-    if (e.gone) return; if (e.sombra && e.sombra.vive(e, dt)) return; /* é de outro jogador */ const P = this.game.focus, d = e.sala ? 0 : hypot(e.pos.x - P.x, e.pos.y - P.y, e.pos.z - P.z); if (!e.keep && d > this.raio + 8 && (d > this.fim || !e.visto) && !e.lider) return this.remove(e); e.t += dt; if (e.st === 'rag') return this.tomba(e, dt);
+    if (e.gone) return; if (e.sombra && e.sombra.vive(e, dt)) return; /* é de outro jogador */ const P = this.game.focus, d = e.sala ? 0 : hypot(e.pos.x - P.x, e.pos.y - P.y, e.pos.z - P.z); if (e.some && !e.keep && !e.visto && d > 14) return this.remove(e); if (!e.keep && d > this.raio + 8 && (d > this.fim || !e.visto) && !e.lider) return this.remove(e); e.t += dt; if (e.st === 'rag') return this.tomba(e, dt);
     e.ac += dt; if (e.ac > (e.ia || e.officer || e.st === 'flee' || e.dc < 48 ? 0 : e.dc > 80 ? 0.11 : 0.05)) { const q = min(e.ac, 0.2); e.ac = 0; this.age(e, q); if (e.gone || e.st === 'rag') return; } this.mostra(e, dt);
   }
   // Cabeça: para onde vai, a que velocidade, para onde olha
   age(e, dt) {
-    const g = this.game, P = g.focus, q = this.q; q.x = q.z = q.v = 0; q.yaw = undefined; q.k = 7; q.livre = true; const quer = e.ia?.(e, dt); if (e.gone || e.st === 'rag') return; // ia: cabeça própria; devolve { tx, tz, sp, yaw, k } ou nada para seguir o costume
+    const g = this.game, P = g.focus, q = this.q; q.x = q.z = q.v = 0; q.yaw = undefined; q.k = 7; q.livre = true; q.foge = false; const quer = e.ia?.(e, dt); if (e.gone || e.st === 'rag') return; // ia: cabeça própria; devolve { tx, tz, sp, yaw, k } ou nada para seguir o costume
     if (quer && e.st === 'flee' && !e.long && e.t > 0.9) { e.st = 'idle'; e.t = 0; } if (quer && (e.st !== 'flee' || e.long || e.officer)) { q.x = quer.tx || 0; q.z = quer.tz || 0; q.v = quer.sp || 0; q.livre = !!quer.livre; /* em casa o caminho já vem medido */ if (quer.yaw !== undefined) { q.yaw = quer.yaw; q.k = quer.k || 9; } }
     else if (e.st === 'walk') { if (!e.L) this.volta(e); if (e.L) e.lider ? this.segue(e) : e.cruz ? this.atravessa(e, dt) : this.caminha(e, dt); }
     else if (e.st === 'idle') { if ((e.L || !e.keep) && e.t > (e.wt || 4)) { e.fita = null; e.larga(); if (!e.L && !this.volta(e)) e.t = 0; else { e.st = 'walk'; e.t = 0; } } const J = g.player?.car ? P : g.player?.pos; if (e.face && J) { const x = J.x - e.pos.x, z = J.z - e.pos.z; if (hypot(x, z) < 9) { q.yaw = atan2(x, z); q.k = 4; } } else if (e.fita) { q.yaw = atan2(e.fita.x - e.pos.x, e.fita.z - e.pos.z); q.k = 4; } else if (e.lider) this.segue(e); }
-    else if (e.st === 'flee') { q.x = e.fx; q.z = e.fz; q.v = (e.long ? 5 : 4.4) * (e.idade === 'kota' ? 0.75 : 1); q.livre = false; if (e.t > (e.long ? e.folego || 7 : 0.9)) { e.t = 0; if (e.long && !e.officer) e.cruz = null; e.st = e.L || !e.keep ? 'walk' : 'idle'; if (!e.cruz) this.volta(e); } }
+    else if (e.st === 'flee') { q.foge = true; q.x = e.fx; q.z = e.fz; q.v = (e.long ? 5 : 4.4) * (e.idade === 'kota' ? 0.75 : 1); q.livre = false; if (e.t > (e.long ? e.folego || 7 : 0.9)) { e.t = 0; if (e.long && !e.officer) e.cruz = null; e.st = e.L || !e.keep ? 'walk' : 'idle'; if (!e.cruz) this.volta(e); } }
     else if (e.st === 'chase') { q.x = P.x - e.pos.x; q.z = P.z - e.pos.z; q.v = hypot(q.x, q.z) > 1.3 ? 5.5 : 0; q.livre = false; }
     else if (e.st === 'goto') { q.x = e.goal.x - e.pos.x; q.z = e.goal.z - e.pos.z; q.v = hypot(q.x, q.z) > 0.8 ? 2.6 : 0; q.livre = false; if (!q.v) e.arrived = true; }
     else if (e.st === 'abriga' || e.st === 'esconde') { const m = e.meta; q.x = m.x - e.pos.x; q.z = m.z - e.pos.z; const D = hypot(q.x, q.z), cedo = e.st === 'esconde'; if (D > (cedo ? 0.2 : 0.45) && !m.la) { q.v = min(cedo ? 5 : 3.1, 0.7 + D * 1.6); q.livre = false; if (e.t > 12) { e.st = 'walk'; this.volta(e); } } else { m.la = true; q.yaw = m.yaw; q.k = 5; if (cedo) { e.st = 'cower'; e.t = 0; e.larga(); } else if (!this.chove && e.t > (m.fim ||= e.t + rnd(1, 7))) { e.larga(); e.st = 'walk'; this.volta(e); } else if (!e.pq) e.gesto(POSE.olha, 1e9); } }
     else if (e.st === 'cower') { if (e.meta && e.t > (e.wt || 7)) { e.meta = null; e.st = 'walk'; e.t = 0; this.volta(e); } else if (e.meta) { q.yaw = e.meta.yaw; q.k = 9; } }
     else if (e.st === 'ergue') { e._b?.avanca(e.pos); if (e._b ? !e._b.aErguer || e.t > 6 : e.t > 1.25) { e.t = 0; e.pw = 0; e.pk = 0; e.larga(); if (e.officer) e.st = 'chase'; else if (e.calmo) { e.calmo = false; e.st = 'idle'; e.wt = 4; if (e.L) this.volta(e, true); } else if (e.ia || e.friend) e.st = 'idle'; else { e.st = 'flee'; e.long = false; const l = hypot(e.pos.x - P.x, e.pos.z - P.z) || 1; e.fx = (e.pos.x - P.x) / l; e.fz = (e.pos.z - P.z) / l; } } }
-    this.mexe(e, dt); e.ty -= dt; if (e.ty < 0) { e.chaoY = e.chao ?? g.city.ground(e.pos.x, e.pos.z); e.ty = e.sp < 0.05 ? 1.5 : e.cruz || e.ia || e.st !== 'walk' ? 0.12 : 0.45; } e.pos.y = damp(e.pos.y, e.chaoY, 14, dt);
+    this.mexe(e, dt); if (q.v > 0.3 && !(e.ia && q.livre) && !(e.tr > 1)) this.avanca(e, dt); e.ty -= dt; if (e.ty < 0) { e.chaoY = e.chao ?? g.city.ground(e.pos.x, e.pos.z); e.ty = e.sp < 0.05 ? 1.5 : e.cruz || e.ia || e.st !== 'walk' ? 0.12 : 0.45; } e.pos.y = damp(e.pos.y, e.chaoY, 14, dt);
   }
   mexe(e, dt) {
-    const q = this.q; if (q.v > 0) {
-      let a = atan2(q.x, q.z); if (!q.livre) { this.sente(e, dt); if (e.rodeio > 0) { e.rodeio -= dt; a = e.ry; } } const y0 = e.yaw; e.yaw = dampAngle(e.yaw, a, q.k, dt); e.gira = abs(e.yaw - y0) / dt; e.sp = damp(e.sp, q.v, 6, dt); const s = sin(e.yaw), c = cos(e.yaw), r = abs(sin((a - e.yaw) / 2)), v = e.sp * (r > 0.6 ? 0.35 : 1); if (!e.bate) { e.pos.x += s * v * dt; e.pos.z += c * v * dt; }
+    const q = this.q; if (q.v > 0 && !q.livre) this.contorna(e, dt); if (q.v > 0) {
+      const a = atan2(q.x, q.z), y0 = e.yaw; e.yaw = dampAngle(e.yaw, a, q.k, dt); e.gira = abs(e.yaw - y0) / dt; e.sp = damp(e.sp, q.v, 6, dt); const s = sin(e.yaw), c = cos(e.yaw), r = abs(sin((a - e.yaw) / 2)), v = e.sp * (r > 0.6 ? 0.35 : 1); e.pos.x += s * v * dt; e.pos.z += c * v * dt;
     } else { e.sp = damp(e.sp, 0, 9, dt); e.gira = 0; if (q.yaw !== undefined) { const y0 = e.yaw; e.yaw = dampAngle(e.yaw, q.yaw, q.k, dt); e.gira = abs(e.yaw - y0) / dt; } }
   }
-  // Parede, água ou queda à frente? Escolhe o lado mais livre e contorna um bocado. Poucos raios por fotograma
-  sente(e, dt) {
-    e.tr -= dt; if (e.tr > 0 || this.raios <= 0) return; e.tr = e.sp > 3 ? 0.07 : 0.11; const g = this.game, y = e.pos.y + 0.7, bate = a => { this.raios--; return !!g.phys.cast(e.pos.x, y, e.pos.z, sin(a), 0, cos(a), 0.55 + e.sp * 0.14, G.RAY_STATIC); }; let b = bate(e.yaw); if (!b && !e.sala) { const h = g.city.ground(e.pos.x + sin(e.yaw) * 1.3, e.pos.z + cos(e.yaw) * 1.3); b = h < SEA + 0.12 || h < e.pos.y - 1.7; }
-    if (!b) { e.bate = false; if (e.rodeio <= 0) e.vira = 0; return; } if (!e.vira) { const l = bate(e.yaw + 1), r = bate(e.yaw - 1); e.vira = l && !r ? -1 : r && !l ? 1 : Math.random() < 0.5 ? 1 : -1; } e.ry = e.yaw + e.vira * 1.15; e.rodeio = 0.45; e.bate = !!g.phys.cast(e.pos.x, y, e.pos.z, sin(e.yaw), 0, cos(e.yaw), 0.34, G.RAY_STATIC); if (e.st === 'flee') { e.fx = sin(e.ry); e.fz = cos(e.ry); }
+  // Dá às pernas e não sai do sítio (motas arrumadas no passeio, um canto apertado)? Ao fim de segundo e meio procura outro caminho
+  avanca(e, dt) {
+    const w = e.avz ||= { x: e.pos.x, z: e.pos.z, t: 0, d: 0 }; w.d += e.sp * dt; if ((w.t += dt) < 1.5) return; const m = hypot(e.pos.x - w.x, e.pos.z - w.z), mau = w.d > 0.7 && m < w.d * 0.3; w.x = e.pos.x; w.z = e.pos.z; w.t = w.d = 0; if (!mau) { w.n = 0; return; } const A = e.nav, g = this.game; if (A?.ped) return; w.n = (w.n || 0) + 1; if (A) A.v = null;
+    if (e.st === 'walk' && !e.lider && !e.cruz && e.L && !e.ia) { if (w.n > 3) { w.n = 0; e.dir = -e.dir; e.o = -e.o; e.od = e.off = -e.off; this.desiste(e, e.pos.x, e.pos.z); return; } const k = e.dir * (w.n > 2 ? -5 : 5 + w.n * 2), s = e.s + k, p = this.z.ponto(e.L, s), b = p.dx * e.dir, c = p.dz * e.dir; this.pedeVolta(e, p.x + c * e.off, p.z - b * e.off, s, e.off); }
+    else if (!this.q.foge) this.pedeVolta(e, e.pos.x + this.q.x, e.pos.z + this.q.z);
+  }
+  // Parede, carro parado, água ou queda para esse lado? Devolve a distância a que está, ou 0. Poucos raios por fotograma
+  bate(e, a, l) {
+    this.raios--; const g = this.game, x = sin(a), z = cos(a), h = g.phys.cast(e.pos.x, e.pos.y + 0.7, e.pos.z, x, 0, z, l, G.RAY_WHEEL); if (h) { const v = g.phys.owner.get(h.collider?.handle); if (!(v?.speed > 1.5)) return max(0.01, h.timeOfImpact ?? h.toi); }
+    if (!e.sala && e.chao === undefined && l > 0.6) { const d = min(l, 1.3), y = g.city.ground(e.pos.x + x * d, e.pos.z + z * d); if (y < SEA + 0.12 || y < e.pos.y - 1.7) return d; } return 0;
+  }
+  // Quem vai para um sítio e dá com qualquer coisa à frente: procura o caminho à volta (gente/rodeios.js) e segue-o. Enquanto não o tem, abranda;
+  // se não houver nenhum, fica parado a olhar para lá e volta a tentar daí a pouco. Nunca anda à roda
+  contorna(e, dt) {
+    const q = this.q, g = this.game; if (q.foge) return this.foge(e, dt); if (e.tr > 1) { /* quem o leva já mediu o caminho */ e.tr -= dt; if (e.nav) { e.nav.v = null; e.nav.tapa = e.nav.sem = 0; } return; } const D = hypot(q.x, q.z), k = D > 0.97 && D < 1.03 ? 6 : 1 /* há quem só diga para que lado vai */, X = e.pos.x + q.x * k, Z = e.pos.z + q.z * k, A = e.nav ||= { v: null, ped: 0, sem: 0, tv: 0, tapa: 0, livre: 0, gx: X, gz: Z };
+    if (hypot(X - A.gx, Z - A.gz) > 1 + 0.15 * D * k) { A.gx = X; A.gz = Z; A.sem = 0; A.tv = min(A.tv, g.time + 0.3); if (A.v && A.v.s === undefined) A.v = null; }
+    if (A.v && this.segueVolta(e, dt)) return; if (A.livre > g.time) return; const a = atan2(q.x, q.z);
+    e.tr -= dt; if (e.tr <= 0 && this.raios > 0) { e.tr = e.sp > 3 ? 0.07 : 0.11; const l = min(D * k - 0.25, 0.75 + e.sp * 0.3); A.tapa = l > 0.1 ? this.bate(e, a, l) : 0; if (!A.tapa) A.sem = 0; else if (!A.ped && g.time > A.tv) this.pedeVolta(e, X, Z); }
+    if (A.tapa) { if (A.tapa < 0.5 || A.sem) { q.v = 0; q.yaw = a; q.k = 5; } else q.v *= 0.45; if (A.sem > 2) this.desiste(e, X, Z); }
+  }
+  pedeVolta(e, X, Z, s, o) {
+    const A = e.nav ||= { v: null, ped: 0, sem: 0, tv: 0, tapa: 0, livre: 0, gx: X, gz: Z }, g = this.game; A.ped = 1; this.rod.pede(e, X, Z, (P, chega) => { A.ped = 0; if (e.gone) return; if (P) A.v = { P, i: 0, d: 1e9, t: 0, chega, s, o }; else { A.sem++; A.tv = g.time + min(4, 0.6 + A.sem * 0.8); } });
+  }
+  // Pelos pontos da volta. false quando acaba (ou quando deixa de dar)
+  segueVolta(e, dt) {
+    const A = e.nav, V = A.v, q = this.q, g = this.game; let w = V.P[V.i], x = w[0] - e.pos.x, z = w[1] - e.pos.z, d = hypot(x, z); if (d < (V.i < V.P.length - 1 ? 0.42 : 0.3)) { V.d = 1e9; if (++V.i >= V.P.length) { A.v = null; e.tr = 0; /* o sítio está mesmo encostado a alguma coisa (a porta de um carro, um balcão): o último bocado é a direito */ if (hypot(A.gx - e.pos.x, A.gz - e.pos.z) < 1.3) A.livre = g.time + 2.5; return false; } w = V.P[V.i]; x = w[0] - e.pos.x; z = w[1] - e.pos.z; d = hypot(x, z); }
+    if (d < V.d - 0.04) { V.d = d; V.t = 0; } else if ((V.t += dt) > 1.5) { A.v = null; A.sem++; A.tv = g.time + 0.5; return false; } q.x = x; q.z = z; q.yaw = undefined; q.k = max(q.k, 7); if (q.v > 2.5 && d < 1.2) q.v = max(2.2, q.v * 0.7); return true;
+  }
+  // Não há por onde passar. Quem ninguém está a ver chega lá na mesma; quem anda só a passear muda de ideias
+  desiste(e, X, Z) {
+    const A = e.nav ||= { v: null, ped: 0, sem: 0, tv: 0, tapa: 0, livre: 0, gx: X, gz: Z }, fora = !e.visto || e.dc > 34; if ((e.st === 'goto' || e.vai?.length) && fora && !e.sala) { e.pos.x = X; e.pos.z = Z; e.ty = 0; A.sem = 0; return; } if (e.st === 'walk' && !e.lider && !e.ia) { A.sem = 0; e.cansou = (e.cansou || 0) + 1; if (e.cansou > 2 && !e.keep) e.some = true; e.st = 'idle'; e.t = 0; e.wt = rnd(5, 11); this.poisa(e); }
+  }
+  // A fugir não se escolhe caminho: vai-se pelo lado que estiver aberto, e fica-se nele até tapar outra vez
+  foge(e, dt) {
+    e.tr -= dt; if (e.tr > 0 || this.raios <= 0) return; e.tr = 0.09; const a = atan2(e.fx, e.fz), q = this.q; if (!this.bate(e, a, 0.7 + e.sp * 0.24)) return; const s = e.vira || (Math.random() < 0.5 ? 1 : -1); for (const d of [0.6, 1.2, 1.8, 2.5]) for (const k of [s, -s]) if (!this.bate(e, a + d * k, 2.2)) { e.vira = k; e.fx = q.x = sin(a + d * k); e.fz = q.z = cos(a + d * k); return; }
+    /* encurralado: agacha-se */ q.v = 0; e.sp = 0; if (!e.officer && !e.ia) { e.st = 'cower'; e.t = 0; e.wt = rnd(4, 7); e.meta = { x: e.pos.x, z: e.pos.z, yaw: e.yaw }; }
   }
   // ---------- Andar no passeio ----------
   caminha(e, dt) {
+    const A = e.nav, V = A?.v; if (V) { q0(this.q, e); if (this.segueVolta(e, dt)) return; if (V.s !== undefined && V.i >= V.P.length) { e.s = V.s; e.o = e.od = V.o; e.tapado = 0; e.trocas = 0; } }
     const Z = this.z, p = Z.ponto(e.L, e.s), px = p.x, pz = p.z, dx = p.dx * e.dir, dz = p.dz * e.dir, q = this.q, ax = px + dz * e.o - e.pos.x, az = pz - dx * e.o - e.pos.z, fora = hypot(ax, az); e.tp -= dt;
     if (e.tp < 0) { e.tp = 0.2 + Math.random() * 0.14; if (fora < 3) { const r = Z.desvio(e, dx, dz, px, pz, e.off, this.qg, this.qv, e.alcance); if (r === null) e.tapado += 0.27; else { e.od = r; e.tapado = 0; } if (this.decide(e)) return; } }
-    let v = e.base * e.pressa; if (e.tapado > 0) { v *= 0.12; if (e.tapado > 1.9) { e.tapado = 0; e.dir = -e.dir; e.o = -e.o; e.od = -e.od; } } e.o = damp(e.o, e.od, 1.2 + v, dt); if (fora < 2.6) e.s += e.dir * v * dt; const a = Z.ponto(e.L, e.s + e.dir * 1.7), bx = a.dx * e.dir, bz = a.dz * e.dir; q.x = a.x + bz * e.o - e.pos.x; q.z = a.z - bx * e.o - e.pos.z; q.v = v * (fora > 2.6 ? 1.25 : 1); q.livre = fora < 3.2;
+    let v = e.base * e.pressa; if (e.tapado > 0) { v *= 0.12; if (e.tapado > 0.7 && !e.lider && !A?.ped && !(A?.tv > this.game.time)) { /* o passeio está tapado de lado a lado: dá a volta por fora */ const s = e.s + e.dir * 6.5, w = Z.ponto(e.L, s), b = w.dx * e.dir, c = w.dz * e.dir; this.pedeVolta(e, w.x + c * e.off, w.z - b * e.off, s, e.off); } if (e.tapado > 1.9) { e.tapado = 0; e.dir = -e.dir; e.o = -e.o; e.od = -e.od; const T = this.game.time; e.trocas = T - (e.troca || -99) < 14 ? (e.trocas || 0) + 1 : 1; e.troca = T; /* preso entre duas coisas: não anda para trás e para a frente, espera */ if (e.trocas > 2) { e.trocas = 0; e.st = 'idle'; e.t = 0; e.wt = rnd(8, 18); this.poisa(e); return; } } } e.o = damp(e.o, e.od, 1.2 + v, dt); if (fora < 2.6) e.s += e.dir * v * dt; const a = Z.ponto(e.L, e.s + e.dir * 1.7), bx = a.dx * e.dir, bz = a.dz * e.dir; q.x = a.x + bz * e.o - e.pos.x; q.z = a.z - bx * e.o - e.pos.z; q.v = v * (fora > 2.6 ? 1.25 : 1); q.livre = fora < 3.2;
   }
   // De vez em quando: atravessar, parar, voltar para trás, descansar à sombra
   decide(e) {
     if (e.reto) return false; const L = e.L, per = L.per, r = Math.random(); if (!e.corre || r < 0.3) for (const t of L.tr) { let d = e.s - t.s; d -= Math.round(d / per) * per; if (abs(d) > 0.4 + e.sp * 0.16 || e.ult === t) continue; e.ult = t; if (!this.game.fechada && Math.random() < 0.42) { e.cruz = { T: t.T, l: t.l, f: 0, t: 0, v: 0, o: rnd(-1.2, 1.2) }; e.larga(); return true; } }
-    if (e.corre) return false; if (r < 0.0045) { if (this.chove) return false; e.st = 'idle'; e.t = 0; e.wt = rnd(3, 11); this.poisa(e); return true; } if (r > 0.9965) { e.dir = -e.dir; e.o = -e.o; e.od = e.off = -e.off; }
+    if (e.corre) return false; if (r < 0.0045) { if (this.chove) return false; e.st = 'idle'; e.t = 0; e.wt = rnd(3, 11); this.poisa(e); return true; } if (r > 0.9985) { e.dir = -e.dir; e.o = -e.o; e.od = e.off = -e.off; }
     if (this.sol && !e.chapeu && r > 0.5 && r < 0.53 && !e.roda) for (const t of this.z.sombras.em(e.pos.x, e.pos.z, 3.4, this.W)) { const x = t.x - e.pos.x, z = t.z - e.pos.z; if (hypot(x, z) < 3.4 && !this.ocupado(t.x - sign(x) * 0.8, t.z - sign(z) * 0.8, 0.7)) { e.st = 'idle'; e.t = 0; e.wt = rnd(9, 30); e.gesto(e.mulher || Math.random() < 0.5 ? POSE.abana : POSE.olha, e.wt, 'leque'); if (e.pq !== POSE.abana) e.mao = null; return true; } } return false;
   }
   // Quem pára sozinho entretém-se: telemóvel, comer qualquer coisa, ver quem passa
@@ -177,7 +212,7 @@ export class Peds {
   emRedor(x, z, r, out = []) { this.qg.em(x, z, r, out); let n = 0; for (const e of out) if (!e.eu && !e.gone && hypot(e.pos.x - x, e.pos.z - z) < r) out[n++] = e; out.length = n; return out; }
   // ---------- Pôr no ecrã ----------
   posa(e, b, dt) {
-    const S = e.senta && e.st === 'idle', o = this.op, c = e.st === 'cower'; o.speed = max(e.sp, e.gira > 0.7 && e.sp < 0.3 ? 0.5 : 0); o.cower = false; o.sit = S; o.dance = e.danca && e.st === 'idle'; const s = e.poseExtra || e.fogo ? { ...o, ...e.poseExtra } : o; e.fogo?.antes(b, dt, s); b.pose(dt, s); if (e.pw > 0.004) noCorpo(b, e.pk, e.pw, this.game.time + e.pi, e.sem, this.batida); if (c || e.cw > 0.004) { e.cw = damp(e.cw || 0, c ? 1 : 0, c ? 11 : 6, dt); noCorpo(b, e.f[29] > 0.25 ? POSE.ajoelha : POSE.encolhe, e.cw, this.game.time + e.pi, e.sem); } /* as cócoras são minhas: o corpo só baixava a anca, com as pernas direitas */ e.aposPose?.(b, dt, e); e.fogo?.depois(b, dt); if (b.maoM?.prumo) aprumo(b, e.eixo); if (e.dc < 8 || e.ca) this.repara(e, b, dt);
+    const S = e.senta && e.st === 'idle', o = this.op, c = e.st === 'cower'; o.speed = max(e.sp, e.gira > 0.7 && e.sp < 0.3 ? 0.5 : 0); o.cower = false; o.sit = S; o.dance = e.danca && e.st === 'idle'; const s = e.poseExtra || e.fogo ? { ...o, ...e.poseExtra } : o; e.fogo?.antes(b, dt, s); b.pose(dt, s); if (e.pw > 0.004) noCorpo(b, e.pk, e.pw, this.game.time + e.pi, e.sem, this.batida); if (c || e.cw > 0.004) { e.cw = damp(e.cw || 0, c ? 1 : 0, c ? 11 : 6, dt); noCorpo(b, e.f[29] > 0.25 ? POSE.ajoelha : POSE.encolhe, e.cw, this.game.time + e.pi, e.sem); } if (e.pc && e.pk === POSE.digita && !c && b.root.visible) e.pc.anima(e, b, dt, this.game.time); /* as cócoras são minhas: o corpo só baixava a anca, com as pernas direitas */ e.aposPose?.(b, dt, e); e.fogo?.depois(b, dt); if (b.maoM?.prumo) aprumo(b, e.eixo); if (e.dc < 8 || e.ca) this.repara(e, b, dt);
   }
   // Quem está ao pé dá pela presença do jogador: a cabeça acompanha-o
   repara(e, b, dt) { const J = this.game.player; let a = 0; if (J && !J.car && e.dc < 8 && !(e.cesto && !e.semCesto) && e.st !== 'cower' && e.st !== 'ergue' && !e.naoOlha && (e.sem > 0.4 || e.face)) { const x = J.pos.x - e.pos.x, z = J.pos.z - e.pos.z, d = hypot(x, z); if (d < 4.6 && d > 0.3) { const w = atan2(sin(atan2(x, z) - e.yaw), cos(atan2(x, z) - e.yaw)); if (abs(w) < 1.6) a = clamp(w, -1.05, 1.05); } } e.ca = damp(e.ca || 0, a, 4.5, dt); if (abs(e.ca) < 0.01) { e.ca = 0; return; } const k = min(1, abs(e.ca) * 4); b.bones[4].rotation.y = lerp(b.bones[4].rotation.y, e.ca * 0.66, k); b.bones[3].rotation.y = e.ca * 0.34; }

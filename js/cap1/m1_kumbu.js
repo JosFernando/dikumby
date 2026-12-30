@@ -160,7 +160,7 @@ async function guiche(m) {
   // Dois planos que se respondem: ela por cima do nosso ombro, e nós por cima do dela
   const dela = (seg = 12) => L.ve(mu(-1.5, 1.56, 4.42), mu(-2.52, 1.36, 2.1), 31, { ate: mu(-1.56, 1.54, 4.3), seg, dura: 0.01, livre: true }), nosso = (seg = 12) => L.ve(mu(-2.86, 1.72, 1.3), mu(-2.5, 1.4, 3.72), 32, { ate: mu(-2.8, 1.7, 1.42), seg, dura: 0.01, livre: true });
   // A Lueji larga o teclado, olha para quem tem à frente e mexe a mão quando fala; no fim empurra o papel pelo balcão
-  const f = new Fita(), PC = V(), W = V(), larga = () => { if (e.aposPose !== corpo) return; e.aposPose = null; if (e._b) for (const l of ['E', 'D']) maoLivre(e._b, l); e.gesto?.(POSE.trabalha, 1e9); }; let fl = 0, papel = null, emp = 0;
+  const f = new Fita(), PC = V(), W = V(), larga = () => { if (e.aposPose !== corpo) return; e.aposPose = null; if (e._b) for (const l of ['E', 'D']) maoLivre(e._b, l); e.gesto?.(POSE.digita, 1e9); }; let fl = 0, papel = null, emp = 0;
   const corpo = (bo, dt) => { p.b.bones[4].getWorldPosition(PC); if (emp > 0.01) inclina(bo, 0.34 * emp); f.passo(bo, dt, PC, fl); if (emp > 0.01 && papel) { bo.root.updateMatrixWorld(true); W.copy(papel.position); W.y += 0.012; mao(bo, 'D', W, emp, BAIXO, FRENTE, 0.4, true); } else maoLivre(bo, 'D'); };
   e.gesto?.(POSE.olha, 1e9); e.aposPose = corpo; m.noFim(larga); const falas = async (q, L2) => { for (const t of L2) { fl = q === LUE ? 1 : 0; try { await m.fala(q, t); } finally { fl = 0; } } };
   L.ve(mu(-0.9, 1.7, 5.2), mu(-2.5, 1.3, 2.6), 40, { livre: true }); await guiado(m, G => vaiPara(m, G, s.mundo(S0.guiche[0], 0, 3.72), SUL, 1.4, 4)); p.preso = true; m.noFim(() => { p.preso = false; }); dela();

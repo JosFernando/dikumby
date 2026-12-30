@@ -138,6 +138,6 @@ export class Vida {
   // ---- Ciclo ----
   update(dt) {
     const g = this.g, P = g.focus; this.t -= dt; this.novo = this.t < 0; if (this.novo) { this.t = 0.4; this.gerir(); const z = zona(P.x, P.z); if (g.state === 'play' && z && z[0] !== this.zona) { if (this.zona !== undefined || g.time > 4) g.hud.zona(z[0], z[1]); this.zona = z[0]; } const want = Math.round((g.Q.motas ?? 3) * (g.sky.rain > 0.5 ? 0.4 : 1) * (g.density ?? 1) * (g.comum?.regra('transito') ?? 1) * (g.fechada ? 0 : 1)); if (this.motas.length < want) { const s = temMalha('kupapata') && g.traffic.spot(this.quenteM ? 70 : 25, 160); if (s && !g.juntos?.aVista(s.p.x, s.p.z)) this.motas.push(new Mota(this, s)); } else this.quenteM = true; let f = 0; for (const p of this.postos) if (p.festa && p.e?.st === 'idle') f = Math.max(f, clamp(1.15 - Math.hypot(p.festa[0] - P.x, p.festa[1] - P.z) / 42, 0, 1)); this.festaT = Math.max(f, g.n.m.gente?.cenas?.festa(P) || 0); }
-    this.festa = damp(this.festa, this.festaT || 0, 1.5, dt); for (const m of [...this.motas]) m.update(dt); this.cobradores(dt); this.caes.update(dt); if (g.state === 'play') { this.falas(dt); this.accoes(); } this.fala.update(dt);
+    this.festa = damp(this.festa, this.festaT || 0, 1.5, dt); for (const m of [...this.motas]) m.update(dt); this.cobradores(dt); g.cuida('cães', this.caes, dt); if (g.state === 'play') { this.falas(dt); this.accoes(); } this.fala.update(dt);
   }
 }

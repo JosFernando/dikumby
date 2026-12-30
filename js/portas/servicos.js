@@ -15,6 +15,7 @@ import { LIVROS } from './livros.js';
 import { encomendas } from '../casas/encomendas.js';
 import { FILMES, fita, brilho } from './filmes.js';
 import { trato } from './gente.js';
+import { atende } from '../bancos/balcao.js';
 import { leve } from '../ficheiros.js';
 import { clamp, damp, fmtKz } from '../util.js';
 const { sin, cos, abs, min, max, floor, round, ceil, random, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), pick = a => a[floor(random() * a.length)], pausa = ms => new Promise(r => setTimeout(r, ms)), k50 = v => ceil(v / 50) * 50;
@@ -38,11 +39,14 @@ export class Servicos {
   constructor(M) {
     this.M = M; this.g = M.g; const n = this.n = M.n; this.zera(); n.estilo('servicos', CSS); n.dica({ id: 'lojas-rua', grupo: 'Lojas', titulo: 'Lojas de porta aberta', txt: 'Entra a andar em qualquer loja aberta: come à mesa, corta o cabelo, prova roupa, arranja o carro, treina ou vê uma fita.' });
   }
-  zera() { this.kz = 0; this.kd = 0; this.forma = 0; this.fd = -99; this.passe = -99; this.tr = {}; this.meus = new Set(); this.lidos = new Set(); this.premio = 0; this.capa = 0; this.capas = new Set([0]); this.toque = 0; this.toques = new Set([0]); }
+  // Depois de um assalto, a sede do Banco da Baía só reabre no dia seguinte
+  get fechado() { return this.dia < this.reabre && this.reabre <= this.dia + 1; }
+  assaltaram() { this.reabre = this.dia + 1; }
+  zera() { this.reabre = 0; this.kz = 0; this.kd = 0; this.forma = 0; this.fd = -99; this.passe = -99; this.tr = {}; this.meus = new Set(); this.lidos = new Set(); this.premio = 0; this.capa = 0; this.capas = new Set([0]); this.toque = 0; this.toques = new Set([0]); }
   get dia() { return this.n.m.perfil?.dia ?? 0; }
-  guarda() { const o = {}; if (this.kz) o.b = [this.kz, this.kd]; if (this.forma > 0) o.g = [+this.forma.toFixed(1), this.fd]; if (this.meus.size) { o.l = [...this.meus]; o.r = [...this.lidos]; if (this.premio) o.p = 1; } if (this.capas.size > 1) o.c = [this.capa, ...this.capas]; if (this.toques.size > 1) o.t = [this.toque, ...this.toques]; return Object.keys(o).length ? o : undefined; }
+  guarda() { const o = {}; if (this.fechado) o.x = this.reabre; if (this.kz) o.b = [this.kz, this.kd]; if (this.forma > 0) o.g = [+this.forma.toFixed(1), this.fd]; if (this.meus.size) { o.l = [...this.meus]; o.r = [...this.lidos]; if (this.premio) o.p = 1; } if (this.capas.size > 1) o.c = [this.capa, ...this.capas]; if (this.toques.size > 1) o.t = [this.toque, ...this.toques]; return Object.keys(o).length ? o : undefined; }
   carrega(o) {
-    this.zera(); const I = (L, N) => (Array.isArray(L) ? L.filter(i => Number.isInteger(i) && i >= 0 && i < N) : []), num = (v, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : a); if (Array.isArray(o?.b)) { this.kz = round(num(o.b[0], 0, TECTO)); this.kd = num(o.b[1], 0, 1e6); } if (Array.isArray(o?.g)) { this.forma = num(o.g[0], 0, FORMA); this.fd = num(o.g[1], 0, 1e6); }
+    this.zera(); const I = (L, N) => (Array.isArray(L) ? L.filter(i => Number.isInteger(i) && i >= 0 && i < N) : []), num = (v, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : a); if (o?.x) this.reabre = num(o.x, 0, 1e6); if (Array.isArray(o?.b)) { this.kz = round(num(o.b[0], 0, TECTO)); this.kd = num(o.b[1], 0, 1e6); } if (Array.isArray(o?.g)) { this.forma = num(o.g[0], 0, FORMA); this.fd = num(o.g[1], 0, 1e6); }
     this.meus = new Set(I(o?.l, LIVROS.length)); this.lidos = new Set(I(o?.r, LIVROS.length)); this.premio = o?.p ? 1 : 0; const c = I(o?.c, CAPAS.length), t = I(o?.t, TOQUES.length); if (c.length) { this.capas = new Set([0, ...c]); this.capa = c[0]; } if (t.length) { this.toques = new Set([0, ...t]); this.toque = t[0]; } this.poeCapa();
   }
   poeCapa() { document.documentElement.style?.setProperty?.('--capa', CAPAS[this.capa][1]); }
@@ -169,9 +173,11 @@ export class Servicos {
   // ---------- Banco ----------
   juros() { const d = this.dia, k = clamp(d - this.kd, 0, 30); let j = 0; for (let i = 0; i < k; i++) j += min(JURO_MAX, floor((this.kz + j) * JURO)); this.kd = d; j = min(j, TECTO - this.kz); this.kz += max(0, j); return max(0, j); }
   mexe(v) { const g = this.g, J = g.player; v = v > 0 ? min(v, J.money, TECTO - this.kz) : -min(-v, this.kz); if (!v) return; J.money -= v; this.kz += v; this.n.m.telemovel?.anota?.(-v, v > 0 ? 'Guardado no banco' : 'Levantado do banco'); g.audio.ui?.(1); g.audio.burst?.(0.16, 3400, 2200, 0.05, 'highpass'); g.save(); }
-  banco(s, l, maq) {
-    const g = this.g, n = this.n, j = this.juros(), J = g.player, V_ = [1000, 5000, 20000]; if (j) g.hud.toast(`Juros: +${fmtKz(j)}`, 'bom'); if (!maq) this.fala(s, ['É para guardar ou para levantar?', 'Ora diga. Quer dizer… diz.']);
-    n.menu({ titulo: maq ? 'Caixa automática' : l.nome, sub: () => `No banco: ${fmtKz(this.kz)} · Contigo: ${fmtKz(J.money)}`, colunas: 2, itens: () => [{ titulo: 'Guardar' }, ...V_.map(v => ({ nome: fmtKz(v), ok: J.money >= v && this.kz + v <= TECTO, valor: '', fica: true, faz: () => this.mexe(v) })), { nome: 'Tudo', valor: '', ok: J.money > 0 && this.kz < TECTO, fica: true, faz: () => this.mexe(J.money) }, { titulo: 'Levantar' }, ...V_.map(v => ({ nome: fmtKz(v), ok: this.kz >= v, valor: '', fica: true, faz: () => this.mexe(-v) })), { nome: 'Tudo', valor: '', ok: this.kz > 0, fica: true, faz: () => this.mexe(-this.kz) }, { titulo: 'O que está no banco ninguém te tira na rua, e rende um bocadinho por dia.' }] });
+  // Ao balcão vê-se o dinheiro passar de mão em mão e depois a conversa continua
+  async aoBalcao(s, l, v) { v = v > 0 ? min(v, this.g.player.money, TECTO - this.kz) : -min(-v, this.kz); if (!v) return; const bem = await atende(this.g, s, s.e, v, () => this.mexe(v)); if (!bem || this.n.dentro !== s) return; this.fala(s, v > 0 ? ['Está guardado. Mais alguma coisa?', 'Contado e certo. Que mais?'] : ['Confere, se faz favor. Mais alguma coisa?', 'Aqui tens. Que mais?']); await this.n.espera(0.35); if (this.n.dentro === s && !this.g.menuOpen && !this.n.act && !this.g.missions.run) this.banco(s, l, false, true); }
+  banco(s, l, maq, outra) {
+    const g = this.g, n = this.n, j = this.juros(), J = g.player, V_ = [1000, 5000, 20000]; if (j) g.hud.toast(`Juros: +${fmtKz(j)}`, 'bom'); if (!maq && !outra) this.fala(s, ['É para guardar ou para levantar?', 'Ora diga. Quer dizer… diz.']); const fica = !!maq, faz = v => maq ? this.mexe(v) : this.aoBalcao(s, l, v);
+    n.menu({ titulo: maq ? 'Caixa automática' : l.nome, sub: () => `No banco: ${fmtKz(this.kz)} · Contigo: ${fmtKz(J.money)}`, colunas: 2, itens: () => [{ titulo: 'Guardar' }, ...V_.map(v => ({ nome: fmtKz(v), ok: J.money >= v && this.kz + v <= TECTO, valor: '', fica, faz: () => faz(v) })), { nome: 'Tudo', valor: '', ok: J.money > 0 && this.kz < TECTO, fica, faz: () => faz(J.money) }, { titulo: 'Levantar' }, ...V_.map(v => ({ nome: fmtKz(v), ok: this.kz >= v, valor: '', fica, faz: () => faz(-v) })), { nome: 'Tudo', valor: '', ok: this.kz > 0, fica, faz: () => faz(-this.kz) }, { titulo: 'O que está no banco ninguém te tira na rua, e rende um bocadinho por dia.' }] });
   }
 
   // ---------- Ginásio ----------

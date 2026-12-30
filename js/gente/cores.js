@@ -10,7 +10,7 @@ const C = new THREE.Color(), pix = {}, panos = {}, fichas = {}, LADO = 128;
 // Três canais (raiz quadrada, 8 bits) num só número
 export const junta = (r, g, b) => { const q = v => Math.max(0, Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255))); return q(r) * 65536 + q(g) * 256 + q(b); };
 export const cor = h => { C.set(h); return junta(C.r, C.g, C.b); };
-function pixeis(id, tex) { if (pix[id]) return pix[id]; const c = document.createElement('canvas'); c.width = c.height = LADO; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(tex.image, 0, 0, LADO, LADO); return pix[id] = x.getImageData(0, 0, LADO, LADO).data; }
+function pixeis(id, tex) { if (pix[id]) return pix[id]; const c = document.createElement('canvas'); c.width = c.height = LADO; const x = c.getContext('2d', { willReadFrequently: true }), m = tex.userData.mini; /* a cópia pequena vem de pernas para o ar */ if (m) x.setTransform(1, 0, 0, -1, 0, LADO); x.drawImage(m || tex.image, 0, 0, LADO, LADO); return pix[id] = x.getImageData(0, 0, LADO, LADO).data; }
 function pano(k) { if (panos[k]) return panos[k]; const d = panoTexture().image.data, o = [0, 0, 0], n = 256 * 256; let q = 0; for (let i = 0; i < n; i += 37) { const j = (k * n + i) * 4; o[0] += lin[d[j]]; o[1] += lin[d[j + 1]]; o[2] += lin[d[j + 2]]; q++; } return panos[k] = o.map(v => v / q * 0.86); }
 const soma = () => ({ c: [0, 0, 0], n: 0 }), mete = (s, r, g, b, w) => { s.c[0] += r * w; s.c[1] += g * w; s.c[2] += b * w; s.n += w; }, media = (s, alt) => s.n > 0.5 ? s.c.map(v => v / s.n) : alt;
 

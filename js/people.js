@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GB, col } from './geo.js';
 import { clamp, lerp, rng } from './util.js';
-import { ficheiro, imagem, leve } from './ficheiros.js';
+import { ficheiro, folha as abreFolha, imagem, leve } from './ficheiros.js';
 import { carregaPecas, temFino, temPerto, trazFino, trazPerto } from './perfil/pecas.js';
 import { juntasDe } from './perfil/monta.js';
 import { veste, troca, costuraDe, chegouFino, chegouPerto } from './perfil/malha.js';
@@ -50,7 +50,7 @@ async function dePerto() { if (temPerto()) return; if (!await trazPerto()) { if 
 function primeiras(n) { for (let k = 0; k < n; k++) { const p = escolhe({ x: -356, z: 8, hora: 17 }); if (p?.novo) pede(p.look, 99); } }
 // ---------- Figuras antigas: a malha e as folhas de cada uma vêm quando alguém precisa delas ----------
 export function traz(n) {
-  const D = DATA?.[n]; if (!D || D.ok) return Promise.resolve(!!D); const folha = async (u, srgb) => { const e = new THREE.Texture(await imagem(COMO.base + u)); e.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; e.anisotropy = 2; e.needsUpdate = true; return e; };
+  const D = DATA?.[n]; if (!D || D.ok) return Promise.resolve(!!D); const folha = (u, srgb) => abreFolha(COMO.base + u, { srgb, mini: srgb ? 128 : 0 });
   return D.vem ||= (async () => { try { [D.b, D.map, D.nor] = await Promise.all([ficheiro('assets/b/' + n + '.bin'), folha(n + '.webp', true), COMO.nor || n === 'kiala' ? folha(n + '_n.webp', false) : null]); D.ok = true; } catch { D.vem = null; D.falhou = true; return false; } for (const q of [...ESPERA]) if (q.n === n) { ESPERA.delete(q); q.f(); } return true; })();
 }
 // No computador elas só chegam com o menu aberto: o programa gráfico delas fica feito com os outros, numa pessoa que nunca aparece

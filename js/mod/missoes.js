@@ -54,6 +54,7 @@ export default class Missoes {
   }
   // Depois de falhar: tentar a partir do ponto onde ia, do princípio, ou deixar
   async oferece(L, q, passo, d, porque) {
+    if (q.semVolta) return;
     const g = this.g, n = g.n; await n.espera(2.2); for (let i = 0; i < 80 && (g.dying || g.menuOpen || n.falando || g.cut); i++) await n.espera(0.4); if (g.missions.run || g.state !== 'play' || g.police.level) { if (g.police.level) g.hud.toast(`${q.quem} continua à tua espera`); return; }
     const nome = q.passos[passo]?.nome; n.menu({ titulo: q.t, sub: porque, voltar: 'Deixar para depois', itens: [...(passo > 0 ? [{ nome: 'Tentar a partir daqui', desc: nome || `Parte ${passo + 1} de ${q.passos.length}`, faz: () => this.corre(L, q, passo, d) }] : []), { nome: passo > 0 ? 'Recomeçar do princípio' : 'Tentar outra vez', faz: () => this.corre(L, q) }, ...(q.caminhos && n.m.trilhos ? [{ nome: 'Mudar de caminho', desc: 'Há outras maneiras de lá chegar', faz: () => { n.daqui(0.1, () => n.m.trilhos.abre(L, q)); } }] : [])] });
   }

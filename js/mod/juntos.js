@@ -115,7 +115,7 @@ export default class Juntos {
   // Um jogador entrou neste carro: deixa de ser do trânsito
   toma(v) { const J = v?.j; if (!J) return; const meu = J.de === ''; if (!meu) { this.tiraDe(J); this.livra(v); } else this.solta(J); if (this.on) this.manda(['x', J.uid, ++J.ep]); this.F.delete(J.uid); v.j = null; v.jep = J.ep; v.juid = J.uid; J.o = null; }
   // Outro jogador já vai ao volante (js/rede.js, pega)
-  larga(v) { const J = v.j; if (!J) return; if (J.de) { this.tiraDe(J); if (v.ai) v.ai.sombra = undefined; v.semCondutor = false; } else this.solta(J); this.F.delete(J.uid); v.j = null; v.jep = J.ep; v.juid = J.uid; J.o = null; }
+  larga(v) { const J = v.j; if (!J) return; if (J.de) { this.tiraDe(J); this.livra(v); } else this.solta(J); this.F.delete(J.uid); v.j = null; v.jep = J.ep; v.juid = J.uid; J.o = null; }
   livra(v) { const a = v.ai; if (a) a.sombra = undefined; delete v.step; v.body.setGravityScale(1, true); v.semCondutor = false; if (/em serviço$/.test(v.lock || '')) v.lock = null; }
   // Bati com o meu carro num que é de outro: a pancada tem de ser a sério, por isso passa a ser meu
   toque(a, b) { const p = this.g.player.car; if (!this.on || !p || !b || (a !== p && b !== p)) return; const o = a === p ? b : a, J = o.ai?.sombra; if (J && o.vel && hypot(o.vel.x - p.vel.x, o.vel.z - p.vel.z) > 1.1) this.reclama(J); }
@@ -135,7 +135,7 @@ export default class Juntos {
     if (quero) for (const t2 of [0, 1]) if (quero[t2].length) this.manda(['?', t2, ...quero[t2].slice(0, 60)], id);
   }
   // Uma mota de outro. Só aparece quando está ao meu alcance
-  motaDe(S, id, r, t) { const M = S.m ||= new Map(), m = M.get(r.vaga), g = this.g, V = g.vida; if (m && !m.removed) { m.novo(r, t); return; } const d = hypot(r.x - g.focus.x, r.z - g.focus.z); if (d > 200 || g.n.dentro || V.motas.length > (g.Q.motas ?? 3) * 2 + 3 || !temMalha('kupapata')) return; const n = new MotaDe(this, id, r.vaga, r, t); M.set(r.vaga, n); V.motas.push(n); }
+  motaDe(S, id, r, t) { const M = S.m ||= new Map(), m = M.get(r.vaga), g = this.g, V = g.vida; if (m && !m.removed) { m.novo(r, t); return; } const d = hypot(r.x - g.focus.x, r.z - g.focus.z); if (d > 200 || g.fechada || g.n.dentro || V.motas.length > (g.Q.motas ?? 3) * 2 + 3 || !temMalha('kupapata')) return; const n = new MotaDe(this, id, r.vaga, r, t); M.set(r.vaga, n); V.motas.push(n); }
   semMota(m) { this.de.get(m.de)?.m?.delete(m.vaga); m.remove(); }
   ouve(id, L) {
     if (!this.on || !Array.isArray(L) || !this.g.rede.amigos.has(id)) return; this.T = this.dono(id).ouvi = this.agora(); for (const x of L.slice(0, 60)) if (Array.isArray(x)) try { this.recado(id, x); } catch (e) { this.g.n.erro('juntos', e); }
@@ -185,7 +185,7 @@ export default class Juntos {
   }
   povoa() {
     const g = this.g, T = this.T, f = g.focus, F = g.traffic.fluxo, R = [F.r1, g.n.dentro ? -40 : g.peds.raio], tem = [0, 0], Q = [[], []]; for (const J of this.F.values()) {
-      if (!J.de || !J.T) continue; const t = J.tipo, P = J.o ? J.o.p || J.o.pos : J.onde(), d = hypot(P.x - f.x, P.z - f.z); if (J.o) { if (d > R[t] + (t ? 14 : 50)) { const o = J.o; J.vou = true; this.apaga(o); J.vou = false; } else tem[t]++; } else if (d < R[t] + (t ? 5 : 30) && !(J.pausa > T) && !J.velho && !J.orfao && J.D) { J.dq = d; Q[t].push(J); }
+      /* rua fechada para uma prova: do trânsito dos outros só entra quem também corre */ if (!J.de || !J.T) continue; const t = J.tipo, fora = g.fechada && t === CARRO && !J.fixo, P = J.o ? J.o.p || J.o.pos : J.onde(), d = hypot(P.x - f.x, P.z - f.z); if (J.o) { if (fora || d > R[t] + (t ? 14 : 50)) { const o = J.o; J.vou = true; this.apaga(o); J.vou = false; } else tem[t]++; } else if (!fora && d < R[t] + (t ? 5 : 30) && !(J.pausa > T) && !J.velho && !J.orfao && J.D) { J.dq = d; Q[t].push(J); }
     }
     const lim = [max(12, F.quantos() * 1.7), max(10, (g.peds.quer || 30) * 1.5)]; for (const t of [0, 1]) { const L = Q[t]; if (!L.length) continue; if (L.length > 1) L.sort((a, b) => a.dq - b.dq); const n = this.ateT > T ? 14 : t ? 4 : 7; for (let i = 0; i < L.length && i < n && tem[t] < lim[t]; i++, tem[t]++) { if (!t) this.arreda(L[i]); this.faz(L[i]); } }
   }

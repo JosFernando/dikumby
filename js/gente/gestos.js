@@ -13,7 +13,7 @@ export const eixos = b => { const y = b.root.rotation.y; F.set(sin(y), 0, cos(y)
 const poe = (o, b, f, e, y) => { const r = b.root.position; return o.set(r.x + F.x * f + L.x * e, r.y + y, r.z + F.z * f + L.z * e); };
 // Dobra o tronco para a frente, com a cabeça a olhar na mesma para diante. Chama-se antes de levar as mãos
 const QI = new THREE.Quaternion(), EX = V(1, 0, 0);
-export function inclina(b, a) { if (b.rag) return; b.bones[1].quaternion.multiply(QI.setFromAxisAngle(EX, a)); b.bones[3]?.quaternion.multiply(QI.setFromAxisAngle(EX, -a * 0.35)); }
+export function inclina(b, a) { if (b.rag || a !== a) return; b.bones[1].quaternion.multiply(QI.setFromAxisAngle(EX, a)); b.bones[3]?.quaternion.multiply(QI.setFromAxisAngle(EX, -a * 0.35)); }
 // O alvo, trazido para onde o braço chega
 const perto = (o, b, q, y0, y1, r = 0.62) => { const R = b.root.position; if (!q) return poe(o, b, 0.42, -0.1, (y0 + y1) / 2); const dx = q.x - R.x, dz = q.z - R.z, d = hypot(dx, dz) || 1, k = clamp(d, 0.26, r) / d; return o.set(R.x + dx * k, clamp(q.y ?? R.y + y0, R.y + y0, R.y + y1), R.z + dz * k); };
 
