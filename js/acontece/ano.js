@@ -15,6 +15,7 @@ import { col } from '../geo.js';
 import { clamp, damp, dampAngle, fmtKz, rng } from '../util.js';
 import { TEL } from '../versao.js';
 import { CORES, Drones, Fogos } from './fogos.js';
+import { festa } from '../musica/faixas.js';
 
 const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, random, round, sin } = Math, TAU = PI * 2, SERIF = '"Lilita One","Arial Black",Impact,sans-serif';
 // O palco (a frente dá para a estrada), o meio da roda, a caixa dos foguetes, as barcaças de onde sai o fogo e o desenho dos drones
@@ -119,7 +120,7 @@ export class Espectaculo {
     X.acaba(); this.P.mostra(true); X.mostra(true); if (this.d < 130 && g.comum.agora - this.e.t0 < 4000) this.pap.chove(PALCO.x + 3, PALCO.y, PALCO.z, 5.5, 6); this.ta = 0; const Q = g.qname, N = TEL ? 34 : { baixa: 46, media: 60 }[Q] || 80;
     this.G = m.gente?.grupo?.({ id: 'ano', x: -355.6, z: ANO.z, y: PALCO.y, raio: 12, n: N, pose: this.t >= 0 && this.t < 45 ? 'festeja' : 'danca', forca: 0.65, virado: { x: PALCO.x, z: PALCO.z }, lugares: publico().slice(0, N + 6), folga: 1.1, looks: GENTE, quando: () => !this.fim }) || null;
     const T = this.tr = new Tribuna({ g }, this.P, this.G, ANO), sobe = (k, look, v, x, z, y, nome, pose) => { const e = T.sobe(k, look, v, x, z, y, nome); if (e) { e.parado = pose; e.gesto(pose, 1e9); } return e; }; sobe('dj', 'elego5', 2, 0, -0.98, 0, 'DJ Maré Cheia', POSE.dj); sobe('mila', 'elega3', 1, 2.35, 0.75, -0.15, 'Mila Cacimbo', POSE.canta); this.corpo = [['jov6', -2.7], ['jov10', -1.5], ['jov1', 1.15]].slice(0, TEL ? 2 : 3).map(([k, x], i) => sobe('b' + i, k, i + 1, x, 0.95, 0, '', POSE.danca)).filter(Boolean); this.cp = -1; this.pausa = 6;
-    this.som = m.musica?.coluna?.({ id: 'ano', x: PALCO.x + 2, y: 2.4, z: PALCO.z, genero: 'kuduro', raio: 120, volume: 1.5, quando: () => !!this.P && !this.fim && !(this.t > -10.6 && this.t < 0.4) }) || null;
+    this.som = m.musica?.coluna?.({ id: 'ano', x: PALCO.x + 2, y: 2.4, z: PALCO.z, genero: 'kuduro', lista: festa(), raio: 120, volume: 1.5, quando: () => !!this.P && !this.fim && !(this.t > -10.6 && this.t < 0.4) }) || null;
   }
   desmonta() { if (!this.P) return; this.tr?.desce(); if (this.tr?.disse) this.g.hud.leg.solta?.(); this.G?.tira?.(); this.P.tira(); this.X.tira(); this.g.n.m.musica?.apaga?.('ano'); this.pap.para(); this.P = this.X = this.tr = this.G = this.led = this.som = null; this.corpo = []; }
   praca(dt, ha) {

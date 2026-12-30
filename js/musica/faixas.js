@@ -14,6 +14,10 @@ export const GENEROS = [
 export const FAIXAS = DISCOS.filter(d => !d.uso);
 export const faixa = id => FAIXAS.find(f => f.id === id);
 export const doGenero = g => FAIXAS.filter(f => f.g === g);
+// Numa coluna de rua, de quintal ou de pista: as do género primeiro e, sendo poucas, as dos ritmos mais chegados. Na festa grande toca-se de tudo, à vez
+const PARENTES = { kuduro: ['afrohouse', 'rap'], afrohouse: ['kuduro', 'kizomba'], kizomba: ['tarraxinha', 'semba'], tarraxinha: ['kizomba'], semba: ['rebita', 'kazukuta'], rebita: ['semba', 'kazukuta'], kazukuta: ['rebita', 'semba'], quilapanga: ['semba', 'kazukuta'], rap: ['kuduro', 'afrohouse'] };
+export const mistura = g => { const L = doGenero(g); for (const p of PARENTES[g] || []) { if (L.length > 3) break; L.push(...doGenero(p)); } return L; };
+export const festa = () => { const G = ['kuduro', 'semba', 'afrohouse', 'kizomba', 'kuduro', 'rebita', 'semba', 'kazukuta', 'rap', 'kizomba', 'quilapanga'], n = {}, L = []; for (const g of G) { const D = doGenero(g), i = n[g] = (n[g] ?? -1) + 1; if (D[i]) L.push(D[i]); } return L; };
 // Camas: o fundo baixinho por baixo de quem fala na rádio, às voltas enquanto for preciso. Sem uma própria, serve a música do menu ou a da noite
 const cama = (uso, outra) => { const d = cena(uso)[0] || cena(outra)[0]; return d ? { ...d, cama: 1 } : null; };
 export const CAMAS = { rua: cama('cama_rua', 'menu'), mansa: cama('cama_mansa', 'noite') };
