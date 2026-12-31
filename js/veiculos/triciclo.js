@@ -35,7 +35,9 @@ export class Triciclo extends VeiculoBase {
     }
     this.areia = areia; this.chao = chao; this.slip = av > 2 ? slip : 0; this.airT = chao ? 0 : this.airT + dt; F.addScaledVector(this.vel, -S.ar * this.speed); this.ys[0] = this.ys[1] = this.pos.y;
     // Peso do condutor para o lado de dentro ajuda um pouco a não tombar
-    if (on && chao) T.addScaledVector(this.fwd, c.steer * m * 0.12 * clamp(av / 6, 0, 1)); DuasRodas.prototype.motor.call(this, dt, on, vf, av); if (this.pancada > 5.2 && this.driver === 'player') this.cair = this.cair || (this.vp ? this.vp.clone() : this.vel.clone()); if (this.driver === 'player' && this.up.y < 0.35 && !this.cair) this.cair = this.vel.clone(); this.aplica();
+    if (on && chao) T.addScaledVector(this.fwd, c.steer * m * 0.12 * clamp(av / 6, 0, 1));
+    /* barra estabilizadora: numa curva normal deita-se uns graus e endireita logo; só com o travão de mão puxado é que levanta a roda e tomba */ { const [, A, B] = this.rodas; if (A.hit && B.hit) this.tomba = (A.mk.cp.y - B.mk.cp.y) / (A.x - B.x); if (chao && !c.hand && this.up.y > 0.5) { t.set(1, 0, 0).applyQuaternion(this.quat); T.addScaledVector(this.fwd, -m * (26 * (t.y - (this.tomba || 0)) + 3.4 * this.w.dot(this.fwd))); } }
+    DuasRodas.prototype.motor.call(this, dt, on, vf, av); if (this.pancada > 5.2 && this.driver === 'player') this.cair = this.cair || (this.vp ? this.vp.clone() : this.vel.clone()); if (this.driver === 'player' && this.up.y < 0.35 && !this.cair) this.cair = this.vel.clone(); this.aplica();
   }
   aoEntrar() { this.cair = null; this.pancada = 0; if (this.up.y < 0.5) this.flip(); }
   teleport(...a) { super.teleport(...a); this.cair = null; if (this.rodas) for (const w of this.rodas) w.comp = 0; }

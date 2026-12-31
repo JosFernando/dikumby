@@ -89,6 +89,6 @@ function savana(c) {
   }
 }
 export function vegetacao(c) {
-  savana(c); c.plantaI = c.cyls.length; for (const p of c.palms) c.cyls.push([p[0], p[1] + 3, p[2], 0.24, 3.2]); for (const p of c.trees) c.cyls.push([p[0], p[1] + 1.5, p[2], 0.22 * p[3], 1.7]); for (const p of c.baobabs) c.cyls.push([p[0], p[1] + 3, p[2], 1.65 * p[3], 3.6]);
+  savana(c); for (const L of [c.palms, c.trees, c.baobabs]) for (let k = L.length - 1; k >= 0; k--) if (c.naVia(L[k][0], L[k][2])) L.splice(k, 1); /* nenhuma árvore no meio da estrada */ c.plantaI = c.cyls.length; for (const p of c.palms) c.cyls.push([p[0], p[1] + 3, p[2], 0.24, 3.2]); for (const p of c.trees) c.cyls.push([p[0], p[1] + 1.5, p[2], 0.22 * p[3], 1.7]); for (const p of c.baobabs) c.cyls.push([p[0], p[1] + 3, p[2], 1.65 * p[3], 3.6]);
   c.plantas = new Plantas(c);
 }

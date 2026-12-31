@@ -135,7 +135,7 @@ export const ACESSOS = [{ via: 'xxi1', x: 724, z: 436, hw: 6 }, { via: 'xxi2', x
 // ---------- Cruzamentos fora das grelhas ----------
 export const NOS = {
   boavista: [400, -700], kikolo: [650, -812], bispo: [-190, 885], samba: [232, 925], prenda: [470, 600], aero: [700, 480], rocha: [668, 985], corimba: [462, 1046], futungo: [650, 1180],
-  benfica: [860, 1420], lua: [1110, 1330], miradouro: [1236, 1352, 'fim'], ringk: [1215, 715], ringg: [1238, 465], estadio: [1322, 445, 'fim'], ringz: [1370, -170], ringv: [1372, -575], ringb: [1196, 910], ringc: [996, 870], rings: [1346, -722], farol: [-640, -548, 'fim'],
+  benfica: [860, 1420], lua: [1110, 1330, '', 25], miradouro: [1236, 1352, 'fim'], ringk: [1215, 715], ringg: [1238, 465], estadio: [1322, 445, 'fim'], ringz: [1370, -170], ringv: [1372, -575], ringb: [1196, 910], ringc: [996, 870], rings: [1346, -722], farol: [-640, -548, 'fim'],
 };
 // ---------- Estradas ----------
 // de/para: 'grelha:i,j' ou nome de um nó. p = pontos intermédios. ln = faixas por sentido, hw = meia largura
@@ -189,7 +189,7 @@ export const VIAS = [
   { id: 'exp5', nome: 'Via Expressa', de: 'ringz', para: 'ringv', hw: 12.4, ln: 3, main: true, beira: 'verde', p: [[1372, -300], [1374, -450]] },
   { id: 'exp6', nome: 'Via Expressa', de: 'ringv', para: 'rings', hw: 12.4, ln: 3, main: true, beira: 'armazens', p: [[1368, -650]] },
   { id: 'exp7', nome: 'Via Expressa', de: 'rings', para: 'cacuaco:2,1', hw: 12.4, ln: 3, main: true, beira: 'armazens', p: [[1304, -778], [1210, -830], [1090, -850], [980, -850]] },
-  { id: 'sequele', nome: 'Estrada do Sequele', de: 'rings', para: 'sequele:0,1', hw: 6, ln: 1, beira: 'verde', p: [[1384, -756], [1416, -818]] },
+  { id: 'sequele', nome: 'Estrada do Sequele', de: 'rings', para: 'sequele:0,1', hw: 6, ln: 1, beira: 'verde', p: [[1384, -756], [1410, -820], [1425, -830]] },
   { id: 'bita1', nome: 'Estrada do Bita', de: 'ringb', para: 'bita:0,1', hw: 6, ln: 1, beira: 'casas', p: [[1228, 946], [1258, 1026], [1278, 1062]] },
   { id: 'bita2', nome: 'Rua do Bita Progresso', de: 'kilamba:1,3', para: 'bita:1,0', hw: 6, ln: 1, beira: 'verde', p: [[1376, 912], [1384, 958]] },
   { id: 'lua', nome: 'Estrada do Miradouro', de: 'lua', para: 'miradouro', hw: 6, ln: 1, beira: 'verde', p: [[1156, 1346], [1196, 1352]] },
