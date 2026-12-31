@@ -63,10 +63,11 @@ export default class Telemovel {
   // ---------- Mensagens ----------
   fio(id, o = {}) { let f = this.fios.get(id); if (!f) { const k = this.gente.get(id); this.fios.set(id, f = { id, de: o.de || k?.nome || id, cor: o.cor || k?.cor, letra: o.letra || k?.letra, L: [], n: 0, u: 0, op: null }); } if (o.de) f.de = o.de; if (o.cor) f.cor = o.cor; return f; }
   porLer() { let k = 0; for (const f of this.fios.values()) k += f.n; return k; }
-  poeLinha(f, m, t, q) { f.L.push({ m, t: String(t).slice(0, 400), h: this.g.sky.clock, ...(q && { q }) }); if (f.L.length > MAXM) f.L.shift(); f.u = ++this.ordem; }
+  // e: escrito à mão, ou resposta a isso. Lê-se no ecrã e não se guarda
+  poeLinha(f, m, t, q, e) { f.L.push({ m, t: String(t).slice(0, 400), h: this.g.sky.clock, ...(q && { q }), ...(e && { e: 1 }) }); if (f.L.length > MAXM) f.L.shift(); f.u = ++this.ordem; }
   ordem = 0;
-  mensagem({ de, txt, id = slug(de), cor, letra, opcoes, faz, calado, sis }) {
-    const g = this.g, f = this.fio(id, { de, cor, letra }), L = [].concat(txt).filter(Boolean); if (!L.length) return f; for (const t of L) this.poeLinha(f, sis ? 2 : 0, t); if (opcoes) f.op = { L: opcoes.map((o, i) => typeof o === 'string' ? { t: o, v: i } : { v: i, ...o }), faz };
+  mensagem({ de, txt, id = slug(de), cor, letra, opcoes, faz, calado, sis, e }) {
+    const g = this.g, f = this.fio(id, { de, cor, letra }), L = [].concat(txt).filter(Boolean); if (!L.length) return f; for (const t of L) this.poeLinha(f, sis ? 2 : 0, t, null, e); if (opcoes) f.op = { L: opcoes.map((o, i) => typeof o === 'string' ? { t: o, v: i } : { v: i, ...o }), faz };
     if (this.vendo?.id === id && this.h) { this.mostraFim(); g.audio.tone?.(620, 740, 0.07, 0.1, 'sine'); return f; } f.n += L.length; this.pinta(); if (calado) return f;
     g.audio.tone?.(880, 880, 0.09, 0.12, 'sine'); g.audio.tone?.(1175, 1175, 0.14, 0.12, 'sine', 0.11); if (g.avisos) { const u = L[L.length - 1]; g.avisos.poe({ k: 'fone', ja: !!(opcoes || g.missions.run), el: bola(f, 30), t: f.de, txt: u.length > 96 ? u.slice(0, 94) + '…' : u, toca: () => this.abre('fio:' + id) }); return f; } const T = $('#toasts'), d = el('div', 'toast fav'), s = el('span'); s.append(el('strong', '', f.de), L[L.length - 1].length > 96 ? L[L.length - 1].slice(0, 94) + '…' : L[L.length - 1]); d.append(bola(f, 36), s, el('kbd', '', g.input.cm?.diz?.('KeyB') || 'B')); d.onpointerdown = e => { e.preventDefault(); d.remove(); this.abre('fio:' + id); }; T.append(d); while (T.children.length > 4) T.firstChild.remove(); setTimeout(() => d.classList.add('out'), 6400); setTimeout(() => d.remove(), 6900); return f;
   }
@@ -80,7 +81,7 @@ export default class Telemovel {
   verFio(id) {
     const f = this.fio(id), amigo = id.startsWith('a:') || id === 'malta', a = amigo && this.g.rede.amigos.get(id.slice(2)); if (id === 'malta') { f.de = 'A malta'; f.cor = '#0f6d60'; } f.n = 0; this.pinta();
     const h = this.folha({ titulo: () => f.de, sub: () => id === 'malta' ? 'Toda a gente da cidade' : amigo ? (this.g.rede.amigos.has(id.slice(2)) ? 'Na cidade agora' : 'Já saiu da cidade') : this.gente.get(id)?.sub || '', classe: 'conv', constroi: c => this.conversa(c, f), fim: () => { if (this.vendo?.id === id) this.vendo = null; } }); this.vendo = { id, h };
-    if (amigo && (a || id === 'malta')) { const F = el('form'), i = el('input'), b = el('button', '', 'Enviar'); i.type = 'text'; i.maxLength = 120; i.autocomplete = 'off'; i.placeholder = 'Escreve aqui'; i.setAttribute('aria-label', `Mensagem para ${f.de}`); F.append(i, b); F.onsubmit = e => { e.preventDefault(); const t = i.value.trim(); if (!t) return; if (this.g.n.m.papo?.diz(t, a ? a.id : undefined)) i.value = ''; i.focus(); }; h.nav.prepend(F); if (!this.g.input.touch.on) i.focus({ preventScroll: true }); }
+    if (amigo ? a || id === 'malta' : this.le(id)) { if (!amigo) this.motor(); const F = el('form'), i = el('input'), b = el('button', '', 'Enviar'); i.type = 'text'; i.maxLength = 120; i.autocomplete = 'off'; i.placeholder = 'Escreve aqui'; i.setAttribute('aria-label', `Mensagem para ${f.de}`); F.append(i, b); F.onsubmit = e => { e.preventDefault(); const t = i.value.trim(); if (!t) return; if (!amigo) { i.value = ''; this.escrevi(id, t); } else if (this.g.n.m.papo?.diz(t, a ? a.id : undefined)) i.value = ''; i.focus(); }; h.nav.prepend(F); if (!this.g.input.touch.on) i.focus({ preventScroll: true }); }
     this.mostraFim(); return h;
   }
   mostraFim() { const v = this.vendo; if (!v) return; v.h.refaz(); v.h.corpo.scrollTop = 1e6; const f = this.fios.get(v.id); if (f?.n) { f.n = 0; this.pinta(); } }
@@ -92,6 +93,21 @@ export default class Telemovel {
   responde(f, o, op) {
     const n = this.g.n; if (o.preco && !n.paga(o.preco, f.de, true)) return; f.op = null; if (!o.mudo) this.poeLinha(f, 1, o.diz || o.t); let r; try { r = op ? op.faz?.(o.v) : o.faz?.(); } catch (e) { n.erro('telemovel', e); } if (!this.h) return; if (!r) { this.mostraFim(); return; }
     f.escreve = 1; this.mostraFim(); n.daqui(clamp(0.6 + String(r).length * 0.012, 0.8, 2.2), () => { f.escreve = 0; this.mensagem({ de: f.de, id: f.id, txt: r }); });
+  }
+  // ---------- Escrever à mão a quem é da cidade ----------
+  // Quem lê o que se lhe escreve: gente com nome. As empresas só têm botões
+  le(id) { return /^(am:|casa-)|^(beto|kupapata|nadia|zefa)$/.test(id) && this.gente.has(id); }
+  // Quem lê, responde e puxa conversa (telefone/puxa.js) só se carrega quando faz falta
+  motor() { return this.mot ||= import('../telefone/puxa.js').then(m => this.puxa = new m.Puxa(this.g)).catch(e => { this.mot = null; this.g.n.erro('escrita', e); }); }
+  async escrevi(id, t) {
+    const f = this.fio(id), op = f.op; this.poeLinha(f, 1, t, null, 1); this.mostraFim(); this.g.audio.ui?.(0); const E = this.puxa || await this.motor(); if (!E) return; if (E.sem?.id === id) E.sem = null; const o = !f.ler && (E.acha(t, op?.L) || E.acha(t, this.gente.get(id)?.rapidas?.().filter(x => !x.preco))); f.op = null; if (o) { E.ctx(id).esp = null; this.responde(f, { ...o, mudo: 1 }, op?.L.includes(o) ? op : null); return; } (f.lidas ||= []).push(t); if (!f.ler) this.le1(f);
+  }
+  // Lê tudo o que chegou, pensa um bocado e responde por partes, com os três pontinhos entre elas
+  le1(f) {
+    const n = this.g.n, E = this.puxa; f.ler = 1; n.daqui(0.5 + Math.random() * 0.7, () => {
+      const t = f.lidas.join(' ').slice(0, 300); f.lidas.length = 0; let r; try { r = E.responde(f.id, t); } catch (e) { n.erro('escrita', e); r = { L: [] }; } const L = r.L.filter(Boolean), acaba = () => { f.escreve = 0; f.ler = 0; if (this.vendo?.id === f.id) this.mostraFim(); if (r.faz) try { r.faz(); } catch (e) { n.erro('escrita', e); } if (f.lidas.length) this.le1(f); }; if (!L.length) { if (!r.cala) this.poeLinha(f, 2, 'Lida', null, 1); acaba(); return; }
+      const diz = i => { f.escreve = 1; if (this.vendo?.id === f.id) this.mostraFim(); n.daqui(clamp(0.6 + L[i].length * 0.022, 0.8, 2.6), () => { if (i === L.length - 1) f.escreve = 0; this.mensagem({ de: f.de, id: f.id, txt: L[i], e: 1, calado: i < L.length - 1 }); if (i < L.length - 1) n.daqui(0.35, () => diz(i + 1)); else acaba(); }); }; diz(0);
+    });
   }
   // ---------- Contactos ----------
   contacto(o) { this.gente.set(o.id, o); }
@@ -134,11 +150,11 @@ export default class Telemovel {
     const g = this.g, n = g.n, I = g.input, p = g.player; if (I.hit.KeyB) { I.hit.KeyB = 0; if (this.h) this.fecha(); else if (this.toca && n.livre({ carro: true })) this.atende(); else if (n.livre({ carro: true })) this.abre(); } this.tocar(dt);
     if ((this.t -= dt) > 0) return; this.t = 0.5; if (!I.touch.on) { const R = this.dir ||= $('#right'), k = R ? R.offsetTop + R.offsetHeight + 12 : 126; if (k !== this.dt && k > 60) { this.dt = k; $('#hud').style.setProperty('--dt', k + 'px'); } }  for (const e of document.querySelectorAll('.fone .hora')) if (e.textContent !== g.sky.clock) e.textContent = g.sky.clock; if (this.h && (g.dying || g.cut || p.st === 'rag')) { this.fecha(); }
     if (!this.modo && this.tinha && p.aposPose !== this.pose) { const A = n.m.armas; if (A?.inv?.[this.tinha] && !p.car) A.escolhe(this.tinha, 1); this.tinha = null; this.tiraMalha(); this.w = 0; }
-    if (g.state !== 'play') return; if (this.saldo === undefined) this.saldo = p.money; const d = p.money - this.saldo; if (Math.abs(d) >= 1) { this.saldo = p.money; this.mov.unshift({ v: Math.round(d), t: d > 0 ? 'Trabalho feito' : 'Despesas', h: g.sky.clock }); this.mov.length = Math.min(this.mov.length, 24); }
+    if (g.state !== 'play') return; if (this.puxa) this.puxa.update(0.5); else if (!this.mot && g.time - (this.t0 ?? g.time) > 40 && n.m.amores && [...n.m.amores.L.values()].some(a => a.num)) this.motor(); if (this.saldo === undefined) this.saldo = p.money; const d = p.money - this.saldo; if (Math.abs(d) >= 1) { this.saldo = p.money; this.mov.unshift({ v: Math.round(d), t: d > 0 ? 'Trabalho feito' : 'Despesas', h: g.sky.clock }); this.mov.length = Math.min(this.mov.length, 24); }
     if (!this.dito.ola && g.time - (this.t0 ?? g.time) > 70 && !g.missions.run && n.livre({ carro: true }) && !g.police.level) { this.dito.ola = 1; this.mensagem(NOVAS.ola); n.ensina('telemovel'); }
   }
   // ---------- Gravação: sem as conversas com os amigos ----------
-  guarda() { const F = [...this.fios.values()].filter(f => f.L.length && !f.id.startsWith('a:') && f.id !== 'malta').sort((a, b) => b.u - a.u).slice(0, MAXF).map(f => [f.id, f.de, f.cor || 0, f.letra || 0, f.n, f.L.slice(-MAXM).map(m => [m.m, m.t, m.h])]); return { f: F, m: this.mov.slice(0, 16).map(m => [m.v, m.t, m.h]), d: Object.keys(this.dito) }; }
+  guarda() { const F = [...this.fios.values()].filter(f => f.L.some(m => !m.e) && !f.id.startsWith('a:') && f.id !== 'malta').sort((a, b) => b.u - a.u).slice(0, MAXF).map(f => [f.id, f.de, f.cor || 0, f.letra || 0, f.n, f.L.filter(m => !m.e).slice(-MAXM).map(m => [m.m, m.t, m.h])]); return { f: F, m: this.mov.slice(0, 16).map(m => [m.v, m.t, m.h]), d: Object.keys(this.dito) }; }
   carrega(o) {
     this.fios.clear(); this.mov = []; this.dito = {}; this.saldo = undefined; this.ordem = 0; const tx = (v, k = 400) => typeof v === 'string' ? v.slice(0, k) : ''; if (Array.isArray(o?.f)) for (const q of o.f.slice(0, MAXF).reverse()) { if (!Array.isArray(q) || typeof q[0] !== 'string') continue; const f = this.fio(q[0].slice(0, 24), { de: tx(q[1], 40) || '?', cor: /^#[0-9a-f]{6}$/i.test(q[2]) ? q[2] : undefined, letra: tx(q[3], 1) || undefined }); f.n = clamp(q[4] | 0, 0, 99); f.u = ++this.ordem; if (Array.isArray(q[5])) f.L = q[5].slice(-MAXM).map(m => ({ m: [0, 1, 2].includes(m?.[0]) ? m[0] : 0, t: tx(m?.[1]), h: tx(m?.[2], 5) })); }
     if (Array.isArray(o?.m)) this.mov = o.m.slice(0, 16).filter(m => Number.isFinite(m?.[0])).map(m => ({ v: m[0], t: tx(m[1], 40), h: tx(m[2], 5) })); if (Array.isArray(o?.d)) for (const k of o.d) if (typeof k === 'string') this.dito[k] = 1; this.pinta();

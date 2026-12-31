@@ -59,6 +59,10 @@ export class Corrida {
   get acabou() { return this.st === 'fim'; }
   get carro() { const v = this.v; return v ? `${nomeDe(v.kind)} ${nomeCor(v.color)}` : ''; }
   muda(st) { this.st = st; this.t = 0; this.T.mudou(this); }
+  // O que se diz ao chegar, já lá dentro e no fim (buscam.js diz outras coisas)
+  ola() { return this.tipo === 'app' ? `${saudacao(this.g.sky.hour)}! Destino ${this.voz}, certo?` : this.tipo === 'taxi' ? `${saudacao(this.g.sky.hour)}! Entra, entra.` : `${this.voz}! ${this.voz}! Ainda cabe!`; }
+  onde() { return `${saudacao(this.g.sky.hour)}! Para onde é que vamos?`; }
+  chegada(q) { return this.paga ? 'Paragem! Quem fica, fica já.' : this.meio ? `Ficas aqui, então. São ${fmtKz(q)}.` : `${this.voz}. Chegámos! São ${fmtKz(q)}.`; }
 
   // ---------- Arranjar carro ----------
   // Quem vai ao volante: nome, cara, estrelas e a história que conta
@@ -125,7 +129,7 @@ export class Corrida {
   // O que já se andou, em Kz: vale para quem fica a meio e para quem muda de destino
   get divida0() { const j = this.ja || 0; return j + (this.preco - j) * clamp(1 - this.r.falta / this.d0, 0, 1); }
   get divida() { return this.meio ? max(min(300, this.preco), round((this.dm ?? this.divida0) / 50) * 50) : this.preco; }
-  chega() { this.muda('chega'); const q = this.divida; this.dv = q; if (this.expulso) { this.dv = 0; this.paga = true; return; } if (this.tipo === 'app' && !this.paga && q > 0) { const b = this.g.n.m.ofensiva?.boleia() ?? -1; if (b >= 0) { this.dv = 0; this.paga = this.oferta = true; this.diz('Chegámos! Esta viagem já está paga.'); this.g.hud.toast(`Viagem paga pela roleta. ${b ? `Ainda tens ${b}` : 'Era a última'}`, 'bom'); return; } } this.diz(this.paga ? 'Paragem! Quem fica, fica já.' : this.meio ? `Ficas aqui, então. São ${fmtKz(q)}.` : `${this.voz}. Chegámos! São ${fmtKz(q)}.`); }
+  chega() { this.muda('chega'); const q = this.divida; this.dv = q; if (this.expulso) { this.dv = 0; this.paga = true; return; } if (this.tipo === 'app' && !this.paga && q > 0) { const b = this.g.n.m.ofensiva?.boleia() ?? -1; if (b >= 0) { this.dv = 0; this.paga = this.oferta = true; this.diz('Chegámos! Esta viagem já está paga.'); this.g.hud.toast(`Viagem paga pela roleta. ${b ? `Ainda tens ${b}` : 'Era a última'}`, 'bom'); return; } } this.diz(this.chegada(q)); }
   cobraJa() { const g = this.g, p = g.player, q = this.dv; if (this.paga || q === undefined) return; this.paga = true; if (p.money >= q) g.n.paga(q, this.nome, true); else { const tem = p.money; if (tem > 0) g.n.paga(tem, this.nome, true); this.fiado = true; } }
   // O jogador acabou de sair do carro (chamado por player.exit)
   saiu() {
@@ -153,13 +157,13 @@ export class Corrida {
   }
   f_procura(dt) { if (this.t < this.espT || (this.tt -= dt) > 0) return; this.tt = 0.4; if (this.nasce()) return; if (this.t > this.espT + 6) { if (this.falhou) { this.muda('fim'); this.falhou(); return; } this.aviso = 'Nenhum motorista por perto. Tenta numa rua maior'; this.muda('fim'); } }
   f_vem(dt) {
-    const g = this.g, v = this.v, r = this.r; r.passo(dt); if (this.depois > 0 && !r.d.serv && ((this.depois -= dt) <= 0 || r.aqui(5))) this.depois = 0; if (r.parou) { this.muda('espera'); if (this.tipo !== 'candongueiro') g.aiHorn = max(g.aiHorn || 0, 0.16); const F = g.focus; if (v.pos.distanceTo(F) < 45) this.diz(this.tipo === 'app' ? `${saudacao(g.sky.hour)}! Destino ${this.voz}, certo?` : this.tipo === 'taxi' ? `${saudacao(g.sky.hour)}! Entra, entra.` : `${this.voz}! ${this.voz}! Ainda cabe!`, 3.4); return; }
+    const g = this.g, v = this.v, r = this.r; r.passo(dt); if (this.depois > 0 && !r.d.serv && ((this.depois -= dt) <= 0 || r.aqui(5))) this.depois = 0; if (r.parou) { this.muda('espera'); if (this.tipo !== 'candongueiro') g.aiHorn = max(g.aiHorn || 0, 0.16); const F = g.focus; if (v.pos.distanceTo(F) < 45) this.diz(this.ola(), 3.4); return; }
     /* preso no trânsito ou perdido: aparece mais perto, se ninguém estiver a ver */ if ((r.preso > 22 || this.t > 80) && !g.traffic.visible(v.pos.x, v.pos.y + 0.8, v.pos.z) && r.dest && r.falta > 60) { r.preso = 0; this.t = 45; r.salta(50); } else if (this.t > 150) { this.cancela('O motorista perdeu-se e cancelou.'); }
   }
   f_espera(dt) { const g = this.g, v = this.v; this.r.passo(dt); if (g.player.emb?.W === this) { this.t = min(this.t, 30); return; } const d = v.pos.distanceTo(g.focus), M = g.n.dentro ? 100 : this.tipo === 'candongueiro' ? 26 : 45; if (this.t > M * 0.55 && !this.jaDisse && d < 40) { this.jaDisse = 1; this.diz(this.uma('demora'), 2.6); } if (this.t > M && (d > 12 || this.t > M * 1.6)) this.cancela(this.tipo === 'app' ? 'Esperei e tive de seguir.' : ''); }
   // Já lá dentro: a porta fecha-se e só então se arranca
   f_senta(dt) {
-    const g = this.g, n = g.n; this.r.passo(dt); if (this.t < 1.05) return; if (!this.dest) { this.muda('escolhe'); this.diz(`${saudacao(g.sky.hour)}! Para onde é que vamos?`); n.daqui(1.4, () => { if (this.st === 'escolhe') this.T.escolhe(this); }); return; }
+    const g = this.g, n = g.n; this.r.passo(dt); if (this.t < 1.05) return; if (!this.dest) { this.muda('escolhe'); this.diz(this.onde()); n.daqui(1.4, () => { if (this.st === 'escolhe') this.T.escolhe(this); }); return; }
     if (this.tipo === 'candongueiro') n.daqui(1.4, () => { if (this.dentro) this.cobra(); }); else this.diz(this.uma('entra')); this.parte();
   }
   f_escolhe(dt) { this.r.passo(dt); if (this.t > 26 && !this.g.menuOpen && !this.g.n.falando) { this.t = 6; this.diz('Então, vamos ou ficamos a conversar?'); } }

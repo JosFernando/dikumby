@@ -187,6 +187,8 @@ export const LA = ['Já viste? E isto é de graça.', 'Aqui até o telemóvel se
 export const MESA = { senta: ['Boa escolha de mesa! Trago já o mufete.', 'Sejam bem-vindos à nossa casa. Hoje o peixe veio cedo.', 'Uma vela para os dois. A luz é por conta da casa.'], brinde: ['A nós!', 'Ao peixe, que não teve culpa de nada!', 'Ao dia de hoje.'], so: ['Uma pessoa só também merece toalha. Sirvo já.', 'Sente-se à vontade. A cadeira da frente não se queixa.'] };
 export const PERDEU = ['Perdemo-nos um do outro! Fui para casa. Liga-me.', 'Onde é que te meteste? Vim andando. Falamos depois.'];
 export const DEIXA = ['Vai lá tratar disso. Depois contas-me.', 'Está bem, eu sei ir sozinh[a|o]. Liga-me.'];
+// Podes vir buscar-me?
+export const BUSCA = { sim: ['Fica aí na berma. Vou já de carro!', 'Dá-me uns minutos. Estou a pegar nas chaves.', 'Não te mexas daí. Vou buscar-te.'], nao: ['Agora não tenho carro. Desculpa!'], ja: ['Hoje já fui teu motorista duas vezes! Amanhã há mais.'] };
 export const JA_VOU = ['Está bem, eu espero mais um bocado.', 'Então corre!'], HOJE_NAO = ['Pronto… fica para outro dia.', 'Está bem. Mas para a próxima avisa antes de eu me vestir.'];
 export const TROCAM = ['Troca aí! Diz-me o teu, que eu ligo-te já.', 'Bora. Assim já temos a quem ligar quando houver festa.'];
 // Quem deixa o número sem ser destas oito pessoas: o que conta de si

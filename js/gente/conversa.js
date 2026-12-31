@@ -32,12 +32,19 @@ export class Conversa {
     const g = this.g; if (p.rel <= -0.6) { const k = ['bateu', 'encontrao', 'insulto', 'quase'].find(k => p.ultimo === k) || Object.keys(p.lembra).find(k => F.MAGOA[k]) || 'insulto'; return this.linha(F.MAGOA[k], e); } if (p.rel >= 0.7 && p.vezes) return this.linha(F.CONHECE[p.idade] || F.CONHECE.adulto, e); const O = F.OFICIO[p.oficio]; if (O) return this.linha(O.abre, e);
     const r = Math.random(), V = this.G.vejo().filter(k => k !== 'parado' && k !== 'corre' && k !== 'malta'), T = this.G.ceu(); if (V.length && r < 0.4) return this.linha(F.VEJO[pick(V)], e); if (T && r > 0.75) return this.linha(T, e); return this.linha(F.ABRE[p.idade] || F.ABRE.adulto, e);
   }
+  // Escrever o que se diz: a caixa fica aberta enquanto a conversa andar (o motor é o do telemóvel, telefone/escrita.js)
+  campo(S) { S.escrita = true; S.ops = [{ t: 'Outras coisas…', v: 'raiz' }, { t: 'Adeus', v: 'adeus' }]; }
+  async dito(t, S) {
+    const g = this.g, F1 = g.n.m.telemovel, { e, p } = S, P = this.G.pes; g.vida?.fala?.diz(g.player, t, 3, 2.05, 'jog'); this.G.responde(t); const E = F1.puxa || (await F1.motor(), F1.puxa); if (!E) { S.escrita = false; S.txt = this.linha(F.OCUPA, e); return; }
+    const r = E.naRua(e, p, t); if (r.nome && p.nome) p.sabe = true; if (r.mal) P.muda(e, -0.3, 'insulto'); else if (r.bom && (p.escrito = (p.escrito || 0) + 1) < 6) { P.muda(e, 0.12); this.mexe(e, POSE.ri, 1.6); } else this.mexe(e, POSE.conversa, 2.2);
+    S.txt = r.L.length ? r.L : this.linha(r.mal || r.adeus ? ['Chega. Não falo mais contigo.', 'Vai arrefecer a cabeça, vai.'] : ['Hum.'], e); if (r.adeus) { S.fim = true; return; } this.campo(S);
+  }
   // ---------- Escolhas ----------
   raiz(e, p) {
     if (e.lar) return [...(e.serve?.(e, p) || []), { t: 'Até já', v: 'adeus' }]; /* gente de casa */
     const o = [], G = this.G, q = parte(this.g.sky.hour), C = F.CUMPRE[q], k = p.idade === 'kota' ? 0 : 1; if (e.favor) o.push({ t: this.af(e.favor.pede || 'Precisas de ajuda?', null), v: 'favor' }); { const x = G.favores.act?.opcao?.(e, p); if (x) o.push(x); }
     for (const s of G.servicos(e, p)) o.push(s); if (p.rel <= -0.6) return [...o.slice(0, 2), { t: 'Desculpa. Não foi por mal.', v: 'desculpa' }, { t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Provocar', v: 'provoca' }, { t: 'Vou andando', v: 'adeus' }];
-    if (!p.saudou) o.length ? o.push({ t: 'Cumprimentar', v: 'saudar' }) : o.push({ t: this.af(C.formal[k], null), v: 'formal' }, { t: this.af(C.solto[k], null), v: 'solto' }); if (o.length < (p.amor ? 1 : 4)) o.push({ t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Sabes ir ter a um sítio?', v: 'vias' }); o.push({ t: 'Meter conversa…', v: 'mais' }, { t: 'Adeus', v: 'adeus' }); return o;
+    if (!p.saudou) o.length ? o.push({ t: 'Cumprimentar', v: 'saudar' }) : o.push({ t: this.af(C.formal[k], null), v: 'formal' }, { t: this.af(C.solto[k], null), v: 'solto' }); if (o.length < (p.amor ? 1 : 4)) o.push({ t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Sabes ir ter a um sítio?', v: 'vias' }); o.push({ t: 'Escrever…', v: 'escreve' }, { t: 'Meter conversa…', v: 'mais' }, { t: 'Adeus', v: 'adeus' }); return o;
   }
   mais(e, p) { const o = []; if (F.OFICIO[p.oficio]?.conta) o.push({ t: 'Como vai o trabalho?', v: 'conta' }); if (this.G.servicos(e, p).length > 1 || e.favor) o.push({ t: 'Novidades?', v: 'novas' }, { t: 'Pedir direcções', v: 'vias' }); for (const f of this.G.extras || []) { const x = f(e, p); if (x) o.push(x); } o.push({ t: 'Fazer um elogio', v: 'elogio' }, { t: 'Contar uma piada', v: 'piada' }, { t: 'Tirar uma fotografia', v: 'foto' }, { t: 'Convidar para dançar', v: 'danca' }, { t: 'Dar kumbu', v: 'kumbu' }, { t: 'Provocar', v: 'provoca' }); if (this.g.n.m.rua?.alveja(e)) o.push({ t: 'Assaltar', v: 'assalta' }); return [...o.slice(0, 10), { t: 'Voltar', v: 'raiz' }]; }
 
@@ -49,7 +56,7 @@ export class Conversa {
     try {
       for (; ;) {
         const T = [].concat(S.txt), ult = T.pop(), nome = () => p.sabe ? G.pes.chama(p, false) : G.pes.chama(p, false); if (T.length && !await n.conversa(nome(), T, null)) break; g.hud.say(nome(), ult); if (S.fim) { await this.fecha(nome(), ult); break; } const ops = S.ops || (S.menu === 'mais' ? this.mais(e, p) : this.raiz(e, p)); S.ops = null;
-        const r = await this.escolhe(nome(), ops); if (r === null) { if (g.cut || g.dying || J.st === 'rag' || e.gone || e.st !== 'idle' || ++vazias > 1) break; S.txt = e.espera1?.(p) || this.linha(F.ESPERA, e); S.fim = vazias > 0 && p.feitio === 'apressado'; continue; } vazias = 0; if (e.gone || e.st !== 'idle') break; await this.responde(r, S); if (S.sai) break;
+        const r = await this.escolhe(nome(), ops, S.escrita && 'Escreve aqui o que dizes'); if (r === null) { if (g.cut || g.dying || J.st === 'rag' || e.gone || e.st !== 'idle' || ++vazias > 1) break; S.txt = e.espera1?.(p) || this.linha(F.ESPERA, e); S.fim = vazias > 0 && p.feitio === 'apressado'; continue; } vazias = 0; if (e.gone || e.st !== 'idle') break; await this.responde(r, S); if (S.sai) break;
       }
     } catch (x) { n.erro('conversa', x); } finally {
       this.com = null; G.olho.solta(this); g.hud.say(); if (!e.gone && e.st === 'idle') { e.face = volta.face; e.fita = volta.fita; e.t = 0; e.wt = volta.st === 'idle' ? (volta.wt ?? 2) : 0.6; if (volta.wt > 1e8 && volta.fita) { e.fita = null; e.wt = 1; } if (!e.preso && !e.senta) e.larga(); if (volta.lider && !volta.lider.gone) e.lider = volta.lider; }
@@ -58,13 +65,14 @@ export class Conversa {
   }
   // Última frase: fica no ecrã sem prender ninguém
   async fecha(nome, txt) { const g = this.g; await g.n.espera(0); g.hud.diz(nome, txt); }
-  async escolhe(nome, ops) { const n = this.g.n, t = n.conversa(nome, [], ops, { seg: 26 }); n.esc.classList.toggle('duas', ops.length > 5); return t; }
+  async escolhe(nome, ops, campo) { const n = this.g.n, t = n.conversa(nome, [], ops, { seg: campo ? 60 : 26, campo }); n.esc.classList.toggle('duas', ops.length > 5); return t; }
   mexe(e, k, s, mao) { if (e.senta || e.preso || (e.cesto && !e.semCesto && k !== POSE.acena && k !== POSE.ri)) return; e.gesto(k, s, mao || null); }
   // Quem tem pressa corta a conversa ao fim de umas rondas
   cansa(S) { const p = S.p; S.rondas++; const lim = 3 + this.G.pes.traco(p, 4) * 6 + p.rel * 2 + (p.fixo ? 6 : 0); if (S.rondas > lim) { S.txt = [].concat(S.txt, this.linha(F.OCUPA, S.e)); S.fim = true; } }
 
   async responde(r, S) {
     const g = this.g, n = g.n, G = this.G, { e, p } = S, P = G.pes, d = P.disposto(p), diz = L => this.linha(L, e), q = parte(g.sky.hour); S.txt = ''; if (typeof r === 'function') { await r(S); if (!S.txt) S.txt = diz(F.ADEUS.neutro); return; }
+    if (r?.dito) return this.dito(r.dito, S); S.escrita = false; if (r === 'escreve') { this.g.n.m.telemovel?.motor(); S.txt = diz(['Diz, diz.', 'Então? Conta.', 'Estou a ouvir.', 'Força.']); this.campo(S); return; }
     if (r === 'raiz' || r === 'mais') { S.menu = r; S.txt = S.fala || diz(r === 'mais' ? ['Ya? Conta.', 'Sou todo ouvidos.', 'Força.', 'Diz, diz.', 'Então?'] : ['E mais?', 'Mais alguma coisa?', 'Diz.', 'Então?']); if (S.txt.includes('todo ouvidos') && p.f === 'f') S.txt = 'Sou toda ouvidos.'; return; }
     S.menu = 'raiz';
     switch (r) {

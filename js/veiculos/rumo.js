@@ -57,6 +57,7 @@ export class Rumo {
     if (this.parou) return true; this.preso = sp < 0.5 ? this.preso + dt : 0;
     if (s?.nosso) {
       if (s.fase && s.seg > 0) { this.parou = true; this.preso = 0; this.falta = 0; return true; }
+      /* acabou-se a linha a um passo do sítio: já se chegou */ if (d.finished && !s.fase && sp < 0.8) { s.fase = 1; s.t = 0; v.hazard = true; return true; }
       /* alguém parado no sítio: fica-se logo atrás, que daqui já se vai a pé */ const a = (s.x - v.pos.x) * v.fwd.x + (s.z - v.pos.z) * v.fwd.z; if (sp < 0.4 && a < 30) { if ((this.esp += dt) > 1.7) { s.x = v.pos.x; s.z = v.pos.z; } } else this.esp = 0; return true;
     }
     if ((d.finished || d.virou || this.perdido > 2.5) && this.dest) { d.finished = d.virou = false; this.vai(this.dest.x, this.dest.z, this.dest); return true; }

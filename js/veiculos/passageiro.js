@@ -7,8 +7,8 @@ import { clamp } from '../util.js';
 const { abs, min, max, PI } = Math, LUG = new Map();
 
 // Lugar para quem apanha o carro: atrás, do lado do passeio, ao pé da porta. Num carro só com bancos à frente, ao lado de quem guia
-export function lugarDe(v, s = -1) {
-  const id = v.kind + s; let r = LUG.get(id); if (r !== undefined) return r; if (!temGeo(v.kind, 0)) return 1; const L = carGeo(v.kind, 0).userData.lug || [], P = v.S.portas?.[1], z0 = L[0]?.[2] ?? 0; let m = 1e9; r = 1;
+export function lugarDe(v, s = -1, frente = false) {
+  const id = v.kind + s + (frente ? 'f' : ''); let r = LUG.get(id); if (r !== undefined) return r; if (!temGeo(v.kind, 0)) return 1; const L = carGeo(v.kind, 0).userData.lug || [], P = !frente && v.S.portas?.[1], z0 = L[0]?.[2] ?? 0; let m = 1e9; r = 1;
   for (let k = 1; k < L.length; k++) { const [x, , z] = L[k], tras = z < z0 - 0.3, c = (P ? (tras ? abs(z - (P[0] + P[1]) / 2) * 1.1 : 8) : tras ? 8 : 0) + (x * s > 0.12 ? 0 : x * s > -0.12 ? 0.5 : 1.2); if (c < m) { m = c; r = k; } } LUG.set(id, r); return r;
 }
 export const atras = (v, i) => { const P = v.S.portas; return !!P?.[1] && (lugar(v, i)?.z ?? 0) < P[0][1] - 0.1; };
@@ -23,7 +23,7 @@ export function aBordo(p, v, W, i) {
 // F ao pé do carro que veio buscar-nos
 export class Passageiro extends Embarque {
   constructor(p, v, W) {
-    super(p, v, 'entrar'); /* não é um roubo: ninguém é arrancado do volante */ this.f = 'vai'; this.W = W; const g = p.game; let s = -1, i = lugarDe(v, s), t = atras(v, i); this.z = beira(v, t) || lugar(v, i)?.z || 0; if (!v.S.candongo) { s = ladoDaPorta(g, v, -1, this.z); if (s > 0) { i = lugarDe(v, s); t = atras(v, i); this.z = beira(v, t); } }
+    super(p, v, 'entrar'); /* não é um roubo: ninguém é arrancado do volante */ this.f = 'vai'; this.W = W; const g = p.game; const fr = !!W.frente; let s = -1, i = lugarDe(v, s, fr), t = atras(v, i); this.z = beira(v, t) || lugar(v, i)?.z || 0; if (!v.S.candongo) { s = ladoDaPorta(g, v, -1, this.z); if (s > 0 && !fr) { i = lugarDe(v, s); t = atras(v, i); this.z = beira(v, t); } }
     this.s = s; this.i = i; this.tras = t; const n = nomePorta(s || -1, t); this.porta = v.asp?.tem?.(n) ? n : null;
   }
   chega(dt) { const { p, v } = this; p.vel.set(0, 0, 0); if (!anima(v) || !lugar(v, this.i)) return this.ja(); if (!this.porta || (v.asp.pecas.get(this.porta)?.a ?? 0) > 0.6) { this.muda('espera'); this.pose(dt); return; } this.muda('abre'); this.abre(dt); }

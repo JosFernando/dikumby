@@ -38,7 +38,7 @@ export class Driver extends Rota {
     if (this.mode === 'direct') { const t = this.target; tx = t.x; tz = t.z; vt = this.dv; }
     else {
       while (this.pts.length > 1) { const p = this.pts[0], q = this.pts[1], dx = q.x - p.x, dz = q.z - p.z; if ((cur.x - p.x) * dx + (cur.z - p.z) * dz > (dx * dx + dz * dz) * 0.35 || (cur.x - p.x) ** 2 + (cur.z - p.z) ** 2 < 6.76) { this.pts.shift(); this.done = (this.done || 0) + 1; } else break; }
-      if (this.pts.length < 16) { if (!this.extend() && this.pts.length < 3) { c.throttle = 0; c.brake = 1; this.finished = true; return; } }
+      if (this.pts.length < 16) { if (!this.extend() && this.pts.length < 3) { const q = Math.abs(sp) > 0.8; /* fim da linha: trava, e fica travado. Com o pé no travão depois de parar, o carro fazia marcha atrás rua fora */ c.throttle = 0; c.brake = q && sp > 0 ? 1 : 0; c.hand = q ? 0 : 1; this.finished = true; return; } }
       const Ld = clamp((S.L > 6.6 ? 5.2 : 3.6) + sp * (race ? 0.42 : 0.38), 4, 22), ab = race ? 7.6 : 2.7, al = race ? 8.6 * this.skill * Math.min(1.12, S.mu) : 3.1; let d = 0, px = cur.x, pz = cur.z; tx = this.pts[0].x; tz = this.pts[0].z;
       for (let i = 0; i < Math.min(this.pts.length, race ? 32 : 22); i++) {
         const p = this.pts[i]; d += Math.sqrt((p.x - px) ** 2 + (p.z - pz) ** 2); px = p.x; pz = p.z; if (d <= Ld) { tx = p.x; tz = p.z; } const pv = p.v > 90 ? 1e3 : p.v * (race ? 1.95 * this.skill : S.L > 6.6 ? 0.8 : 1); if (pv < 1e3) vt = Math.min(vt, Math.sqrt(pv * pv + 2 * ab * Math.max(0, d - 3)));
