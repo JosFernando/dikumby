@@ -10,12 +10,12 @@ export const CHAO = Object.fromEntries([[[5, 1], 'bairro campo mercado oficina h
 export const SOMBRA = { porto: 0, armazens: 0, industria: 0, cervejeira: 0, prisao: 0, aterro: 0, musseque: 0.15, autoconst: 0.08, zango: 0.12, hoji: 0.12, saopaulo: 0.15, congolenses: 0.15, front: 0.3, campo: 0.3, vivendas: 0.6, miramar: 0.65, condominio: 0.5, palacio: 0.7, universidade: 0.6, cacuacopraia: 0.15 };
 
 const PAL = {
-  front: ['#e9ddc6', '#d9c6a3', '#c9d2d0', '#e8cdb0', '#f1ece0'], baixa: ['#b8ab96', '#d9c6a3', '#cfc4ae', '#e0d4bc', '#c2a98a', '#c9d2d0'], media: ['#e3d2ae', '#d8b98a', '#c98f63', '#b8c4bc', '#e6e0d2', '#c9a58a'],
+  front: ['#f0e3c8', '#e9bea4', '#b6cdce', '#ecc684', '#f4efe3'], baixa: ['#dfb09a', '#e6c587', '#cfc4ae', '#ecdfc4', '#cb8f70', '#aec8c6'], media: ['#edd397', '#dd9f6b', '#ca7d56', '#a5c2b9', '#f0e7d5', '#d6998f'],
   bairro: ['#d8632f', '#e0a530', '#2f7f86', '#3d7a4b', '#c2453a', '#e6dcc4', '#5b86a8', '#d98b86', '#8a5a34', '#b9b24a'], velho: ['#a2666b', '#b9787c', '#c9a58a', '#d8cdb4', '#8f5a4a', '#b0895f', '#a3b38c'],
-  claro: ['#f1ece0', '#e9ddc6', '#e8d9b8', '#dfe6e4', '#f0dcc0', '#e3c9a8'], poeira: ['#e6dcc4', '#c9b08a', '#8fb7d6', '#d9a08f', '#b9b2a6', '#e0a530'], mar: ['#5b86a8', '#e9e4d8', '#e0a530', '#a8cf8e', '#c96c7c', '#848cbb', '#e6dcc4'],
+  claro: ['#f4eee0', '#efd9b4', '#ecd59c', '#cfe0de', '#f0cfb2', '#e2b698'], poeira: ['#e6dcc4', '#c9b08a', '#8fb7d6', '#d9a08f', '#b9b2a6', '#e0a530'], mar: ['#5b86a8', '#e9e4d8', '#e0a530', '#a8cf8e', '#c96c7c', '#848cbb', '#e6dcc4'],
 };
 const POR = { rangel: 'velho', marcal: 'velho', operario: 'velho', precol: 'velho', saopaulo: 'velho', viana: 'poeira', bita: 'poeira', golf: 'poeira', golf2: 'poeira', cazenga: 'poeira', cazengapop: 'poeira', cacuaco: 'mar', camama: 'claro', terranova: 'claro', popular: 'velho' };
-const VIDRO = ['#5a666c', '#6b6a62', '#46525a', '#5f7f96', '#7b7466'];
+const VIDRO = ['#4e6a78', '#6b6a62', '#3d5866', '#5686a6', '#6d7a74'];
 
 // ---------- Partes comuns ----------
 // Nova Vida: do lado da avenida, em vez de vivendas, dois prédios com lojas por baixo, uma pala corrida e uma passagem para o pátio de trás

@@ -25,22 +25,23 @@ export class Sky {
           for(int j=0;j<6;j++){ vec3 q=p+sun*(float(j)+.5)*SL; float hh=length(q)-RE; if(hh<0.) sh*=.25; hh=max(hh,0.); a+=exp(-hh/8000.)*SL; b+=exp(-hh/1200.)*SL; }
           vec3 oz=vec3(.65e-6,1.88e-6,.085e-6)*(a+oR)*1.0; vec3 t=exp(-(BR*(oR+a)+vec3(BM*1.1)*(oM+b)+oz))*sh; sr+=r*t; sm+=m*t; }
         float pr=.0596831*(1.+mu*mu), pm=.1193662*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
-        vec3 c=(sr*BR*pr+sm*BM*pm)*20.; float l=dot(c,vec3(.25,.6,.15)); c=mix(c,vec3(l)*vec3(.985,.99,1.)*.76,min(grey*1.12,1.));
-        float up=max(d.y,0.); c+=vec3(.0045,.0075,.016)*(1.+2.*exp(-up*6.))+vec3(.022,.014,.008)*exp(-up*9.)*smoothstep(.05,-.12,sun.y); gl_FragColor=vec4(c,1.); }` });
+        vec3 c=(sr*BR*pr+sm*BM*pm)*20.; float l=dot(c,vec3(.25,.6,.15)); c=max(mix(vec3(l),c,1.+.34*smoothstep(.04,.5,d.y)),0.); c=mix(c,vec3(l)*vec3(.985,.99,1.)*.76,min(grey*1.12,1.));
+        float up=max(d.y,0.); c+=vec3(.0045,.0075,.016)*(1.+2.*exp(-up*6.))+vec3(.022,.014,.008)*exp(-up*9.)*smoothstep(.05,-.12,sun.y); /* ao cair do dia, em cima fica azul-violeta e não verde */ c*=mix(vec3(1.),vec3(1.06,.8,1.16),smoothstep(.1,-.05,sun.y)*smoothstep(.02,.4,up)); gl_FragColor=vec4(c,1.); }` });
     this.fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.lutMat); this.fsq.frustumCulled = false; this.fscene = new THREE.Scene(); this.fscene.add(this.fsq); this.fcam = new THREE.Camera();
 
     const domeF = env => /* glsl */`
       varying vec3 vD; uniform vec3 sun,moon,sunC; uniform float cov,time,night,flash,over; uniform sampler2D noiseT; ${SKY_FN}
       float nz(vec2 p){ return texture2D(noiseT,p).r; }
-      float cl(vec2 p){ return nz(p*.11+time*.0006)*.62+nz(p*.31-time*.0004)*.27+nz(p*.9)*.13; }
-      void main(){ vec3 d=normalize(vD); float e_=max(d.y,0.); e_=.035+e_*e_/(e_+.045); vec3 c=skyLUT(normalize(vec3(d.x,e_,d.z))); float mu=dot(d,sun);
+      float bi(vec2 p){ return 1.-abs(nz(p)*2.-1.); }
+      float cl(vec2 p){ return nz(p*.16+time*.0006)*.5+nz(p*.37-time*.0004)*.28+bi(p*.8)*.15+bi(p*2.1+.3)*.07; }
+      void main(){ vec3 d=normalize(vD); float e_=max(d.y,0.); e_=.075+e_*1.9; /* o azul começa mais perto do chão */ vec3 c=skyLUT(normalize(vec3(d.x,e_,d.z))); float mu=dot(d,sun);
         ${env ? '' : `if(night>.05&&d.y>0.){ vec3 q=d*170.; vec3 ip=floor(q); float h=fract(sin(dot(ip,vec3(12.98,78.23,37.7)))*43758.54); vec3 f=fract(q)-.5; c+=vec3(.9,.95,1.)*smoothstep(.985,1.,h)*smoothstep(.38,.0,length(f))*night*.55*(.6+.4*sin(time*3.+h*900.))*smoothstep(0.,.25,d.y); }
         float md=dot(d,moon); c+=vec3(.75,.82,1.)*(smoothstep(.99955,.99972,md)*1.6*(.6+.5*nz(d.xy*9.))+pow(max(md,0.),900.)*.22)*night;
         c+=sunC*smoothstep(.99988,.99996,mu)*60.*step(-.02,d.y);`}
         c+=sunC*pow(max(mu,0.),700.)*1.4;
-        if(d.y>.015){ vec2 p=d.xz/(d.y+.09); float n=cl(p); float t0=mix(.66,.3,cov); float a=smoothstep(t0,t0+.2,n); if(a>.001){ float n2=cl(p+normalize(sun.xz+1e-3)*.32*(1.-abs(sun.y)*.6)); float sh=exp(-max(n2-t0,0.)*mix(5.,9.,cov)); vec3 amb=skyLUT(normalize(vec3(d.x,.5,d.z)))*1.25; vec3 cc=amb*(.7+.35*(1.-a))+sunC*sh*(.42+.6*pow(max(mu,0.),6.))*(1.-.75*max(cov-.6,0.)/.4); cc+=flash*vec3(.7,.8,1.)*1.6; c=mix(c,cc,a*smoothstep(.015,.16,d.y)*.94); } }
+        if(d.y>.015){ vec2 p=d.xz/(d.y+.09); float n=cl(p); float t0=mix(.66,.3,cov); float a=smoothstep(t0,t0+mix(.13,.2,cov),n); if(a>.001){ float n2=cl(p+normalize(sun.xz+1e-3)*.32*(1.-abs(sun.y)*.6)); float sh=exp(-max(n2-t0,0.)*mix(5.,9.,cov)); vec3 amb=skyLUT(normalize(vec3(d.x,.5,d.z)))*1.25; vec3 cc=amb*(.6+.45*(1.-a))+sunC*sh*(.56+.5*pow(max(mu,0.),6.))*(1.-.75*max(cov-.6,0.)/.4); cc+=flash*vec3(.7,.8,1.)*1.6; c=mix(c,cc,a*smoothstep(.015,.16,d.y)*.94); } }
         c+=flash*vec3(.25,.3,.4)*.5;
-        ${env ? `float sk=nz(vec2(floor(atan(d.z,d.x)*9.)*.137,.3)); float sl=.02+sk*.24; vec3 am=skyLUT(vec3(-d.x,.55,-d.z))*.55; float fc=max(-dot(normalize(d.xz+1e-4),normalize(sun.xz+1e-4)),0.)*sqrt(max(1.-sun.y*sun.y,0.)); if(d.y<sl) c=mix(vec3(.46,.38,.29)*(sunC*over*(1.25*fc+.25)+am)+vec3(.03,.02,.012)*night, c, smoothstep(sl-.02,sl,d.y)); if(d.y<0.) c=vec3(.3,.235,.175)*(sunC*over*1.3*max(sun.y,0.)*.62+am)+vec3(.03,.02,.012)*night;` : ''}
+        ${env ? `float sk=nz(vec2(floor(atan(d.z,d.x)*9.)*.137,.3)); float sl=.02+sk*.24; vec3 am=skyLUT(vec3(-d.x,.55,-d.z))*.55; float fc=max(-dot(normalize(d.xz+1e-4),normalize(sun.xz+1e-4)),0.)*sqrt(max(1.-sun.y*sun.y,0.)); if(d.y<sl) c=mix(vec3(.46,.38,.29)*(sunC*over*(1.25*fc+.25)+am)+vec3(.03,.02,.012)*night, c, smoothstep(sl-.02,sl,d.y)); if(d.y<0.) c=vec3(.3,.235,.175)*(sunC*over*1.3*max(sun.y,0.)*.62+am)+vec3(.03,.02,.012)*night; /* a luz da sombra: azulada, mas pouco */ c=mix(vec3(dot(c,vec3(.3,.58,.12))),c,.62);` : ''}
         gl_FragColor=vec4(c,1.); }`;
     const du = this.du = { sun: { value: this.sun }, moon: { value: new THREE.Vector3(0.3, 0.7, 0.4).normalize() }, sunC: { value: new THREE.Color() }, cov: { value: 0.3 }, time: U.uTime, night: U.uNight, noiseT: U.uNoise, uSkyLUT: U.uSkyLUT, flash: { value: 0 }, over: { value: 1 } };
     const V = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }';
@@ -74,7 +75,7 @@ export class Sky {
     const C = this.comum && !this.propria && !this.presa ? this.comum : null;
     if (!C) this.hour = (this.hour + dt * this.speed / Math.max(this.calma ? 84 : 0, duraHora(this.hour))) % 24; // calma: a meio de uma missão ou na discoteca a noite não foge
     else if (dt && this.speed) { const h = C.hora(), d = (h - this.hour + 36) % 24 - 12, a = Math.abs(d); if (a < 0.03) this.hour = h; else { this.hour = (this.hour + Math.sign(d) * Math.min(a, dt * Math.max(1.5, a * 0.9)) + 24) % 24; if (a > 0.3) this.envT += dt * 7; } } // acerta-se pela cidade; se a diferença for grande, vê-se o céu a correr
-    const W = { limpo: [0.28, 0, 0.0005, 0, 1], nublado: [0.72, 0, 0.0009, 0.35, 1.8], chuva: [1, 1, 0.0021, 0.85, 3], cacimbo: [0.62, 0, 0.0052, 0.6, 4] }[this.weather];
+    const W = { limpo: [0.45, 0, 0.0004, 0, 0.7], nublado: [0.72, 0, 0.0009, 0.35, 1.8], chuva: [1, 1, 0.0021, 0.85, 3], cacimbo: [0.62, 0, 0.0052, 0.6, 4] }[this.weather];
     const k = 0.16; this.cloud = damp(this.cloud, W[0], k, dt); this.rain = damp(this.rain, W[1], k * 1.5, dt); this.fog = damp(this.fog, W[2], k, dt);
     this.wet = clamp(this.wet + dt * (this.rain > 0.3 ? 0.07 * this.rain : -0.016), 0, 1);
     this.lutMat.uniforms.grey.value = damp(this.lutMat.uniforms.grey.value, W[3], k, dt); this.lutMat.uniforms.haze.value = damp(this.lutMat.uniforms.haze.value, W[4], k, dt);

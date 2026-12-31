@@ -7,8 +7,9 @@ import { com } from '../gente/vias.js';
 import { le } from '../perfil/aspecto.js';
 import { regra } from '../perfil/quem.js';
 import { PLACES } from '../city.js';
-import { codigoBom, eAberta, limpaCodigo, nomeCidade, novaPartilhada, prova } from '../nuvem.js';
+import { codigoBom, eAberta, eCidade, limpaCodigo, nomeCidade, novaPartilhada, prova } from '../nuvem.js';
 import { icone } from '../icones.js';
+import { TEL } from '../versao.js';
 import { CSS as CSS_AMIGOS } from '../convida.js';
 import { CONVITE, ACEITA } from './papo.js';
 
@@ -22,6 +23,8 @@ const CSS = `
 @media(max-width:700px){.toque #linkja small,.toque #linkja .go span{display:none}.toque #linkja .go,.toque #linkja .x{width:38px;padding:0}.toque #linkja strong{font-size:14.5px}}
 #linkja small b{display:inline-block;background:var(--salt);color:#12303c;border-radius:4px;padding:0 6px;margin-right:2px;font-weight:800}body:is(.cena,.conversa) #linkja{display:none}
 @media (prefers-reduced-motion:reduce){#linkja{animation:none}}
+#t-rua{display:flex;align-items:center;gap:11px;margin-top:13px;font-size:17px;line-height:1.15;font-weight:600}#t-rua[hidden]{display:none}#t-rua b{font-weight:600}#t-rua span{display:flex;flex:none;padding-left:9px}#t-rua i{position:relative;display:grid;place-items:center;width:36px;height:36px;margin-left:-9px;border-radius:50%;background:#12384a;box-shadow:0 0 0 2px var(--salt);overflow:hidden;font:800 16px var(--ui);color:var(--salt)}#t-rua canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0}#t-rua canvas.feita{opacity:1;background:#12384a}
+.toque #t-rua{margin-top:8px;font-size:14px;gap:8px}.toque #t-rua i{width:24px;height:24px;margin-left:-7px;font-size:12px;box-shadow:0 0 0 1.5px var(--salt)}
 .salas .corpo>div>.row em{white-space:nowrap}.salas .nota.aviso{margin-top:14px;padding-top:12px;border-top:1px solid rgba(247,241,227,.18)}
 .toque .salas .nota.aviso{margin-top:9px;padding-top:8px}`;
 
@@ -45,7 +48,12 @@ export default class Entrada {
   diz() {
     const g = this.g, P = this.P, s = $('#t-gente'), b = $('#online'); if (!s) return; if (!P) { s.textContent = g.rede.ponte ? 'Com quem estiver na mesma rede' : 'A procurar a cidade…'; $('#t-link').hidden = true; return; } if (!g.rede.on && !this.conv && !this.dei) P.sala = P.melhor(); else if (this.conv && !g.rede.on) P.sala = this.conv; const n = P.naRua, man = !!P.man;
     s.textContent = man ? (typeof P.man === 'string' ? P.man : 'As cidades online estão em obras') : P.semRede ? 'Sem ligação à internet' : this.conv ? (P.quem ? 'Tens um convite: vais ter com quem te chamou' : `Tens um convite para a sala ${this.conv}`) : n === null ? 'A ver quem anda na rua…' : (n ? `${gente(n)} a jogar agora` : 'Entra e chama a malta') + this.acontece(); b.disabled = man;
-    const L = $('#t-link'); L.hidden = !g.saved || man || !!P.semRede; if (!L.hidden) { $('#t-mor').textContent = P.morada.replace(/^https?:\/\//, ''); $('#t-parte').hidden = !navigator.share; $('#t-copia').className = navigator.share ? '' : 'mar'; }
+    this.rua(man || P.semRede || (this.conv && !eCidade(this.conv)) ? null : P.sala); const L = $('#t-link'); L.hidden = !g.saved || man || !!P.semRede; if (!L.hidden) { $('#t-mor').textContent = P.morada.replace(/^https?:\/\//, ''); $('#t-parte').hidden = !navigator.share; $('#t-copia').className = navigator.share ? '' : 'mar'; }
+  }
+  // Quem anda pela cidade a esta hora, com a cara e o nome
+  rua(sala) {
+    const g = this.g, e = $('#t-rua'), B = g.n.m.bots, q = sala && eCidade(sala) ? B?.naRua(sala) || [] : []; if (!e) return; e.hidden = !q.length; const k = sala + q.map(b => b.nome).join(); if (!q.length || e.k === k) return; e.k = k; e.textContent = ''; const F = g.n.m.perfil, s = el('span'), M = q.slice(0, TEL ? 3 : 5);
+    for (const b of M) { const r = el('i'); r.append(b.nome[0].toUpperCase()); if (!TEL && b.av && F?.fotos && g.saved) { const c = el('canvas'), a = le(b.av); c.width = c.height = 72; if (a) { F.fotos.pede(a, 'retrato', c, { lado: 72 }); F.revela(); r.append(c); } } s.append(r); } const t = M.slice(0, 3).map(b => b.nome), m = q.length - t.length; e.append(s, el('b', '', `${t.join(', ')}${m > 0 ? ` e mais ${m}` : ''} na rua`));
   }
   // O que está a dar na cidade, ou o que começa daqui a pouco
   acontece() { const C = this.g.comum, T = C.agora, v = this.P?.nuvem && C.vesperas; if (v) return ` · Passagem de ano ${v.dia}, às 23h30`; const e = C.programa.find(e => e.t0 <= T) || C.programa.find(e => e.t0 - T < 6e5); if (!e || !this.P?.nuvem) return ''; const m = Math.max(1, Math.round((e.t0 - T) / 6e4)); return ` · ${titulo(e)}${e.t0 > T ? ` daqui a ${m} min` : e.x === null ? '' : ' ' + com('em', this.g.rede.lugar(e.x, e.z))}`; }

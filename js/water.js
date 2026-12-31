@@ -31,14 +31,14 @@ export function makeWater(scene, heightTex) {
     fColor: /* glsl */`vec2 P=vWP.xz, dd; wave(P,dd); float dist=length(cameraPosition-vWP), ft=length(fwidth(P)); dd/=1.+ft*ft*.14; float che_=cheia(P), dep=max(vWP.y-bed(P),0.);
       vec2 r1=texture2D(uRipple,P*.071+uTime*vec2(.018,.011)).gb*2.-1., r2=texture2D(uRipple,P*.19-uTime*vec2(.021,-.027)).gb*2.-1., r3=texture2D(uRipple,P*.011+uTime*.0021).gb*2.-1.;
       float ff=1./(1.+dist*.006); vec2 rp=(r1*.5+r2*.42*ff+r3*.5)*(.34+.3*uRain)*mix(.55,1.,ff)/(1.+ft*.55);
-      vec3 deep=vec3(.004,.03,.045), sh=vec3(.03,.21,.2), sand=vec3(.33,.28,.19); vec3 wc=mix(sh,deep,smoothstep(.8,9.,dep)); wc=mix(sand,wc,smoothstep(0.,2.4,dep));
+      vec3 deep=vec3(.004,.034,.056), sh=vec3(.022,.2,.205), sand=vec3(.33,.28,.19); vec3 wc=mix(sh,deep,smoothstep(.8,9.,dep)); wc=mix(sand,wc,smoothstep(0.,2.4,dep));
       float fn=n1(P*.045+uTime*.004)*.6+n1(P*.21-uTime*.01)*.5; float br=sin(dep*3.2-uTime*1.1+fn*4.)*.5+.5; float foam=smoothstep(1.5,.05,dep)*smoothstep(.42,.8,fn*.7+br*.42); foam=max(foam,smoothstep(.35,.0,dep)*.75*smoothstep(.3,.6,fn)); foam=max(foam,smoothstep(.62,.9,fn+(vWP.y-che_)*.25+.3)*.25*step(4.,dep)*uAmp);
       foam=clamp(foam,0.,1.); wc=mix(wc,vec3(.1,.085,.05),.55*smoothstep(.3,3.,che_)); foam*=1.-.6*smoothstep(.3,3.,che_); diffuseColor.rgb=mix(wc,vec3(.86,.9,.9),foam); diffuseColor.a=max(smoothstep(0.,.5,dep),foam*smoothstep(0.,.08,dep));`,
     fRough: 'roughnessFactor=mix(mix(.045,.16,smoothstep(80.,900.,dist))+min(ft*.012,.14),.8,foam);',
     fNormal: 'normal=normalize((viewMatrix*vec4(normalize(vec3(-dd.x+rp.x,1.,-dd.y+rp.y)),0.)).xyz);',
     fLight: 'reflectedLight.directDiffuse+=vec3(.02,.2,.17)*uSunCol*pow(max(dot(normalize(vWP-cameraPosition),normalize(uSunDir*vec3(1.,.3,1.))),0.),3.)*smoothstep(-.1,.5,vWP.y+1.8)*.35*(1.-foam);'
-      + `{ vec3 V_=normalize(vWP-cameraPosition), N_=normalize((vec4(normal,0.)*viewMatrix).xyz), R_=reflect(V_,N_); R_.y=max(R_.y,0.)+.05+.1*smoothstep(60.,500.,dist); R_=normalize(R_); float F_=.02+.98*pow(1.-max(dot(N_,-V_),.1),5.);
-        reflectedLight.indirectSpecular=mix(skyLUT(R_)*F_*(1.-foam*.8),reflectedLight.indirectSpecular,smoothstep(.2,.55,R_.y)*.85);
+      + `{ vec3 V_=normalize(vWP-cameraPosition), N_=normalize((vec4(normal,0.)*viewMatrix).xyz), R_=reflect(V_,N_); R_.y=max(R_.y,0.)+.05+.1*smoothstep(60.,500.,dist); R_=normalize(R_); float F_=.02+.98*pow(1.-max(dot(N_,-V_),.15),5.);
+        reflectedLight.indirectSpecular=mix(skyLUT(normalize(R_+vec3(0.,.13,0.)))*F_*(1.-foam*.8),reflectedLight.indirectSpecular,smoothstep(.2,.55,R_.y)*.85);
         if(uNight>.05&&foam<.9){ vec2 h_=normalize(V_.xz+rp*.5); float el=max(R_.y-.05,0.), j_=n1(P*vec2(.31,.27)+uTime*.05)-.5; vec3 s_=vec3(0.);
           for(int i=0;i<4;i++){ float t_=(14.+float(i*i)*17.)*(1.+j_*.7), w_=8./t_-el; vec2 q_=cuv(P+h_*t_); if(outC(q_)) continue; vec3 l_=textureLod(uLamp,q_,0.).rgb; s_+=l_*l_*exp(-w_*w_*26.)*exp(-t_*.004); }
           reflectedLight.indirectSpecular+=s_*uNight*F_*(1.6+2.4*smoothstep(.1,.6,abs(rp.x+rp.y)))*(1.-foam); }

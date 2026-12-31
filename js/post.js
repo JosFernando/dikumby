@@ -15,7 +15,7 @@ const CANTO = 'uniform vec2 kk,lm; vec2 K(vec2 u){ return min(u*kk,lm); }\n';
 const CURVA = `vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081; v=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.); }
       vec3 tm(vec3 c){ return pow(aces(c*ex*1.05),vec3(1./2.2)); }
       vec3 halo(vec3 c,vec2 u){ vec3 g=(texture2D(bl,u).rgb*.075+texture2D(ry,u).rgb)*ex; return 1.-(1.-c)*(1.-min(pow(g/(1.+g*.6),vec3(.62))*.6,1.)); }
-      vec3 tinta(vec3 c){ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.1*sat); c=mix(c,c*c*(3.-2.*c),.18); return mix(c,c*vec3(1.035,1.,.955),.7); }
+      vec3 tinta(vec3 c){ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,mix(.74,1.16,smoothstep(.04,.34,l))*sat); /* as sombras fundas ficam mais neutras */ c=mix(c,c*c*(3.-2.*c),.32); return c*mix(vec3(.985,1.,1.025),vec3(1.03,1.,.955),smoothstep(.05,.5,l)); }
 `;
 const AGUA = 'c=mix(c,c*vec3(.35,.8,.85)+vec3(0.,.05,.06),under*.8);', ONDA = 'u+=vec2(sin(u.y*24.+time*2.),cos(u.x*20.+time*1.7))*.0035*under;', GRAO = '(fract(sin(dot(u*vec2(917.,653.)+fract(time)*7.,vec2(12.98,78.23)))*43758.5)-.5)*gr';
 const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() }), t = () => ({ value: null }), n = v => ({ value: v });

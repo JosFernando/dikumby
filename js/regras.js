@@ -6,7 +6,7 @@ export const TEMPOS = ['limpo', 'nublado', 'chuva', 'cacimbo'];
 // Cada regra: uma lista fechada de valores, ou um intervalo { de, a }. O que não estiver aqui não entra, venha de onde vier.
 // Cidade: hora e tempo fixam o céu; transito e gente dizem quanta gente e quantos carros há na rua; policia 0 folga, 1 normal, 2 dura; auto 0
 //   tira os acontecimentos que a cidade marca sozinha; stops é de quantas em quantas há operações stop (0 nenhuma), fila 1 deixa os carros a
-//   passo, e só as motas passam bem; bots é quantos jogadores comandados pelo jogo andam em cada cidade aberta (sem regra, quatro).
+//   passo, e só as motas passam bem; bots é quantos jogadores comandados pelo jogo andam em cada cidade aberta (sem regra, oito).
 // Dinheiro: kz multiplica o que se ganha a trabalhar; precos o que custam as coisas; viagens o que rende levar gente (candongueiro, mota,
 //   boleias) e contra o que paga a carga sem papéis.
 // Carros: forca do motor, nitro sem fim, dura 1 não se amassam nem ardem, bater 0 os dos jogadores passam uns pelos outros.
@@ -15,7 +15,7 @@ export const TEMPOS = ['limpo', 'nublado', 'chuva', 'cacimbo'];
 // Técnica: leve 1 poupa a imagem nos telemóveis; cabe é quantas pessoas entram em cada cidade (só o servidor a usa).
 const F = (de, a) => ({ de, a }), tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const REGRAS = {
-  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), stops: F(0, 4), fila: [1], auto: [0], bots: [0, 1, 2, 3],
+  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), stops: F(0, 4), fila: [1], auto: [0], bots: [0, 1, 2, 3, 4, 6],
   kz: F(1, 5), viagens: F(1, 5), contra: F(1, 5), precos: F(0.25, 2),
   forca: F(0.5, 3), nitro: [1], dura: [1], bater: [0],
   corre: F(1, 1.6), salto: F(1, 4), peso: F(0.1, 1), cabeca: F(0.6, 2.5), vida: F(0, 3), cura: [1],

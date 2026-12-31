@@ -60,7 +60,7 @@ export const NOMES = [
   'mochila', // A mochila aberta: o que se leva, à vista, e a mão que o vai buscar
   'hoje', // O teu dia: três tarefas, o cromo escondido e o bairro que paga mais
   'futebol', // Futebol a sério: sete campos, jogo amigável e a Taça dos Bairros
-  'bots', // Os quatro jogadores comandados pelo jogo, nas cidades abertas
+  'bots', // Os oito jogadores comandados pelo jogo, nas cidades abertas
   'surf', // A escola de surf na Ilha, as ondas e os prémios
   'predios', // As entradas dos prédios de apartamentos: átrio, elevador, corredores e terraço
   'comboio', // A linha do Bungo a Viana e os dois comboios que lá andam

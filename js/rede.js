@@ -221,7 +221,7 @@ export class Rede {
   frases(on) { const e = $('#frases'); if (on && !e.children.length) FRASES.forEach((f, i) => { const b = document.createElement('button'); b.textContent = f; b.dataset.n = i + 1; b.onclick = () => this.diz(i); e.append(b); }), [['9', 'Dançar kuduro', () => this.dancar()], ['0', 'Propor corrida', () => this.propor()]].forEach(([n, t, f]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.n = n; b.onclick = () => { f(); this.frases(false); }; e.append(b); }); e.classList.toggle('so', !this.on); e.hidden = !on; this.g.tel?.fala(on); }
   // Gestos, danças e frases: também para quem anda sozinho
   teclaV() { const g = this.g, I = g.input; if (g.menuOpen || g.cut || g.state !== 'play') return; const F = this.fr_ ||= $('#frases'); if (I.pressed('KeyV')) this.frases(F.hidden); if (!F.hidden) for (let i = 0; i < 10; i++) if (I.pressed('Digit' + ((i + 1) % 10))) { if (i < 8) this.diz(i); else { if (i === 8) this.dancar(); else if (this.on) this.propor(); this.frases(false); } } }
-  diz(i) { const p = this.g.player; this.fala = [i, this.fala[1] + 1]; this.g.vida.fala.diz(p.car || p, FRASES[i], 3, p.car ? 2.2 : 2.05, 'jog'); this.t = 0; this.frases(false); }
+  diz(i) { const p = this.g.player; this.fala = [i, this.fala[1] + 1]; this.g.vida.fala.diz(p.car || p, FRASES[i], 3, p.car ? 2.2 : 2.05, 'jog'); this.t = 0; this.frases(false); this.g.n.m.bots?.ouve(i); }
   dancar() { const p = this.g.player; if (p.car || p.st !== 'foot' || p.swim) return; p.danca = !p.danca; if (p.danca) this.g.hud.toast('Kuduro! Anda para parar.'); }
 
   // ---- Corrida entre amigos ----

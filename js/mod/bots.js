@@ -1,9 +1,9 @@
-// Os quatro jogadores comandados pelo jogo, nas cidades abertas. A agenda é a mesma para toda a gente (js/bots.js); aqui faz-se o caminho pelas
+// Os oito jogadores comandados pelo jogo, nas cidades abertas. A agenda é a mesma para toda a gente (js/bots.js); aqui faz-se o caminho pelas
 // ruas, conduz-se, anda-se a pé e responde-se a quem estiver por perto. O estado de cada um entra pela porta por onde entram os outros jogadores
 // (Rede.recebe), e por isso têm corpo, carro, nome e ponto no mapa como toda a gente. Só o painel de quem gere diz quem são.
 // Não se fazem passar por pessoas: não aceitam amizade, kumbu nem conversa escrita, não ganham prémios e não contam nos números.
 import * as THREE from 'three';
-import { FARRA, BOTS, ETAPA, caminhada, ficha, visita } from '../bots.js';
+import { FARRA, BOTS, ETAPA, caminhada, ficha, quemAnda, visita } from '../bots.js';
 import { arranca, trava } from '../acontece/comboio.js';
 import { acaso, cifra } from '../comum.js';
 import { calhas, escreve } from '../perfil/aspecto.js';
@@ -21,15 +21,19 @@ const rodado = s => { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0
 // Os números dos veículos levam a matrícula lá dentro, como os de toda a gente (js/rede.js)
 const nidDe = n => { const A = 'ABCDEFGHJKLMNPRSTUVXYZ', d = (k, m) => String(floor(acaso(n, k) * m)).padStart(2, '0'); return `MAR${d(1, 100)}${d(2, 100)}${A[floor(acaso(n, 3) * 22)]}${A[floor(acaso(n, 4) * 22)]}x${n.toString(36).slice(0, 5)}`; };
 
+// O que respondem a cada frase pronta (a ordem é a de FRASES, em js/rede.js)
+const RESPOSTA = [['Tudo fixe, e contigo?', 'Na boa, mô wi.', 'Sempre a bumbar.', 'Estou na paz.'], ['Bora!', 'Vai andando, já vou.', 'Agora não dá, tenho de ir ali.'], ['Estou aqui.', 'Anda lá, eu espero.'], ['Já vou aí.', 'Diz lá.', 'Que é que foi?'], ['Valeu, vou a pé.', 'Fica para a próxima.', 'Estou perto, obrigado na mesma.'], ['Aiué! Onde?', 'Bazei!', 'Não vi nada, não sei de nada.'], ['Valeu!', 'A tua também.', 'É a banda, wi.'], ['Sem maka.', 'Já passou.', 'Tá-se bem.']];
+const caraDe = f => (c => typeof c === 'string' ? c : escreve(c))(calhas(rodado(f.p), { corpo: f.corpo }));
+
 export class Bot {
   constructor(M, v) {
-    this.M = M; this.g = M.g; this.v = v; this.f = ficha(v); const r = rodado(this.f.p); this.av = (c => typeof c === 'string' ? c : escreve(c))(calhas(r, { corpo: this.f.corpo })); this.id = this.f.id; this.E = new Map(); this.modo = ''; this.x = this.z = this.y = 0; this.yaw = 0; this.sp = 0; this.u = 0; this.k = 0; this.lat = null; this.fala = null; this.caiT = this.foraT = 0; this.quedas = 0; this.vida = 100; this.t = 0; this.calado = 0; this.vistoT = 0;
+    this.M = M; this.g = M.g; this.v = v; this.f = ficha(v); this.av = caraDe(this.f); this.id = this.f.id; this.E = new Map(); this.modo = ''; this.x = this.z = this.y = 0; this.yaw = 0; this.sp = 0; this.u = 0; this.k = 0; this.lat = null; this.fala = null; this.caiT = this.foraT = 0; this.quedas = 0; this.vida = 100; this.t = 0; this.calado = 0; this.vistoT = 0;
   }
   // ---------- O caminho de cada etapa ----------
   // De onde o carro ficou, na etapa anterior, até ao sítio novo; e o que se faz lá a pé. Faz-se devagar, em js/vagar.js, uma vez só
   etapa(j) { let e = this.E.get(j); if (!e) { this.E.set(j, e = { j, pronta: false }); vagar.poe(() => this.prepara(e)); for (const k of this.E.keys()) if (k < j - 4) this.E.delete(k); } return e; }
   *prepara(e) {
-    const g = this.g, R = g.traffic.roads, j = e.j, C = caminhada(this.v, this.f, j, g.comum.E, g.comum.sozinha), a = C[j], u = C[j - 1]; let P = null;
+    const g = this.g, R = g.traffic.roads, j = e.j, C = caminhada(this.v, this.f, j, g.comum.E, g.comum.sozinha, k => this.M.chamado(this.v, k)), a = C[j], u = C[j - 1]; let P = null;
     /* de quatro em quatro etapas pega noutro carro, à porta do sítio onde está: assim nunca é preciso saber mais do que quatro caminhos para trás */ const fresco = b => ({ x: b.cx ?? b.x, z: b.cz ?? b.z, yaw: b.yaw ?? 0, n: j });
     if (j % 4) { const ant = this.E.get(j - 1) || {}; if (!this.E.has(j - 1)) this.E.set(j - 1, ant); if (!ant.pronta) { ant.j = j - 1; yield* this.prepara(ant); } P = ant.fim; } P ||= u?.e ? this.berma(u.e, 0) : fresco(u || a); e.a = a; e.carro = this.f.carro(floor(j / 4)); e.nid = nidDe(e.carro.n); e.S = SPECS[e.carro.tipo]; e.de = P; e.ida = 0; e.fim = P;
     if (u && u !== a) {
@@ -49,9 +53,10 @@ export class Bot {
     const g = this.g, f = e.fim, S = e.S, r = rodado(this.v.s + j * 977), s = sin(f.yaw), c = cos(f.yaw), P = [], em = (l, a) => ({ x: f.x + c * l + s * a, z: f.z - s * l + c * a }), W = S.W / 2, L = S.L / 2, porta = em(W + 0.85, 0.2), atras = [em(W + 0.7, -L - 0.7), em(-W - 0.9, -L - 0.9)], ev = e.a.e; let t = e.ida ? PARTE + e.ida + 4.8 : 0;
     const vai = (q, pausa = 0, faz = '', olha = null) => { const u = P[P.length - 1]; if (u) t += hypot(q.x - u.x, q.z - u.z) / PASSO; P.push({ x: q.x, z: q.z, t0: t, t1: t += pausa, faz, olha }); }; e.sai = t; vai(porta); for (const q of atras) vai(q);
     const Z = g.peds?.z, v = Z?.volta?.(atras[1].x, atras[1].z, 14), fim = ETAPA / 1000 - 1.5, volta = q => (hypot(q.x - atras[1].x, q.z - atras[1].z) + 9) / PASSO + 1;
+    /* sem passeio por perto: dá umas voltas curtas à roda do carro, com paragens */ const livre = (u, q) => { const l = hypot(q.x - u.x, q.z - u.z) || 1, y = g.city.ground(u.x, u.z) + 0.9, sx = (q.x - u.x) / l, sz = (q.z - u.z) / l; return ![-0.35, 0, 0.35].some(k => g.phys.cast(u.x + sz * k, y, u.z - sx * k, sx, (g.city.ground(q.x, q.z) + 0.9 - y) / l, sz, l, G.RAY_STATIC)); }, voltinha = () => { const c0 = P[P.length - 1]; for (let i = 0; i < 16; i++) { const a = r() * 6.28, l = 7 + r() * 17, q = g.city.acha(c0.x + sin(a) * l, c0.z + cos(a) * l, 0.6, 5, 0.5), u = P[P.length - 1], pausa = 8 + r() * 24; if (!q || hypot(q.x - u.x, q.z - u.z) < 3 || !livre(u, q) || !livre(q, c0) || t + hypot(q.x - u.x, q.z - u.z) / PASSO + pausa + volta(q) > fim) continue; vai(q, pausa, r() < 0.2 ? 'danca' : '', { x: q.x + (r() - 0.5) * 9, z: q.z + (r() - 0.5) * 9 }); } const u = P[P.length - 1]; t = u.t1 = max(u.t1, fim - volta(u)); };
     if (ev) { const N = ev.k === 'ano' || ev.k === 'festao' || ev.k === 'carnaval' ? { x: -355, z: 72 } : ev, a = acaso(this.f.p, 31) * 6.28, d = FARRA.has(ev.k) ? 5 + r() * 5 : 9 + r() * 5, q = g.city.acha(N.x + sin(a) * d, N.z + cos(a) * d, 0.6, 7, 0.5) || N; const u = P[P.length - 1], ate = fim - volta(q) - t - hypot(q.x - u.x, q.z - u.z) / PASSO; if (ate > 10) vai(q, ate, FARRA.has(ev.k) ? 'danca' : 'olha', N); }
-    else if (v?.L) { const L0 = v.L; let q = null; for (let i = 0; i < 14; i++) { const k = (r() - 0.5) * 2 * (14 + 40 * r()), w = Z.ponto(L0, v.s + k, {}), off = (r() - 0.5) * 0.7, n = { x: w.x + w.dz * off, z: w.z - w.dx * off }, pausa = 7 + r() * 26, u = P[P.length - 1]; if (t + hypot(n.x - u.x, n.z - u.z) / PASSO + pausa + volta(n) > fim) continue; q = n; const m = r(); vai(n, pausa, m < 0.22 ? 'danca' : m < 0.36 ? 'gesto' : '', { x: n.x + (r() - 0.5) * 9 + w.dz * 6, z: n.z + (r() - 0.5) * 9 - w.dx * 6 }); } if (!q) vai(atras[1], max(0, fim - t - 5)); else { const u = P[P.length - 1]; u.t1 = max(u.t1, fim - volta(u)); t = u.t1; } }
-    else { const u = P[P.length - 1]; t = u.t1 = max(u.t1, fim - 6); }
+    else if (v?.L || e.a.vem) { const L0 = v?.L; if (e.a.vem && e.ida) { /* veio ter com alguém: chega-se ao pé, diz qualquer coisa e fica por ali */ const q = g.city.acha(e.a.x, e.a.z, 0.6, 7, 0.5) || e.a, u = P[P.length - 1]; if (hypot(q.x - u.x, q.z - u.z) < 95) vai(q, 18, 'gesto', { x: e.a.x, z: e.a.z }); } if (!L0) voltinha(); else { let q = null; for (let i = 0; i < 14; i++) { const k = (r() - 0.5) * 2 * (14 + 40 * r()), w = Z.ponto(L0, v.s + k, {}), off = (r() - 0.5) * 0.7, n = { x: w.x + w.dz * off, z: w.z - w.dx * off }, pausa = 7 + r() * 26, u = P[P.length - 1]; if (t + hypot(n.x - u.x, n.z - u.z) / PASSO + pausa + volta(n) > fim) continue; q = n; const m = r(); vai(n, pausa, m < 0.22 ? 'danca' : m < 0.36 ? 'gesto' : '', { x: n.x + (r() - 0.5) * 9 + w.dz * 6, z: n.z + (r() - 0.5) * 9 - w.dx * 6 }); } if (!q) vai(atras[1], max(0, fim - t - 5)); else { const u = P[P.length - 1]; u.t1 = max(u.t1, fim - volta(u)); t = u.t1; } } }
+    else voltinha();
     for (const q of [...atras].reverse()) vai(q); vai(porta, 999); return P;
   }
   // ---------- Onde devia estar, e onde está ----------
@@ -66,6 +71,7 @@ export class Bot {
     if (this.modo === 'pe') this.carroParado(e, t, D);
     if (this.modo === 'roda') { this.volante(e, dt, t, D); if (!quer && this.u >= e.ida - 0.08) { this.modo = 'pe'; const q = this.porta(e, e.fim); this.x = q.x; this.z = q.z; this.y = g.city.ground(q.x, q.z); this.yaw = e.fim.yaw + 1.4; this.sp = 0; } return true; }
     if (this.fogeT > g.time) { const J = g.player.pos, l = hypot(this.x - J.x, this.z - J.z) || 1; this.junto = null; this.anda(dt, { x: this.x + (this.x - J.x) / l * 8, z: this.z + (this.z - J.z) / l * 8 }, 6.8, D); return true; }
+    if (this.vemT > g.time) { /* viu alguém parado ali perto: vai cumprimentar */ const J = g.player.pos, l = hypot(J.x - this.x, J.z - this.z); if (l > 46 || g.player.car || J.y > 200) this.vemT = 0; else { this.anda(dt, l > 2.6 ? { x: J.x + (this.x - J.x) / l * 2.1, z: J.z + (this.z - J.z) / l * 2.1 } : { x: this.x, z: this.z }, l > 12 ? 5.4 : PASSO + 0.4, D); return true; } }
     const q = this.alvo(e, t), d = hypot(q.x - this.x, q.z - this.z); this.anda(dt, q, d > 9 ? 6.6 : d > 3 ? 4.6 : PASSO, D); return true;
   }
   porta(e, f = e.de) { const s = sin(f.yaw), c = cos(f.yaw), l = e.S.W / 2 + 0.85; return { x: f.x + c * l + s * 0.2, z: f.z - s * l + c * 0.2 }; }
@@ -82,7 +88,7 @@ export class Bot {
   // u: a quantos segundos do caminho vai. Persegue a hora da agenda, mas espera por quem estiver à frente
   volante(e, dt, t, D) {
     const g = this.g, F = e.F, certo = trava(arranca(t - PARTE), e.ida), atraso = certo - this.u, o = this.o ||= {}; naFaixa(F, this.u + e.u0, o); let k = atraso > 0.05 ? min(1.35, 1 + atraso * 0.15) : atraso < -0.4 ? 0.6 : 1;
-    if (D > 260) { this.u = certo; k = 1; } else { const dE = g.time - (this.tE ?? -99) - 1.6; if (dE < 0) k = 0; else if (this.u < 6) k = min(k, 1, max(0.12, dE / 3.8)); k = min(k, (e.ida - this.u) / 2.4 + 0.14); if (!(this.preso > 14)) k *= this.livre(e, o); this.preso = k < 0.05 && this.u > 0.2 ? (this.preso || 0) + dt : max(0, (this.preso || 0) - dt * 2); this.k += clamp(k - this.k, -dt * (k < 0.05 ? 1.3 : 0.8), dt * 0.42); this.u = min(this.u + dt * this.k, max(this.u, min(e.ida, certo + 0.2))); }
+    if (D > 260) { this.u = certo; k = 1; } else { const dE = g.time - (this.tE ?? -99) - 1.6; if (dE < 0) k = 0; else if (this.u < 6) k = min(k, 1, max(0.12, dE / 3.8)); k = min(k, (e.ida - this.u) / 2.4 + 0.14); if (this.preso > 12) { this.fura = g.time + 5; this.preso = 0; } if (!(this.fura > g.time)) k *= this.livre(e, o); this.preso = k < 0.05 && this.u > 0.2 ? (this.preso || 0) + dt : max(0, (this.preso || 0) - dt * 2); this.k += clamp(k - this.k, -dt * (k < 0.05 ? 1.3 : 0.8), dt * 0.42); this.u = min(this.u + dt * this.k, max(this.u, min(e.ida, certo + 0.2))); }
     naFaixa(F, this.u + e.u0, o); const a = naFaixa(F, this.u + e.u0 + 0.7, this.o2 ||= {}), vv = this.u >= e.ida ? 0 : o.v * this.k * (this.u < 3 && certo < 3 ? clamp(arranca(t - PARTE) ? min(1, (t - PARTE) / 3) : 0, 0, 1) : 1);
     /* à saída vem da berma para a faixa, e à chegada volta para ela */ const P = e.de, Q = e.fim, m = clamp(this.u / (e.junta || 4.4), 0, 1), n = clamp((e.ida - this.u) / 3.4, 0, 1), s1 = m * m * (3 - 2 * m), s2 = n * n * (3 - 2 * n); let x = o.x, z = o.z, y = o.y, w = atan2(o.dx, o.dz); if (s1 < 1) { x += e.desl[0] * (1 - s1); z += e.desl[1] * (1 - s1); y = g.city.ground(x, z); w = P.yaw + wrapAngle(w - P.yaw) * s1; } if (s2 < 1) { const l = Q.l * (1 - s2); x -= o.dz * l; z += o.dx * l; w -= (1 - s2) * s2 * 0.9 * 0.6; }
     const vx = dt > 0 && this.modo === 'roda' && this.lx !== undefined && D < 1e8 ? clamp((x - this.lx) / dt, -20, 20) : o.dx * vv, vz = dt > 0 && this.lx !== undefined && D < 1e8 ? clamp((z - this.lz) / dt, -20, 20) : o.dz * vv; this.x = this.lx = x; this.z = this.lz = z; this.y = y; this.yaw = w; this.vx = D > 260 ? o.dx * vv : vx; this.vz = D > 260 ? o.dz * vv : vz; this.sobe = o.sobe; this.sp = hypot(this.vx, this.vz); this.vira = clamp(atan2(o.dz * a.dx - o.dx * a.dz, o.dx * a.dx + o.dz * a.dz) * 1.1, -0.5, 0.5); this.carro = e; e.tinha = D < 200;
@@ -111,6 +117,8 @@ export class Bot {
   // Vai-se embora: volta a entrar uns minutos depois
   sai(seg) { this.foraT ||= this.g.time + seg; }
   diz(i) { this.fala = [i, (this.fala?.[1] || 0) + 1]; this.t = 0; }
+  // Responde por palavras suas: só se lê aqui, ao pé dele
+  responde(txt) { const a = this.g.rede.amigos.get(this.id); if (a) this.g.vida.fala.diz(a, txt, 3.2, 2.3, 'jog'); }
 
   // ---------- O que os outros vêem ----------
   estado(T) {
@@ -122,17 +130,37 @@ export class Bot {
 
 export default class Bots {
   constructor(g) {
-    this.g = g; this.L = []; this.t = 0; this.fora = new Map(); this.cd = new Map(); const n = g.n;
+    this.g = g; this.L = []; this.t = 0; this.fora = new Map(); this.cd = new Map(); this.V = new Map(); this.meus = []; this.soT = 0; this.vemEm = 25; this.olaT = 0; const n = g.n;
     /* o que aconteceu a um deles à frente de alguém chega a quem está na mesma cidade: [lugar, visita, 1 caiu | 2 vai-se embora, segundos] */ n.recebeDe('bt', (a, x) => { if (a.bot || !Array.isArray(x)) return; const b = this.L[x[0] | 0], T = g.comum.seg; if (!b || b.v.k % 1000 !== x[1] || abs(T - x[3]) > 40) return; if (x[2] === 1) b.cai(); else b.sai(1); });
+    /* quem anda sozinho pede uma visita: [lugar, visita, etapa, x, z], as três últimas. Todos os jogos marcam a mesma */ n.recebeDe('bv', (a, x) => { if (a.bot || !Array.isArray(x) || x.length > 15) return; for (let i = 0; i + 4 < x.length; i += 5) this.marca(x.slice(i, i + 5), a.id); });
   }
   get on() { const R = this.g.rede; return !!(R?.on && R.ponte?.cidade && R.estadoT !== 'dorme' && this.g.state === 'play'); }
+  // ---------- Visitas ----------
+  // A cidade é grande e quem chega pode andar muito tempo sem ver ninguém: quem está sozinho chama, sem dar por isso, o que andar mais perto
+  chave1(i, k, j) { return `${i}:${k}:${j}`; }
+  chamado(v, j) { return this.V.get(this.chave1(v.i, v.k % 1000, j)) || null; }
+  marca(q, de) {
+    const [i, k, j, x, z] = q, M = this.g.city.limites; if (q.some(s => !Number.isFinite(s)) || !(i >= 0 && i < BOTS) || j < 1 || j > 40 || x < M[0] || x > M[2] || z < M[1] || z > M[3]) return false; const c = this.chave1(i, k, j), h = this.V.get(c); if (h && h.de <= de) return h.de === de; const b = this.L[i]; if (b && b.v.k % 1000 === k && b.j !== undefined && j <= b.j) { if (b.E.has(j)) return false; }
+    const E = this.g.traffic.roads?.nearestEdge(x, z); if (!E || E.d > 90) return false; if (this.V.size > 60) this.V.delete(this.V.keys().next().value); this.V.set(c, { nome: '', x, z, cx: E.x, cz: E.z, vem: true, de }); if (b && b.v.k % 1000 === k) for (const n of [...b.E.keys()]) if (n >= j) b.E.delete(n); return true;
+  }
+  chama(dt) {
+    const g = this.g, J = g.player, R = g.rede; if ((this.tc = (this.tc || 0) - dt) > 0) return; this.tc = 1; if (J.pos.y > 200 || g.n.dentro || g.cut || g.dying || g.missions.run || g.n.act || g.police.level) return; let d = 1e9; for (const a of R.amigos.values()) if (a.e && a.pos.y < 200) d = min(d, hypot(a.pos.x - J.pos.x, a.pos.z - J.pos.z)); if (d < 210) { this.soT = 0; return; } if (++this.soT < this.vemEm) return;
+    const T = g.comum.agora; let m = null; for (const b of this.L) { if (!b || b.j === undefined || b.foraT || b.caiT > g.time) continue; const j = floor((T - b.v.t0) / ETAPA) + 1, falta = (b.v.t0 + j * ETAPA - T) / 1000, l = hypot(b.x - J.pos.x, b.z - J.pos.z); if (l > 1450 || falta < 6 || b.v.t1 - T < (falta + 200) * 1000 || this.chamado(b.v, j)) continue; const s = falta + l / 9; if (!m || s < m.s) m = { s, b, j }; }
+    if (!m) { this.soT = this.vemEm - 20; return; } const q = [m.b.v.i, m.b.v.k % 1000, m.j, round(J.pos.x), round(J.pos.z)]; this.soT = 0; this.vemEm = 60; if (this.marca(q, R.eu || '')) { this.meus = [...this.meus, ...q].slice(-15); g.n.poe('bv', this.meus); this.ultimo = m; }
+  }
+  // Uma frase pronta (V) dita ao pé de um deles tem resposta; e um gesto também
+  ouve(i) { const b = this.aoPe(16), g = this.g; if (!b || !RESPOSTA[i]) return; const L = RESPOSTA[i], t = L[floor(Math.random() * L.length)]; b.calado = g.time + 40; b.ola = 1; if (i === 3) b.vemT = g.time + 14; if (i === 2) b.vemT = g.time + 8; if (b.sp < 2) b.junto = { x: g.player.pos.x, z: g.player.pos.z }; g.n.daqui(0.7 + Math.random() * 0.8, () => { b.responde(t); if (i === 5) b.fogeT = g.time + 6; }); }
+  gesto(i) { const b = this.aoPe(14), g = this.g, a = b && g.rede.amigos.get(b.id), q = GESTOS[i === 4 ? 4 : i === 5 ? 0 : i]; if (!a || !q) return; b.ola = 1; b.vemT = g.time + 5; g.n.daqui(0.6 + Math.random() * 0.6, () => { if (b.sp < 1.5) a.gesto = { k: q[2], fim: g.time + q[3], w: 0 }; }); }
+  aoPe(r) { const J = this.g.player.pos; let m = null, d = r; for (const b of this.L) { if (!b || b.modo !== 'pe' || b.caiT > this.g.time) continue; const l = hypot(b.x - J.x, b.z - J.z); if (l < d) { d = l; m = b; } } return m; }
+  // Para o menu: quem anda na rua daquela cidade a esta hora
+  naRua(sala) { const C = this.g.comum; return quemAnda(sala, C.agora, this.quantos, C.E, C.sozinha).filter(b => !b.volta).map(b => { const v = visita(sala, b.i, C.agora); return { nome: b.nome, av: v ? caraDe(ficha(v)) : null }; }); }
   // Quantos há: quem gere o jogo pode pôr menos, ou nenhum
   get quantos() { const r = this.g.comum?.regra('bots'); return r === null || r === undefined ? BOTS : r; }
   conta(b, tipo) { this.g.n.poe('bt', [b.v.i, b.v.k % 1000, tipo, round(this.g.comum.seg)]); }
   tira(i) { const b = this.L[i]; if (!b) return; this.L[i] = null; this.g.rede.sai(b.id); }
   update(dt) {
     const g = this.g, R = g.rede; if (!this.on) { if (this.L.length) { for (let i = 0; i < BOTS; i++) this.tira(i); this.L.length = 0; } return; } if (g.time - (R.chegou || 0) < 1.5 || !g.peds?.z || !g.traffic?.roads) return;
-    const T = g.comum.agora, S = R.ponte.sala, n = this.quantos;
+    const T = g.comum.agora, S = R.ponte.sala, n = this.quantos; this.chama(dt);
     for (let i = 0; i < BOTS; i++) {
       let b = this.L[i]; const v = i < n ? visita(S, i, T) : null; if (b && (!v || v.s !== b.v.s)) { this.tira(i); b = null; } if (!v || (this.fora.get(v.s) || 0) > T || R.fora.has(b?.id)) { if (b) this.tira(i); continue; }
       if (!b) b = this.L[i] = new Bot(this, v); if (b.foraT && g.time > b.foraT) { this.conta(b, 2); this.fora.set(v.s, (floor((T - v.t0) / ETAPA) + 2) * ETAPA + v.t0); this.tira(i); continue; }
@@ -143,7 +171,7 @@ export default class Bots {
   repara(b, dt) {
     const g = this.g, J = g.player; if ((b.tr = (b.tr || 0) - dt) > 0) return; b.tr = 0.2; const a = g.rede.amigos.get(b.id), D = b.perto(); b.junto = null; if (D > 60 || !a || b.modo !== 'pe' || b.caiT > g.time) { return; }
     for (const v of g.vehicles) { if (v.removed || !(v.speed > 3.5) || abs(v.pos.x - b.x) > 5 || abs(v.pos.z - b.z) > 5) continue; const l = v.local(t1.set(b.x, b.y + 0.8, b.z), t1); if (abs(l.x) < v.S.W / 2 + 0.3 && abs(l.z) < v.S.L / 2 + 0.5 && abs(l.y) < 2) { a.vel.copy(v.vel).multiplyScalar(0.6); b.cai(5.5); this.conta(b, 1); return; } }
-    const d = hypot(J.pos.x - b.x, J.pos.z - b.z), vivo = !J.car && J.pos.y < 200 && !g.dying && !g.cut; if (!vivo || d > 9) { b.ola = d > 25 ? 0 : b.ola; return; } if (d < 3.4 && J.speed < 1.2 && b.sp < 5) b.junto = { x: J.pos.x, z: J.pos.z };
+    const d = hypot(J.pos.x - b.x, J.pos.z - b.z), vivo = !J.car && J.pos.y < 200 && !g.dying && !g.cut; if (vivo && d > 5 && d < 38 && !b.ola && !b.junto && g.time > this.olaT && J.speed < 0.6 && !g.police.level && !g.n.act && !g.n.falando && !g.missions.run && !g.input.aim && !(b.fogeT > g.time) && !g.phys.cast(b.x, b.y + 1.5, b.z, (J.pos.x - b.x) / d, 0, (J.pos.z - b.z) / d, d - 0.5, G.RAY_STATIC)) { b.vemT = g.time + 13; this.olaT = g.time + 110 + Math.random() * 90; } if (!vivo || d > 9) { b.ola = d > 25 ? 0 : b.ola; return; } if (d < 3.4 && J.speed < 1.2 && b.sp < 5.6) b.junto = { x: J.pos.x, z: J.pos.z };
     if (d < 6 && !b.ola && g.time > (b.calado || 0) && !(a.lutaT > g.time)) { b.ola = 1; b.calado = g.time + 45 + Math.random() * 50; const q = GESTOS[Math.random() < 0.8 ? 0 : 2]; if (b.sp < 1.5 || b.junto) a.gesto = { k: q[2], fim: g.time + q[3], w: 0 }; if (Math.random() < 0.55) b.diz(Math.random() < 0.7 ? 0 : 6); }
   }
   de(a) { return a?.bot ? this.L.find(b => b?.id === a.id) || null : null; }
