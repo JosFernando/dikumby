@@ -24,7 +24,7 @@ export default class Fogo {
   protege(s) { this.prot = this.g.time + s; }
   // ---------- Quem acerta ----------
   acerta(a, o) {
-    if (!this.entre(a) || a.fa.prot || this.g.n.m.combate?.treino) return false; this.prot = 0; const k = this.L.get(a.id) || { d: 0 }; k.d += o.dano; k.z = max(0, ZONAS.indexOf(o.zona)); k.t = max(0, TIPOS.indexOf(o.tipo)); k.x = o.x; k.y = o.z; k.f = max(k.f || 0, o.forca || 0.5); k.r = max(k.r || 0, o.derruba || 0); this.L.set(a.id, k); return true;
+    if (!this.entre(a) || a.fa.prot || this.g.n.m.combate?.treino) return false; if (a.bot) return this.g.n.m.bots.dano(a, o.dano, o.derruba); this.prot = 0; const k = this.L.get(a.id) || { d: 0 }; k.d += o.dano; k.z = max(0, ZONAS.indexOf(o.zona)); k.t = max(0, TIPOS.indexOf(o.tipo)); k.x = o.x; k.y = o.z; k.f = max(k.f || 0, o.forca || 0.5); k.r = max(k.r || 0, o.derruba || 0); this.L.set(a.id, k); return true;
   }
   noCarro(a, dano) { return this.acerta(a, { dano, tipo: 'carro', x: 0, z: 0, forca: 0.5 }); }
   // ---------- Quem leva ----------

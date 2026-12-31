@@ -18,7 +18,7 @@ const longe = d => d < 950 ? `${Math.max(5, Math.round(d / 10) * 10)} m` : `${(d
 export class Convida {
   constructor(g) { this.g = g; this.qr = el('canvas'); this.qr.setAttribute('aria-label', 'Código para abrir o jogo no telemóvel'); }
   // Uma linha para a Pausa e para as Definições: como se está a jogar agora
-  resumo() { const R = this.g.rede, P = R.ponte, n = R.amigos.size; return !R.on ? 'Estás a jogar só.' : P?.aberta ? `Estás ${P.cidade ? 'na Luanda aberta' : 'numa sala partilhada'}, com ${n ? 'mais ' + gente(n) : 'a rua ainda vazia'}.` : n ? `Estás com ${n === 1 ? R.malta()[0].nome : n + ' amigos'}.` : 'A tua sala está aberta. Falta mandar o link.'; }
+  resumo() { const R = this.g.rede, P = R.ponte, n = R.amigos.size; return !R.on ? 'Estás a jogar só.' : P?.aberta ? `Estás ${P.cidade ? 'na Luanda aberta' : 'numa sala partilhada'}, com ${n ? `mais ${n} ${n === 1 ? 'jogador' : 'jogadores'}` : 'a rua ainda vazia'}.` : n ? `Estás com ${n === 1 ? R.malta()[0].nome : n + ' amigos'}.` : 'A tua sala está aberta. Falta mandar o link.'; }
   // convida: abre logo a minha sala, para o convite já servir
   abre({ convida = false } = {}) {
     const g = this.g, n = g.n, R = g.rede, P = R.ponte; if (g.state !== 'play' || g.cut || g.dying) return; n.estilo('amigos', CSS); if (convida && P?.nuvem && !R.on) R.abre();

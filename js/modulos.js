@@ -60,6 +60,10 @@ export const NOMES = [
   'mochila', // A mochila aberta: o que se leva, à vista, e a mão que o vai buscar
   'hoje', // O teu dia: três tarefas, o cromo escondido e o bairro que paga mais
   'futebol', // Futebol a sério: sete campos, jogo amigável e a Taça dos Bairros
+  'bots', // Os quatro jogadores comandados pelo jogo, nas cidades abertas
+  'surf', // A escola de surf na Ilha, as ondas e os prémios
+  'predios', // As entradas dos prédios de apartamentos: átrio, elevador, corredores e terraço
+  'comboio', // A linha do Bungo a Viana e os dois comboios que lá andam
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

@@ -4,16 +4,8 @@ import { zona } from '../mapa.js';
 import { Vista, gestos, lugares } from '../carta.js';
 import { chapa, escrito, COR, LETRA } from '../mapa2d.js';
 import { BAIRROS } from './quem.js';
+import { PARTIDA } from './bandas.js';
 
-// [x, z, rumo, carro x, carro z]: um passeio com a vista livre à frente e atrás, longe de bancas, paragens e motas, e com lugar para um carro sete metros à frente
-const PARTIDA = {
-  Sambizanga: [510, -583.1, -1.571, 503, -579.5], Rangel: [838, -336.9, 1.571, 845, -340.5], Cazenga: [965, -468.1, -1.571, 958, -464.5], Maianga: [238.1, 428, -3.142, 234.5, 421], Samba: [264.9, 941.3, 1.391, 272.4, 939], Prenda: [448.5, 627.3, 2.239, 451.8, 620.2],
-  Ingombota: [-221.9, -270, -3.142, -225.5, -277], Miramar: [111.9, -408, 0, 115.5, -401], 'Bairro Operário': [292, -351.9, 1.571, 299, -355.5], 'Marçal': [683.9, -285, 0, 687.5, -278], 'São Paulo': [500, -336.9, 1.571, 507, -340.5], 'Hoji-ya-Henda': [715, -583.1, -1.571, 708, -579.5],
-  Palanca: [975, -123.1, -1.571, 968, -119.5], Cassequel: [866, 123.1, 1.571, 873, 119.5], Catambor: [559.1, 432.2, -0.274, 560.7, 439.9], 'Rocha Pinto': [661.5, 907.1, -0.064, 664.6, 914.3], 'Vila Alice': [624, -106.9, 1.571, 631, -110.5], Maculusso: [238.1, 136, -3.142, 234.5, 129],
-  Kinaxixi: [150, -128.1, -1.571, 143, -124.5], Coqueiros: [-278, 368.1, 1.571, -271, 364.5], 'Praia do Bispo': [-223.1, 744, 0, -219.5, 751], Chicala: [-480.2, 443.1, -1.986, -488.1, 443.5], 'Ilha do Cabo': [-631.9, -181.4, 3.142, -635.5, -188.4], Mussulo: [219.9, 1285, 2.142, 504.2, 1067.7, -2.147],
-  Corimba: [512, 1068.5, -2.147, 504.2, 1067.7], Golfe: [989, 106.9, -1.571, 982, 110.5], Talatona: [840, 1138.1, 1.571, 847, 1134.5], Benfica: [837.4, 1408.7, -1.699, 830, 1411.4], Kilamba: [1435, 726.1, 1.571, 1442, 722.5], Viana: [1201.9, -499, 0, 1205.5, -492],
-  Zango: [1472.9, -154, 0, 1476.5, -147], Cacuaco: [814, -841.9, 1.571, 821, -845.5], Mulenvos: [1082, -725.9, 1.571, 1089, -729.5], Bita: [1336, 1073.1, 1.571, 1343, 1069.5],
-};
 export const MARGINAL = 'Marginal';
 // Do Mussulo não se sai de carro: há uma chata ao lado do pontão, de proa para a baía (na ponta não pode ser, que é lá que atraca o catamarã), e o
 // cais da Corimba fica em frente

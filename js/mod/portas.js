@@ -36,17 +36,17 @@ export default class Portas {
   // Quem está à volta: as lojas mais perto, abertas ou fechadas, e as casas que têm a porta aberta para a rua
   junta() {
     const g = this.g, P = g.focus, h = g.sky.hour, L = []; for (const q of this.porPerto(P.x, P.z, this.R)) L.push(q); L.sort((a, b) => a[0] - b[0]); if (L.length > this.MAX) L.length = this.MAX; this.aqui = L.filter(q => q[0] < 14).map(q => q[1]);
-    const S = L.map(([, l]) => { const a = aberta(l, h); return ['l' + l.n + a, () => this.daLoja(l, a)]; }), v = this.viva; if (v) S.push(['v' + v.k, () => this.daCasa(v, h > 17.5 || h < 6.5, true)]); this.abertas.clear();
+    const S = L.map(([, l]) => { const a = aberta(l, h); return ['l' + l.n + a, () => this.daLoja(l, a)]; }), v = this.viva; if (v && !v.folha1) S.push(['v' + v.k, () => this.daCasa(v, h > 17.5 || h < 6.5, true)]); this.abertas.clear();
     if (h > 6.6 && h < 19.4) { const dia = this.V.dia, C = this.C; for (const q of C.perto(P.x, P.z, this.RC, 400)) { const H = C.casas[q.casa], x = acaso(q.casa, dia); if (x > 0.16 || q.k !== H.de + floor(x / 0.16 * H.n)) continue; this.abertas.add(q.k); if (v?.k !== q.k) S.push(['c' + q.k, () => this.daCasa(q, false, false)]); } }
     this.ux = P.x; this.uz = P.z; const s = S.map(q => q[0]).join(); if (s === this.sig) return; this.sig = s; this.F.poe(S.map(q => q[1]()));
   }
   // ---------- A porta de casa que está a mexer: uma de cada vez ----------
-  folha(v) { this.F.uFolha.value = v; }
-  abre(q, v = 0) { this.fch = null; this.viva = q; this.folha(v); this.junta(); }
+  folha(v) { this.fv = v; const f = this.viva?.folha1; /* uma porta de apartamento mexe a sua folha */ if (f) f(v); else this.F.uFolha.value = v; }
+  abre(q, v = 0) { this.fch = null; if (this.viva !== q) this.viva?.folha1?.(0); this.viva = q; this.folha(v); if (!q.folha1) this.junta(); }
   fechaEm(seg) { if (this.viva) this.fch = { t: seg }; }
-  larga() { this.fch = null; if (!this.viva) return; this.viva = null; this.t = 0; this.ux = 1e9; }
+  larga() { this.fch = null; if (!this.viva) return; this.viva.folha1?.(0); this.viva = null; this.t = 0; this.ux = 1e9; }
   fecha(dt) {
-    const c = this.fch, q = this.viva; if (!c || (c.t -= dt) > 0) return; if (!c.v) { c.v = 1; this.g.audio.porta?.('madeiraFecha', q.x, q.y + 1, q.z); } const v = max(0, this.F.uFolha.value - dt / FECHA); this.folha(v); if (!v) this.larga();
+    const c = this.fch, q = this.viva; if (!c || (c.t -= dt) > 0) return; if (!c.v) { c.v = 1; this.g.audio.porta?.('madeiraFecha', q.x, q.y + 1, q.z); } const v = max(0, this.fv - dt / FECHA); this.folha(v); if (!v) this.larga();
   }
 
   // ---------- À porta, a pé ----------
@@ -74,7 +74,7 @@ export default class Portas {
   // A cantina aberta mais perto de um sítio
   cantina(x, z) { const h = this.g.sky.hour; let b = null, m = 420; for (const l of this.L) if (l.t === 'cantina' && aberta(l, h)) { const d = hypot(l.x - x, l.z - z); if (d < m) { m = d; b = l; } } return b; }
   update(dt) {
-    const g = this.g, n = this.n, s = n.dentro; if (s) { if (s.rua || s.id.startsWith('vizinho:')) this.saida(dt); return; }
+    const g = this.g, n = this.n, s = n.dentro; if (s) { if (s.rua || s.predio || s.id.startsWith('vizinho:')) this.saida(dt); if (s.predio) { this.fecha(dt); this.V.update(dt); } return; }
     this.t -= dt; if (this.t < 0 && (hypot(g.focus.x - this.ux, g.focus.z - this.uz) > 2.5 || this.t < -2)) { this.t = 0.22; this.junta(); } this.fecha(dt); this.V.update(dt);
     if (n.livre({ sala: false }) && !g.police.level && !g.missions.run && !n.act) this.porta(dt); else this.emp = 0;
   }

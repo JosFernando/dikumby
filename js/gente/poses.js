@@ -12,7 +12,9 @@ export const POSE = { nada: 0, olha: 1, danca: 2, senta: 3, marcha: 4, aplaude: 
   // Para a fotografia: posa vai mudando sozinha; de foto + 0 a foto + 5 são as mesmas seis, paradas
   digita: 94, refem: 95, posa: 77, bolsos: 78, selfie: 79, fotografa: 80, foto: 81, boleia: 87, degrau: 88, baliza: 89, mergulho: 90, bloqueia: 91, carrinho: 92, lanca: 93,
   // A desfilar: os braços e os ombros dançam, as pernas andam
-  desfila: 96, saracoteia: 97, ombreia: 98, estandarte: 99 };
+  desfila: 96, saracoteia: 97, ombreia: 98, estandarte: 99,
+  // No mar: de pé na prancha, deitado a remar, sentado à espera da onda
+  surfa: 100, rema: 101, escarrancha: 102 };
 export const DANCAS = [54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 68, 73, 74];
 // Impulso suave: fica em zero e de vez em quando sobe a um
 const pulso = (x, k) => pow(max(0, sin(x)), k), sobe = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
@@ -64,6 +66,9 @@ export function pose(k, t, s, b, B) {
     case 91: pernas(B, -1.2, 2.05, 0.22, -1.2, 2.05, 0.22); assentaB(B); B[10] = 0.62; B[11] = 0; alcanca(B, 4, -0.5, 0.3, 0.07); alcanca(B, 7, -0.5, 0.3, 0.07); B[12] = 0.05; B[13] = 0; break; // agachado, a tapar a bola rasteira
     case 92: B[0] = -0.95; B[1] = 2.15; B[2] = -1.5; B[3] = 0.1; B[14] = -0.76; B[10] = -0.42; B[11] = 0.22; B[4] = 0.95; B[5] = 0.5; B[6] = -0.35; B[7] = -0.75; B[8] = -0.85; B[9] = -0.5; B[12] = 0.42; B[13] = 0; B[15] = 0; B[16] = 0.12; break; // carrinho: uma perna esticada à frente, a outra dobrada por baixo
     case 94: { /* ao computador: o tronco um nada à frente, os antebraços na horizontal. As mãos vão às teclas em teclado.js */ B[10] = 0.07 + sin(t * 0.7 + s * 5) * 0.012; B[4] = B[7] = -0.42; B[5] = -0.1; B[8] = 0.1; B[6] = B[9] = -1.2; B[12] = 0.04; break; }
+    case 100: { /* de lado, os pés afastados ao longo da prancha, joelhos dobrados, a olhar para a frente dela. s < 0,5: o pé esquerdo à frente */ const l = s < 0.5 ? 1 : -1, q = sin(t * 2.3) * 0.05; pernas(B, -0.72, 1.18, 0.4, -0.72, 1.18, 0.4); assentaB(B); B[10] = 0.36; B[11] = l * 0.5; B[12] = -0.1; B[13] = l * 0.95; B[15] = 0; B[16] = 0; const F = [-0.32 + q, 1.02 + q, -0.35], T = [0.12 - q, 1.0 - q, -0.75]; if (l > 0) { B[4] = F[0]; B[5] = F[1]; B[6] = F[2]; B[7] = T[0]; B[8] = -T[1]; B[9] = T[2]; } else { B[7] = F[0]; B[8] = -F[1]; B[9] = F[2]; B[4] = T[0]; B[5] = T[1]; B[6] = T[2]; } break; }
+    case 101: { /* deitado de barriga, o corpo é rodado por quem o põe na prancha: aqui só os braços, a cabeça levantada e as pernas juntas. b: a remada */ pernas(B, 0.06, 0.12, 0.05, 0.06, 0.12, 0.05); B[14] = 0; B[10] = -0.2; B[11] = sin(b) * 0.1; B[12] = -0.75; B[13] = 0; for (const [i, k, z] of [[4, 0, 1], [7, PI, -1]]) { const c = sin(b + k), r = max(0, cos(b + k)); B[i] = -1.55 + c * 1.25; B[i + 1] = z * (0.28 + r * 0.55); B[i + 2] = -0.25 - r * 0.7; } break; }
+    case 102: { /* sentado na prancha, uma perna para cada lado, as mãos no convés */ pernas(B, -0.98, 1.22, 0.5, -0.98, 1.22, 0.5); B[14] = 0; B[10] = 0.12; B[11] = 0; B[4] = B[7] = -0.32; B[5] = 0.06; B[8] = -0.06; B[6] = B[9] = -0.42; B[12] = -0.04; B[13] = sin(t * 0.5) * 0.5; break; }
     case 93: balanca(B, 0); B[10] = -0.14; dois(B, -2.75, 0.1, -0.95); B[12] = -0.1; B[13] = 0; break; // lançamento: a bola atrás da cabeça, com as duas mãos
     case 88: B[0] = B[2] = -1.9; B[1] = B[3] = 1.6; B[10] = 0.36 + w * 0.03; alcanca(B, 4, -0.31, 0.43, 0.1); alcanca(B, 7, -0.31, 0.41, 0.1); B[12] = -0.16; B[13] = sin(t * 0.31 + s * 11) * 0.5; break; // sentado baixo, num degrau ou lancil: os braços nos joelhos
     case 14: { const q = sobe(sin(t * 1.1 + s * 25) * 3 - 1.6); B[0] = B[2] = -1.45; B[1] = B[3] = 1.35; B[10] = 0.3 + q * 0.12; dois(B, -0.72, -0.16, -1.15); B[7] = lerp(-0.72, -1.2, q); B[9] = lerp(-1.15, -0.5, q); B[12] = 0.3; B[13] = sin(t * 0.3 + s * 9) * 0.25; break; }

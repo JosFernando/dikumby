@@ -117,7 +117,7 @@ export default class Sentar {
   naoDorme() { const g = this.g, n = this.n; return g.police.level ? 'Com a polícia atrás ninguém dorme' : g.missions.run || g.missions.taxi || n.act ? 'Acaba primeiro o que tens em mãos' : n.dentro && !this.minha ? 'Nesta casa não te deixam dormir' : !n.dentro && g.sky.rain > 0.35 && !this.g.phys.cast(g.player.pos.x, g.player.pos.y + 1, g.player.pos.z, 0, 1, 0, 9, FG.RAY_STATIC) ? 'Com esta chuva ninguém prega olho' : ''; }
   dormir() {
     const g = this.g, m = this.naoDorme(); if (m) { g.hud.toast(m, 'alerta'); return false; } if (this.L?.cama && this.minha) { this.n.m.casas.dorme(); return true; } const h = g.sky.hour, S = g.sky;
-    this.alvo = 3; this.T = this.h = this.ts = 0; this.vida = this.hp = g.player.health; this.so = !(S.comum && !S.propria) && !S.presa && !(g.rede.on && g.rede.amigos.size); this.ate = h >= 18.5 || h < 4 ? (30 - h) % 24 : 3; this.noite = h >= 20 || h < 4; return true;
+    this.alvo = 3; this.T = this.h = this.ts = 0; this.vida = this.hp = g.player.health; this.so = !(S.comum && !S.propria) && !S.presa && !(g.rede.on && g.rede.gente().length); this.ate = h >= 18.5 || h < 4 ? (30 - h) % 24 : 3; this.noite = h >= 20 || h < 4; return true;
   }
   sono(dt) {
     const g = this.g, p = g.player, S = g.sky; this.ts += dt; const d = this.so ? dt / 0.9 * smooth(0, 1.5, this.ts) : dt * 0.35; if (this.so) { S.hour = (S.hour + d) % 24; S.envT += dt * 3; } this.h += d;

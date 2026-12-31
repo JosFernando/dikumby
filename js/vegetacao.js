@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GB, shade } from './geo.js';
 import { rng, clamp, fbm, hash2 } from './util.js';
 import { OX, OZ, FX, FZ, LADO, plano } from './mapa.js';
+import { tapaLinha } from './linha/traco.js';
 import { ocupado, pisado } from './beira.js';
 
 const UV = 0.055, FOLHA = [[UV, UV], [1 - UV, UV], [1 - UV, 1 - UV], [UV, 1 - UV]], BRANCO = [0.02, 0.98];
@@ -63,7 +64,7 @@ class Plantas {
   }
   semeia(i, j) {
     const N = this.N, p = this.passo, k = ((j % N + N) % N) * N + (i % N + N) % N, c = this.c, a = hash2(i, j), b = hash2(i + 911, j + 77), x = (i + a) * p, z = (j + b) * p, A = this.capim, B = this.moita; let t = 0, y = 0;
-    if (x > OX + 8 && z > OZ + 8 && x < FX - 4 && z < FZ - 4 && !plano(x, z) && (y = c.height(x, z)) > 0.55 && !c.rapado?.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2])) { const o = ocupado(c, x, z), d = fbm(x * 0.021, z * 0.021, 3), h = hash2(i + 5, j + 3001), areia = c.areal[Math.round((z - OZ) / 6.4) * 401 + Math.round((x - OX) / 6.4)] > 110; if (o !== 1 && h < (o === 2 ? 0.1 : areia ? 0.1 : clamp((d - 0.3) * 3.4, 0.08, 0.95) * (1 - pisado(c, x, z) * 0.9)) && Math.abs(c.height(x + 2, z) - y) + Math.abs(c.height(x, z + 2) - y) < 2.6) { const q = c.nearPath(x, z); if (!q || q.d > q.hw + 2.6) t = !areia && hash2(i + 77, j + 9) < 0.09 ? 2 : 1; } }
+    if (x > OX + 8 && z > OZ + 8 && x < FX - 4 && z < FZ - 4 && !plano(x, z) && (y = c.height(x, z)) > 0.55 && !c.rapado?.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) && !tapaLinha(x, z, 0, -0.9)) { const o = ocupado(c, x, z), d = fbm(x * 0.021, z * 0.021, 3), h = hash2(i + 5, j + 3001), areia = c.areal[Math.round((z - OZ) / 6.4) * 401 + Math.round((x - OX) / 6.4)] > 110; if (o !== 1 && h < (o === 2 ? 0.1 : areia ? 0.1 : clamp((d - 0.3) * 3.4, 0.08, 0.95) * (1 - pisado(c, x, z) * 0.9)) && Math.abs(c.height(x + 2, z) - y) + Math.abs(c.height(x, z + 2) - y) < 2.6) { const q = c.nearPath(x, z); if (!q || q.d > q.hw + 2.6) t = !areia && hash2(i + 77, j + 9) < 0.09 ? 2 : 1; } }
     const s = 0.7 + hash2(i + 31, j + 17) * 1.05, h = hash2(i + 3, j + 41); if (t) { Qt.setFromAxisAngle(Y, h * 6.28); M4.compose(P.set(x, y - 0.06, z), Qt, S.set(s, s * (0.75 + h * 0.5), s)); } M4.toArray(this._m ||= new Float32Array(16)); A.instanceMatrix.array.set(t === 1 ? this._m : this.vazio, k * 16); B.instanceMatrix.array.set(t === 2 ? this._m : this.vazio, k * 16);
     const v = fbm(x * 0.0045 * 1.1, z * 0.0045 * 1.1, 2), cor = [0.92 - v * 0.42 + h * 0.2, 0.95 + h * 0.14, 0.72 + h * 0.3]; A.instanceColor.array.set(cor, k * 3); B.instanceColor.array.set([0.75 + h * 0.35, 0.8 + h * 0.3, 0.7 + h * 0.3], k * 3);
   }
@@ -81,7 +82,7 @@ function savana(c) {
   for (let k = 0; k < 5200; k++) {
     const x = r.range(OX + 20, FX - 12), z = r.range(OZ + 20, FZ - 12), q = r(), s = r(), t = r() /* cinco sorteios por tentativa, sempre: um largo novo só mexe nas plantas dele */; if (plano(x, z)) continue; const y = c.height(x, z); if (y < 0.9) continue;
     const o = ocupado(c, x, z); if (o === 1 || (o === 2 && q > 0.3)) continue; const sl = Math.abs(c.height(x + 3, z) - y) + Math.abs(c.height(x, z + 3) - y); if (sl > 2.4) continue;
-    const n = c.nearPath(x, z); if (n && n.d < n.hw + 5) continue; if (c.livre?.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2])) continue; const mata = fbm(x * 0.009 + 30, z * 0.009 + 7, 3);
+    const n = c.nearPath(x, z); if (n && n.d < n.hw + 5 || tapaLinha(x, z, 2)) continue; if (c.livre?.some(l => Math.hypot(l[0] - x, l[1] - z) < l[2])) continue; const mata = fbm(x * 0.009 + 30, z * 0.009 + 7, 3);
     if (y < 4.6 && q < 0.45 && longeDe(c.palms.slice(-60), x, z, 4)) c.palms.push([x, y - 0.12, z, 0.75 + 0.45 * t]);
     else if (o !== 2 && s < 0.075 && y > 4 && longeDe(c.baobabs, x, z, 46) && c.baobabs.length < 86) c.baobabs.push([x, y - 0.2, z, 0.7 + 0.65 * t]);
     else if (q < clamp((mata - 0.38) * 3, 0.06, 0.8)) c.trees.push([x, y - 0.1, z, 0.6 + 0.55 * t]);

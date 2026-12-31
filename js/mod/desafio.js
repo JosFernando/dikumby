@@ -26,7 +26,7 @@ export default class Desafio {
   carrega() { this.D && this.larga(true); }
   // ---------- Propor e aceitar ----------
   livre() { const g = this.g; return g.rede.on && !this.D && !g.missions.run && !g.n.act && !g.police.level && !g.dying && !g.n.dentro; }
-  pode(a) { const e = a?.ds; return this.livre() && !!a.e && !(e && e.fase >= ACEITA && e.fase <= CORRE) && hypot(a.pos.x - this.g.focus.x, a.pos.z - this.g.focus.z) < 140; }
+  pode(a) { const e = a?.ds; return !a?.bot && this.livre() && !!a.e && !(e && e.fase >= ACEITA && e.fase <= CORRE) && hypot(a.pos.x - this.g.focus.x, a.pos.z - this.g.focus.z) < 140; }
   escolhe(a) {
     const g = this.g, n = g.n, vai = (t, v) => { n.fechaTudo(); g.resume(); this.propoe(a, t, v); };
     n.menu({ titulo: 'Desafiar', sub: `${a.nome} tem de aceitar`, vivo: true, classe: 'lado', itens: TIPOS.map((t, i) => ({ nome: t.nome, desc: t.desc, fica: true, faz: () => n.menu({ titulo: t.nome, sub: `Contra ${a.nome}. A aposta sai dos dois; quem ganha leva tudo`, vivo: true, classe: 'lado', itens: APOSTAS.map(v => ({ nome: v ? fmtKz(v) : 'Sem aposta', ok: !v || n.tem(v), faz: () => vai(i, v) })) }) })) });

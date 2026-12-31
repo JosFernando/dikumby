@@ -14,7 +14,7 @@ const FORA = /^(porto|armaz|industria|prisao|aterro|escola|universidade|hospital
 const CEL = 16, ULT = 48, dobra = (A, n) => { const B = new A.constructor(Math.max(1024, n * 2)); B.set(A); return B; };
 
 export class Catalogo {
-  constructor(c) { this.c = c; this.n = 0; this.P = new Float32Array(0); this.H = new Uint16Array(0); this.T = new Uint8Array(0); this.casas = []; this.sd = NaN; this.casa = null; this.pronto = false; this.U = new Float64Array(ULT * 10); this.nu = 0; }
+  constructor(c) { this.c = c; this.n = 0; this.P = new Float32Array(0); this.H = new Uint16Array(0); this.T = new Uint8Array(0); this.casas = []; this.ap = new Map(); /* apartamentos (js/predios/predio.js), com números muito acima dos das casas */ this.sd = NaN; this.casa = null; this.pronto = false; this.U = new Float64Array(ULT * 10); this.nu = 0; }
   // g é o construtor de geometria: já traz a matriz da casa; e = [estilo, altura do piso, largura do vão, semente]
   parede(g, ax, az, bx, bz, y0, y1, cl, e) {
     const st = e[0]; if (this.pronto || st > 9.4 || y1 - y0 < 2.3) return;
@@ -44,6 +44,6 @@ export class Catalogo {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const k of this.G.get(i * 4096 + j) || []) { const d = Math.hypot(P[k * 5] - x, P[k * 5 + 2] - z); if (d < r) L.push([d, k]); } L.sort((a, b) => a[0] - b[0]); return L.slice(0, max).map(([d, k]) => this.porta(k, d));
   }
   // A porta por onde se bate à casa i: a primeira que não ficou tapada por uma loja; sem nenhuma, null
-  entrada(i) { const C = this.casas[i]; for (let k = C.de; k < C.de + C.n; k++) if (this.viva[k]) return this.porta(k); return null; }
+  entrada(i) { const C = this.casas[i]; if (!C) return this.ap.get(i)?.ent || null; /* num apartamento, a do prédio */ for (let k = C.de; k < C.de + C.n; k++) if (this.viva[k]) return this.porta(k); return null; }
   porta(k, d = 0) { const P = this.P, o = k * 5; return { k, d, x: P[o], y: P[o + 1], z: P[o + 2], nx: P[o + 3], nz: P[o + 4], casa: this.H[k], cor: this.T[k] }; }
 }

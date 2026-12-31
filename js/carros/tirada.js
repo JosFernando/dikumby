@@ -20,7 +20,7 @@ export class Tirar {
     n.recebeDe('tc', (a, quem, f, x) => this.chega(a, quem, f, x), true); n.ouve('jogadorSaiu', a => { if (this.eu?.a === a) this.solta(); });
     n.dica({ id: 'tirar', grupo: 'Amigos', titulo: 'Tirar alguém do carro', txt: 'Ao pé de um carro parado, com outro jogador ao volante, <b>G</b> abre a porta e puxa. Se te puxarem a ti, acelera logo: tens pouco mais de um segundo. Quem desliga o fogo amigo não tira ninguém nem é tirado.' });
   }
-  manda(a, f, x = 0) { this.g.n.evento('tc', a.id, f, x); }
+  manda(a, f, x = 0) { if (a.bot) { if (f === PEDE) this.g.n.m.bots.puxado(a, x, this); return; } this.g.n.evento('tc', a.id, f, x); }
   // ---------- Quem puxa ----------
   pode(a, v) { return this.F.entre(a) && !a.fa.prot && !this.g.n.m.combate?.treino && v.driver === a && !v.dead && !v.removed && !v.boat && !v.voa && !v.chofer && !(a.e.a & AUSENTE) && !OCUPADO.includes(a.e.m?.faz) && v.speed < 4 && v.up.y > 0.75 && (!!v.assento || (v.asp?.n === 0 && !!lugar(v, 0))) && this.g.time > (a.tcE || 0); }
   oferece() {

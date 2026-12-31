@@ -35,7 +35,7 @@ export default class {
     this.g = g; this.t = this.to = 0; this.R = new Map(); this.ordem = []; const n = g.n, m = $('#malta'); n.estilo('presentes', CSS);
     if (TEL) { m.setAttribute('role', 'button'); m.onclick = () => this.abre(); }
     else { const q = this.q = el('aside'), h = el('header'), o = this.ol = el('ol'), f = el('footer'); q.id = 'presentes'; q.hidden = true; q.setAttribute('aria-label', 'Quem está na cidade'); h.innerHTML = icone('amigos'); h.append(this.nome = el('b'), this.num = el('i')); for (const [k, t] of [['KeyV', 'Falar'], ['KeyK', 'Ver todos']]) { const s = el('span'), b = el('kbd'); b.dataset.t = k; s.append(b, t); f.append(s); } q.append(h, o, f); this.pe = f; m.after(q); }
-    n.dica({ id: 'presentes', grupo: 'Amigos', titulo: 'Quem está na cidade', txt: '<b>K</b> mostra quem está na cidade e onde. Escolhe alguém para falar, desafiar ou ir ter.', toque: 'Toca no número de pessoas, ao pé do dinheiro, para ver quem está na cidade.', quando: () => g.rede.on && g.rede.amigos.size > 0 && g.time - (g.rede.chegou || 0) > 40 });
+    n.dica({ id: 'presentes', grupo: 'Amigos', titulo: 'Quem está na cidade', txt: '<b>K</b> mostra quem está na cidade e onde. Escolhe alguém para falar, desafiar ou ir ter.', toque: 'Toca no número ao pé do dinheiro para ver quem está na cidade.', quando: () => g.rede.on && g.rede.amigos.size > 0 && g.time - (g.rede.chegou || 0) > 40 });
   }
   // ---------- O que os outros ficam a saber de mim ----------
   // 0 nada de especial, 1 missão, 2 desafio, 3 em casa, 4 loja, 5 outro sítio com porta, 6 a jogar, trabalhar ou dançar na rua, 7 corrida
@@ -45,7 +45,7 @@ export default class {
   sitio() { const P = this.g.rede.ponte; return P?.cidade ? nomeCidade(P.sala) : P?.aberta ? 'Sala partilhada' : P?.nuvem ? `Sala ${P.sala}` : 'A tua rede'; }
   lista() { const R = this.g.rede, F = this.g.focus; return R.malta().filter(a => a.e).map(a => ({ a, d: hypot(a.pos.x - F.x, a.pos.z - F.z), k: +R.laco(a) })).sort((p, q) => q.k - p.k || p.d - q.d); }
   // O contador ao pé do dinheiro. Devolve true quando já ficou escrito
-  conta(e, n) { if (!TEL) return false; e.innerHTML = icone('amigos'); e.append(String(n)); e.setAttribute('aria-label', `${gente(n)} na cidade. Ver quem são`); return true; }
+  conta(e, n) { if (!TEL) return false; e.innerHTML = icone('amigos'); e.append(String(n)); e.setAttribute('aria-label', `${n} na cidade. Ver quem são`); return true; }
   // O rosto: a fotografia tira-se uma de cada vez, para não prender o jogo. Quem não traz figura fica com a letra
   rosto(av, nome, cor) { const r = el('div', 'rosto'), c = el('canvas'); r.style.setProperty('--c', cor); r.append((nome || '?')[0].toUpperCase(), c); c.width = c.height = 144; r.av = av; return r; }
   foto(r) { const F = this.g.n.m.perfil, a = r.av && le(r.av); if (!a || !F?.fotos) return false; F.fotos.pede(a, 'retrato', r.lastChild, { lado: 144 }); F.revela(); r.foi = true; return true; }
@@ -68,7 +68,7 @@ export default class {
   // ---------- A lista inteira ----------
   abre() {
     const g = this.g, n = g.n, R = g.rede; if (this.h || g.state !== 'play' || g.cut || g.dying) return; if (!R.on) { g.convida.abre(); return; }
-    const h = this.h = n.painel({ titulo: 'Quem está na cidade', sub: () => { const P = R.ponte, k = R.amigos.size + 1; return `${this.sitio()} · ${k} de ${P?.max || P?.cabe || 8} pessoas`; }, classe: 'gentes', vivo: true, constroi: (c, h) => this.cartoes(c, h), fim: () => { this.h = null; } });
+    const h = this.h = n.painel({ titulo: 'Quem está na cidade', sub: () => { const P = R.ponte, k = R.amigos.size + 1; return P?.cidade ? `${this.sitio()} · ${k} na cidade` : `${this.sitio()} · ${k} de ${P?.max || P?.cabe || 8} pessoas`; }, classe: 'gentes', vivo: true, constroi: (c, h) => this.cartoes(c, h), fim: () => { this.h = null; } });
     const bt = (t, f, c = '') => { const b = el('button', c, t); b.type = 'button'; b.onclick = () => f(b); h.nav.append(b); return b; }; if (R.ponte?.nuvem) bt('Convidar amigos', b => n.m.entrada?.manda(b)); if (R.blq.length) bt(`Bloqueados (${R.blq.length})`, () => n.m.papo.bloqueados()); bt('Salas', () => { n.fechaTudo(); g.resume(); g.convida.abre(); }); if (this.q) bt(g.opt.quadro === false ? 'Mostrar o quadro no canto' : 'Esconder o quadro do canto', b => { g.opt.quadro = g.opt.quadro === false; g.guardaOpt(); b.textContent = g.opt.quadro ? 'Esconder o quadro do canto' : 'Mostrar o quadro no canto'; this.pinta(); });
   }
   cartoes(c, h) {

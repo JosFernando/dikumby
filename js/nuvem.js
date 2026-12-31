@@ -125,7 +125,7 @@ export class Nuvem {
 
   // ---- Envio ----
   // De quanto em quanto tempo se manda: sem ninguém, quase nada; com amigos à vista, dez vezes por segundo; ao pé uns dos outros, vinte
-  passo() { if (!this.cru.size) return 0.5; const p = this.r.g.focus; let d = 1e9; for (const a of this.r.amigos.values()) d = Math.min(d, Math.hypot(a.pos.x - p.x, a.pos.z - p.z)); return d < 30 && this.w?.bin ? 0.05 : d < 240 ? 0.095 : d < 600 || !this.aberta ? 0.3 : 0.6; }
+  passo() { if (!this.cru.size) return 0.5; const p = this.r.g.focus; let d = 1e9; for (const a of this.r.amigos.values()) if (!a.bot) d = Math.min(d, Math.hypot(a.pos.x - p.x, a.pos.z - p.z)); return d < 30 && this.w?.bin ? 0.05 : d < 240 ? 0.095 : d < 600 || !this.aberta ? 0.3 : 0.6; }
   envia(e) { for (const w of [this.w, ...this.mais]) this.segue(w, e); }
   // A rua de todos (js/mod/juntos.js): o andamento dos carros e da gente em bytes, e o que cada um é por texto. para: só a essa pessoa
   get rua() { return !!this.w?.rua && this.w.readyState === 1; }

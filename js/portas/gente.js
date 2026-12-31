@@ -30,7 +30,7 @@ const LACO = {
   tres: [[, 'o meu marido', 'a minha mãe|o meu pai'], ['a minha mulher', , 'a minha sogra|o meu sogro'], ['a minha filha', 'o meu genro']],
 };
 export function familia(C, i) {
-  const H = C.casas[i], q = rng(17 + floor(H.sd * 2e9)), area = H.a * H.b, rica = RICA.test(H.kind), planta = rica ? 't3' : H.st === 6 || area < 48 ? 'quarto' : 't1', x = q(), tipo = x < 0.33 ? 'casal' : x < 0.56 ? 'avo' : x < 0.7 ? 'jovens' : x < 0.84 ? 'so' : 'tres';
+  const H = C.casas[i] || C.ap.get(i), q = rng(17 + floor(H.sd * 2e9)), area = H.a * H.b, rica = RICA.test(H.kind), planta = rica ? 't3' : H.st === 6 || area < 48 ? 'quarto' : 't1', x = q(), tipo = x < 0.33 ? 'casal' : x < 0.56 ? 'avo' : x < 0.7 ? 'jovens' : x < 0.84 ? 'so' : 'tres';
   const lugar = zona(H.x, H.z)?.[0] || '', sexo = () => (q() < 0.55 ? 'f' : 'm'), P = [], poe = (f, idade) => P.push(pessoa(q, f, idade, { casa: i, zona: lugar, oficio: idade === 'jovem' ? null : 'quintal', tz: rica ? 'calmo' : 'bairro' }));
   if (tipo === 'casal') { poe('f', 'adulto'); poe('m', 'adulto'); } else if (tipo === 'avo') { poe(q() < 0.7 ? 'f' : 'm', 'kota'); poe(sexo(), 'jovem'); } else if (tipo === 'jovens') { poe(sexo(), 'jovem'); poe(sexo(), 'jovem'); } else if (tipo === 'so') poe(sexo(), q() < 0.4 ? 'kota' : 'adulto'); else { poe('f', 'adulto'); poe('m', 'adulto'); poe(sexo(), 'kota'); }
   P.forEach((p, k) => { p.k = k; for (let j = 0; P.some((o, m) => m < k && (o.nome === p.nome || o.look === p.look)) && j < 9; j++) { const o = pessoa(q, p.f, p.idade); p.nome = o.nome; p.look = o.look; } if (p.idade !== 'kota' && q() < 0.68) p.fora = [6.5 + floor(q() * 3), 15 + floor(q() * 4)]; }); if (P[1]?.fora && P.every(p => p.fora) && q() < 0.7) delete P[0].fora;

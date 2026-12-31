@@ -6,7 +6,7 @@ export const TEMPOS = ['limpo', 'nublado', 'chuva', 'cacimbo'];
 // Cada regra: uma lista fechada de valores, ou um intervalo { de, a }. O que não estiver aqui não entra, venha de onde vier.
 // Cidade: hora e tempo fixam o céu; transito e gente dizem quanta gente e quantos carros há na rua; policia 0 folga, 1 normal, 2 dura; auto 0
 //   tira os acontecimentos que a cidade marca sozinha; stops é de quantas em quantas há operações stop (0 nenhuma), fila 1 deixa os carros a
-//   passo, e só as motas passam bem.
+//   passo, e só as motas passam bem; bots é quantos jogadores comandados pelo jogo andam em cada cidade aberta (sem regra, quatro).
 // Dinheiro: kz multiplica o que se ganha a trabalhar; precos o que custam as coisas; viagens o que rende levar gente (candongueiro, mota,
 //   boleias) e contra o que paga a carga sem papéis.
 // Carros: forca do motor, nitro sem fim, dura 1 não se amassam nem ardem, bater 0 os dos jogadores passam uns pelos outros.
@@ -15,7 +15,7 @@ export const TEMPOS = ['limpo', 'nublado', 'chuva', 'cacimbo'];
 // Técnica: leve 1 poupa a imagem nos telemóveis; cabe é quantas pessoas entram em cada cidade (só o servidor a usa).
 const F = (de, a) => ({ de, a }), tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const REGRAS = {
-  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), stops: F(0, 4), fila: [1], auto: [0],
+  hora: F(0, 23.99), tempo: TEMPOS, transito: F(0, 1.5), gente: F(0, 1.5), policia: F(0, 2), stops: F(0, 4), fila: [1], auto: [0], bots: [0, 1, 2, 3],
   kz: F(1, 5), viagens: F(1, 5), contra: F(1, 5), precos: F(0.25, 2),
   forca: F(0.5, 3), nitro: [1], dura: [1], bater: [0],
   corre: F(1, 1.6), salto: F(1, 4), peso: F(0.1, 1), cabeca: F(0.6, 2.5), vida: F(0, 3), cura: [1],
@@ -40,7 +40,7 @@ export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola
 // voltas à pista, malas, minutos de festa depois da meia-noite, metas, búzios. Na mala quente é por segundo; no camião, por saco
 export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027, meta: 1500, buzio: 8000, quente: 40, procurado: 4000, camiao: 700, kalema: 300, mare: 2500, infiltrado: 5000, geradores: 1200, festao: 3000, carnaval: 2500 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5], meta: [1, 12, 3], buzio: [1, 8, 2] };
 // Regras que não entram num modo: mexem com a ligação ou com a imagem, não com o jogo
-const FORA = new Set(['cabe', 'leve', 'auto']);
+const FORA = new Set(['cabe', 'leve', 'auto', 'bots']);
 // As regras de um modo, já verificadas; nada se não sobrar nenhuma
 export const doModo = o => { if (!o || typeof o !== 'object') return null; const R = {}; let n = 0; for (const k in REGRAS) { if (FORA.has(k) || !tem(o, k)) continue; const v = certa(k, o[k]); if (v !== null) { R[k] = v; n++; } } return n ? R : null; };
 // Modos que a cidade marca sozinha, de vez em quando: só os que não estragam o que cada um está a fazer

@@ -90,7 +90,7 @@ export class Driver extends Rota {
 
   // ---------- Regras da estrada: semáforos, prioridade, paragens, sirenes ----------
   regras(dt, vt) {
-    const v = this.v, g = this.g, T = this.T, cur = v.pos, sp = v.fwdSpeed, G0 = this.aqui, st = G0.p, dg = this.dg = (st.x - cur.x) * st.dx + (st.z - cur.z) * st.dz; let pisca = 0; this.folga();
+    const v = this.v, g = this.g, T = this.T, cur = v.pos, sp = v.fwdSpeed, G0 = this.aqui, st = G0.p, dg = this.dg = (st.x - cur.x) * st.dx + (st.z - cur.z) * st.dz; let pisca = 0; this.folga(); if (g.comboio?.fech.length && !this.prioridade && !this.foge) vt = g.comboio.trava(cur, v.fwd.x, v.fwd.z, v.S.L / 2, vt); /* cancela do comboio em baixo */
     if (dg < -3) { if (this.gates?.length) { const G = this.gates.shift(); this.inside = G.n; this.vi = G.vira || 0; this.tin = g.time; } } else if (dg < 40) {
       if (G0.vira) pisca = G0.vira; const N = g.city.nodes[G0.n]; let stop = false, lim = 0.6; if (this.prioridade || this.foge) vt = Math.min(vt, 9 + dg * 0.2); else if (N.signal) { const s = T.light(G0.n, Math.abs(st.dx) > Math.abs(st.dz)); /* quem já passou a linha acaba a manobra; à esquerda espera-se pela aberta já dentro do cruzamento */ const fica = (s === 0 && dg > -1.2) || (s === 1 && dg > 7) || (dg < 12 && dg > -1 && (this.cheia(G0, dt) || this.empatado(N, dt))), esq = G0.vira === 1 && dg < 12 && this.esquerda(N, G0, s !== 2); stop = fica || esq; if (!fica) lim = -2.3; } else if (!N.dead && N.e.length > 2 && dg < 13) stop = (dg > -1 && (this.cheia(G0, dt) || this.empatado(N, dt))) || this.vez(N, G0, dg, this.quem ? this.qgap : 1e9); if (stop) vt = Math.min(vt, Math.sqrt(Math.max(0, 5.2 * (dg - lim))));
     }
