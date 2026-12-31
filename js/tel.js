@@ -15,7 +15,7 @@ const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar:
 // O que está na gaveta «Mais»: [tecla, desenho, nome, está ligado?, só aparece se…]
 const GAVETA = {
   pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['KeyH', 'mochila', 'Mochila'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
-  roda: [['KeyR', 'radio', 'Rádio'], ['KeyL', 'farol', 'Luzes', g => g.player.car?.lightsOn], ['KeyO', 'capota', 'Capota', g => g.player.car?.asp?.capAlvo, g => !!g.n.m.capota?.meu()], ['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['KeyH', 'buzina', 'Buzina'], ['Ajuda', 'ajuda', 'Comandos']],
+  roda: [['KeyR', 'radio', 'Rádio'], ['KeyL', 'farol', 'Luzes', g => g.player.car?.lightsOn], ['KeyO', 'capota', 'Capota', g => g.player.car?.asp?.capAlvo, g => !!g.n.m.capota?.meu()], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['KeyH', 'buzina', 'Buzina'], ['Ajuda', 'ajuda', 'Comandos']],
   resto: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
 };
 // Uma dica que só fala de teclas não serve aqui

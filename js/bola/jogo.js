@@ -18,7 +18,7 @@ const CSS = `#bola{position:absolute;left:22px;top:16px;display:grid;grid-templa
 #bolaM [data-k=M0]{--x:0;--y:0;--t:92;background:rgba(217,83,30,.7);border-color:rgba(255,214,186,.5)}#bolaM [data-k=KeyE]{--x:104;--y:8;--t:76}#bolaM button>.ic{width:42%;height:42%;margin-bottom:26%}#bolaM button::after{content:attr(aria-label);position:absolute;bottom:20%;font:800 calc(var(--u)*13)/1 var(--ui)}#bolaM button.on{background:#f7f1e3;color:#1a2226}
 .esquerdino #bolaM{right:auto;left:calc(14px + var(--sl))}.esquerdino #bolaM button{right:auto;left:calc(var(--u)*var(--x))}
 body.bola #touch .mao.pe,body.bola #touch .so-cao{display:none!important}
-.toque #bola{left:var(--lx);top:var(--ly);padding:4px 10px 5px;font-size:14px;gap:0 7px;border-radius:9px}.toque #bola>b{font-size:20px}.toque #bola>i{height:18px;width:5px}.toque #bola>small{font-size:12px;margin-top:1px}.cena #bola,.menu #bola{visibility:hidden}`;
+.toque #bola{left:calc(10px + var(--sl));top:calc(142px + var(--st));padding:4px 10px 5px;font-size:14px;gap:0 7px;border-radius:9px}.toque #bola>b{font-size:20px}.toque #bola>i{height:18px;width:5px}.toque #bola>small{font-size:12px;margin-top:1px}.cena #bola,.menu #bola{visibility:hidden}`;
 // O que o placar diz por baixo do resultado quando o jogo pára
 const PARADA = { lancamento: 'Lançamento', canto: 'Canto', baliza: 'Pontapé de baliza', falta: 'Falta', penalti: 'Penálti' };
 

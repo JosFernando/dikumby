@@ -59,7 +59,7 @@ export const NOMES = [
   'roubos', // As ferramentas dos assaltos: gazua, pé-de-cabra, berbequim e carga; lojas fechadas à noite
   'mochila', // A mochila aberta: o que se leva, à vista, e a mão que o vai buscar
   'hoje', // O teu dia: três tarefas, o cromo escondido e o bairro que paga mais
-  // guardado até acabarem os três capítulos (pedido 88): 'futebol', // Futebol a sério: sete campos, jogo amigável e a Taça dos Bairros
+  'futebol', // Futebol a sério: sete campos, jogo amigável e a Taça dos Bairros
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

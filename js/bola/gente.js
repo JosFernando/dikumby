@@ -12,10 +12,10 @@ export const pick = L => L[(random() * L.length) | 0];
 // ---------- Equipas ----------
 // hab, vel, garra, reac: ver motor.js. cor: a da chapa no placar. A de quem joga chama-se conforme a banda
 export const EQUIPAS = {
-  minha: { nome: 'Amigos da Banda', sigla: 'NÓS', cor: '#d9531e', cima: 'telha', risca: SAL, padrao: 'riscas em pé', baixo: 'preto', hab: 0.56, vel: 5.6, garra: 0.55, reac: 0.25 },
-  elevador: { nome: 'Elevador FC', sigla: 'ELE', cor: '#5f93c4', cima: 'azul-céu', risca: SAL, padrao: 'faixa', baixo: SAL, hab: 0.46 },
+  minha: { nome: 'Amigos da Banda', sigla: 'NÓS', cor: '#d9531e', cima: SAL, risca: 'telha', padrao: 'faixa', baixo: 'telha', hab: 0.56, vel: 5.6, garra: 0.55, reac: 0.25 },
+  elevador: { nome: 'Elevador FC', sigla: 'ELE', cor: '#5f93c4', cima: 'azul-céu', risca: SAL, padrao: 'faixa', baixo: 'azul', hab: 0.46 },
   vento: { nome: 'Vento do Zango', sigla: 'VEN', cor: '#4d8a3c', cima: 'verde', risca: 'amarelo-banana', padrao: 'argolas', baixo: 'verde', hab: 0.5 },
-  caranguejos: { nome: 'Caranguejos da Ilha', sigla: 'CAR', cor: '#c8321f', cima: 'vermelho', risca: SAL, padrao: 'argolas', baixo: SAL, hab: 0.44 },
+  caranguejos: { nome: 'Caranguejos da Ilha', sigla: 'CAR', cor: '#c8321f', cima: 'vermelho', risca: SAL, padrao: 'faixa', baixo: 'vermelho', hab: 0.44 },
   comboio: { nome: 'Comboio de Viana', sigla: 'COM', cor: '#2c5fa8', cima: 'azul', risca: 'amarelo-banana', padrao: 'faixa', baixo: 'azul', hab: 0.56 },
   furia: { nome: 'Fúria do Beco', sigla: 'FÚR', cor: '#a3231c', cima: 'vermelho', risca: 'preto', padrao: 'riscas em pé', baixo: 'preto', hab: 0.52 },
   mabangas: { nome: 'Mabangas FC', sigla: 'MAB', cor: '#e8c34a', cima: 'amarelo-banana', risca: 'verde', padrao: 'faixa', baixo: 'verde', hab: 0.6 },

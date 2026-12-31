@@ -1,7 +1,6 @@
 // Futebol a sério em sete campos de Luanda: jogo amigável contra a equipa da casa, ou a Taça dos Bairros, de três jogos seguidos em três
 // campos. O jogo está em js/bola/*.js; aqui ficam os campos, o menu à beira da linha, os prémios e o que se guarda.
 // n.m.futebol: CAMPOS, V { campo: vitórias }, fase (0–2 da Taça), tacas, perto()
-import { Jogo } from '../bola/jogo.js';
 import { EQUIPAS, camisola } from '../bola/gente.js';
 import { com } from '../gente/vias.js';
 import { POSE } from '../gente/poses.js';
@@ -58,7 +57,7 @@ export default class Futebol {
   niveis(q) { const n = this.n, meia = this.jaHoje(); n.menu({ titulo: 'Jogo amigável', sub: `${this.equipa()} contra ${EQUIPAS[q.casa].nome}`, vivo: true, itens: NIVEIS.map((t, nv) => ({ nome: t, desc: ['Dão espaço e falham mais passes', 'Correm, marcam e chutam bem', 'Rápidos, colados a ti e entram a matar'][nv], valor: fmtKz(cem(PREMIO[nv] * (meia ? 0.5 : 1))), fica: true, faz: () => { n.fechaTudo(); this.vai(q, { rival: q.casa, nv, taca: -1 }); } })).concat([{ titulo: `Mais 100 Kz por cada golo teu${meia ? '. Já ganhaste três jogos hoje: o prémio é metade' : ''}` }]) }); }
   lista() { const g = this.g, n = this.n, km = m => (m > 950 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${round(m / 10) * 10} m`); n.menu({ titulo: 'Campos de futebol', sub: 'Toca num campo para o marcar no mapa', vivo: true, itens: CAMPOS.filter(q => q.ok).map(q => ({ nome: q.nome, desc: `${EQUIPAS[q.casa].nome} · equipas de ${this.quantos(q)}`, valor: this.V[q.id] ? `${this.V[q.id]} ${this.V[q.id] === 1 ? 'vitória' : 'vitórias'}` : km(hypot(q.x - g.focus.x, q.z - g.focus.z)), faz: () => { n.fechaTudo(); this.marca(q); } })) }); }
   jaHoje() { return this.hj.d === this.dia && this.hj.n >= DIA; }
-  vai(q, o) { const g = this.g, nao = this.pronto(); if (nao) return void g.hud.toast(nao, 'alerta'); this.ult = [q, o]; const j = new Jogo(this, q, { ...o, nome: this.equipa() }); if (!j.comeca()) return; this.j = j; this.pol = g.police.on; g.police.on = false; }
+  /* o jogo em si só se descarrega quando alguém vai jogar */ async vai(q, o) { const g = this.g; let nao = this.pronto(); if (nao) return void g.hud.toast(nao, 'alerta'); this.ult = [q, o]; if (this.aVir) return; this.aVir = true; let Jogo; try { ({ Jogo } = await import('../bola/jogo.js')); } catch { g.hud.toast('Não deu para começar. Vê a internet e tenta outra vez.', 'alerta'); return; } finally { this.aVir = false; } nao = this.pronto(); if (nao) return void g.hud.toast(nao, 'alerta'); const j = new Jogo(this, q, { ...o, nome: this.equipa() }); if (!j.comeca()) return; this.j = j; this.pol = g.police.on; g.police.on = false; }
 
   // ---------- Resultados ----------
   regista(j) {

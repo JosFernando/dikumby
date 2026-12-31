@@ -71,6 +71,7 @@ export const COISAS = [
   { g: 'Terra, mar e ar', d: 'Bola, corridas, barcos, voo e mergulho', L: [
     { t: 'Entrar na pelada', d: 'Jogo no campo de terra, ao pé do Sambizanga.', onde: P('sambizanga') },
     { t: 'Liga das Ruas', d: 'Oito circuitos, da Marginal ao Zango: corrida, eliminação e contra o relógio. Quem não tem carro leva um emprestado.', onde: g => g.n.m.corridas?.perto(), valor: (g, n) => n.m.corridas && `${n.m.corridas.coroas()} de 8 Coroas`, ok: (g, n) => (n.m.corridas?.coroas() || 0) >= 8 },
+    { t: 'Futebol e Taça dos Bairros', d: 'Sete campos com árbitro, faltas e penáltis: jogo amigável, ou a Taça em três jogos.', onde: g => g.n.m.futebol?.perto(), valor: (g, n) => n.m.futebol?.tacas ? `${n.m.futebol.tacas} ${n.m.futebol.tacas === 1 ? 'Taça' : 'Taças'}` : n.m.futebol?.vitorias ? `${n.m.futebol.vitorias} ${n.m.futebol.vitorias === 1 ? 'vitória' : 'vitórias'}` : '', ok: (g, n) => (n.m.futebol?.tacas || 0) > 0 },
     { t: 'Voltas de mota e de bicicleta', d: 'Volta da Onça e Volta da Kinga. Pedem-se nas praças de motas.', onde: marca('tr:praca') },
     { t: 'Regata da Baía', d: 'Duas voltas às boias contra três pescadores. Pede-se nos pontões.', onde: marca('tr:cais') },
     { t: 'Aprender a voar', d: 'A primeira aula é oferta. Depois há argolas e saltos de pára-quedas.', onde: marca('tr:voos') },
