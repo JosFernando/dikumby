@@ -1,6 +1,7 @@
 // Multidões: muita gente barata no mesmo sítio (estádio, discoteca, mercado, marcha, concerto, recreio).
 // São figuras (figuras.js); as poucas que ficam ao pé da câmara ganham esqueleto. Não estão na lista dos peões:
 // nenhum carro, soco ou tiro lhes acerta. Quem as cria só diz onde, quantas, o que fazem e para onde olham.
+import { pele } from '../bola/pele.js';
 import * as THREE from 'three';
 import { GB, col } from '../geo.js';
 import { LOOKS } from '../people.js';
@@ -16,7 +17,7 @@ const DE = { olha: POSE.olha, danca: POSE.danca, senta: POSE.senta, marcha: POSE
 export const MISTO = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p8', 'p9', 'p12', 'p13', 'p11', 'mama1'];
 // A mesma pessoa com outra roupa: devolve o nome de uma aparência nova (uma cor em cima, outra em baixo; null fica como está)
 export function traje(look, cima, baixo = null) { const id = `${look}_${cima || ''}${baixo || ''}`; if (!LOOKS[id]) { const o = LOOKS[look]; if (o.a) { LOOKS[id] = traja(o, look, cima, baixo); return id; } LOOKS[id] = { ...o, of: o.of || look, base: o.base || look, t: [[cima, baixo]] }; if (cima && o.dress) LOOKS[id].dress = 0, delete LOOKS[id].panos; } return id; }
-const bolaG = () => { const g = new GB(), b = col('#f2f0ea'); g.sphere(0, 0, 0, 0.11, 0.11, 0.11, b, null, 12, 8); for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [0.9, 0.42, 0], [-0.9, 0.42, 0], [0, 0.42, 0.9], [0, 0.42, -0.9], [0.63, -0.45, 0.63], [-0.63, -0.45, -0.63]]) { const l = hypot(x, y, z); g.sphere(x / l * 0.094, y / l * 0.094, z / l * 0.094, 0.034, 0.034, 0.034, [0.03, 0.03, 0.03], null, 5, 4); } return g.build(); };
+const bolaG = () => pele(new GB(), 0.11).build();
 
 class Grupo {
   constructor(M, o) {

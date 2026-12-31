@@ -75,6 +75,6 @@ export default class Futebol {
   }
   acabou(j, m) { const g = this.g; if (this.j !== j) return; this.j = null; this.novo = ''; g.police.on = this.pol !== false; this.t = 0; if (m === 'acabou') g.guarda?.(); }
 
-  guarda() { return { v: this.V, f: this.fase, c: this.tacas, g: this.golos, j: this.jogos, h: this.hj, s: this.sabe }; }
-  carrega(o) { this.V = {}; this.fase = this.tacas = this.golos = this.jogos = this.sabe = 0; this.hj = { d: -1, n: 0 }; if (!o || typeof o !== 'object') return; for (const q of CAMPOS) { const v = inteiro(o.v?.[q.id], 0, 9999); if (v) this.V[q.id] = v; } this.fase = inteiro(o.f, 0, 2); this.tacas = inteiro(o.c, 0, 999); this.golos = inteiro(o.g, 0, 99999); this.jogos = inteiro(o.j, 0, 9999); this.sabe = o.s ? 1 : 0; if (Number.isFinite(o.h?.d)) this.hj = { d: o.h.d, n: inteiro(o.h.n, 0, 99) }; }
+  guarda() { return { v: this.V, f: this.fase, c: this.tacas, g: this.golos, j: this.jogos, h: this.hj, s: this.sabe, o: this.tras ? 1 : 0 }; }
+  carrega(o) { this.V = {}; this.fase = this.tacas = this.golos = this.jogos = this.sabe = this.tras = 0; this.hj = { d: -1, n: 0 }; if (!o || typeof o !== 'object') return; for (const q of CAMPOS) { const v = inteiro(o.v?.[q.id], 0, 9999); if (v) this.V[q.id] = v; } this.fase = inteiro(o.f, 0, 2); this.tacas = inteiro(o.c, 0, 999); this.golos = inteiro(o.g, 0, 99999); this.jogos = inteiro(o.j, 0, 9999); this.sabe = inteiro(o.s, 0, 2); this.tras = o.o ? 1 : 0; if (Number.isFinite(o.h?.d)) this.hj = { d: o.h.d, n: inteiro(o.h.n, 0, 99) }; }
 }

@@ -1,5 +1,5 @@
-// Feito por ferramentas/sons.py: não se escreve à mão. Os efeitos gravados vêm em três pacotes; cada nome diz onde está o seu.
-export const PACOTES = { a: 'assets/musicas/sons_a_28c215b5.mp3', b: 'assets/musicas/sons_b_f9903fda.mp3', c: 'assets/musicas/sons_c_54f0c399.mp3' };
+// Feito por ferramentas/sons.py: não se escreve à mão. Os efeitos gravados vêm em quatro pacotes; cada nome diz onde está o seu.
+export const PACOTES = { a: 'assets/musicas/sons_a_28c215b5.mp3', b: 'assets/musicas/sons_b_f9903fda.mp3', c: 'assets/musicas/sons_c_54f0c399.mp3', d: 'assets/musicas/sons_d_3fd97d84.mp3' };
 // nome: [pacote, começo, tamanho, ganho, kHz, laço de, laço até]
 export const SONS = {
   s_alc1: ['a', 0, 2160, 0.529, 32], s_alc2: ['a', 2160, 2160, 0.585, 32], s_alc3: ['a', 4320, 2160, 0.715, 32], s_alc4: ['a', 6480, 2160, 0.876, 32], s_ter1: ['a', 8640, 2160, 0.643, 32],
@@ -37,5 +37,12 @@ export const SONS = {
   e_aviao: ['c', 47520, 10656, 0.451, 24, 0.1, 2.43848], e_rotor: ['c', 58176, 25248, 0.998, 24, 0.1, 6.10000], e_electrico: ['c', 83424, 15264, 0.386, 24, 0.1, 3.60075], f_navio: ['c', 98688, 21816, 0.412, 32], f_sobe: ['c', 120504, 9936, 0.236, 32],
   f_abre: ['c', 130440, 15984, 0.581, 32], f_crepita: ['c', 146424, 11016, 0.517, 32], x_trov1: ['c', 157440, 20736, 0.473, 32], x_trov2: ['c', 178176, 25272, 0.634, 32], a_obra: ['c', 203448, 41280, 0.456, 24, 0.1, 10.10000],
   a_bebe: ['c', 244728, 12312, 0.331, 32], r_alarme: ['c', 257040, 9312, 0.251, 24, 0.1, 2.09750], a_cabra: ['c', 266352, 6912, 0.496, 32], a_rosna: ['c', 273264, 8208, 0.382, 32], b_bombo: ['c', 281472, 2808, 0.49, 32],
-  l_maquina: ['c', 284280, 10560, 0.644, 24, 0.1, 2.41231], l_betao: ['c', 294840, 14400, 0.84, 24, 0.1, 3.37992], d_portao: ['c', 309240, 10656, 0.473, 24, 0.1, 2.43288],
+  l_maquina: ['c', 284280, 10560, 0.644, 24, 0.1, 2.41231], l_betao: ['c', 294840, 14400, 0.84, 24, 0.1, 3.37992], d_portao: ['c', 309240, 10656, 0.473, 24, 0.1, 2.43288], g_chuto1: ['d', 0, 3456, 0.676, 32], g_chuto2: ['d', 3456, 3456, 0.645, 32],
+  g_chuto3: ['d', 6912, 3456, 0.685, 32], g_chuto4: ['d', 10368, 3456, 0.632, 32], g_passe1: ['d', 13824, 2160, 0.564, 32], g_passe2: ['d', 15984, 2160, 0.577, 32], g_passe3: ['d', 18144, 2160, 1.106, 32],
+  g_trave: ['d', 20304, 9936, 0.501, 32], g_rede: ['d', 30240, 6912, 0.433, 32], w_golo: ['d', 37152, 33912, 0.359, 32], w_uuh: ['d', 71064, 15984, 0.357, 32], a_bancada: ['d', 87048, 37248, 0.464, 24, 0.1, 9.10000],
+  a_tubo: ['d', 124296, 25248, 0.454, 24, 0.1, 6.10000], p_corte1: ['d', 149544, 4032, 0.498, 32], p_corte2: ['d', 153576, 4032, 0.342, 32], p_corte3: ['d', 157608, 3024, 0.567, 32], p_corte4: ['d', 160632, 4032, 0.514, 32],
+  p_remada1: ['d', 164664, 3528, 1.053, 32], p_remada2: ['d', 168192, 3528, 0.803, 32], p_remada3: ['d', 171720, 3024, 0.845, 32], p_remada4: ['d', 174744, 2268, 0.681, 32], o_capsula1: ['d', 177012, 2520, 0.652, 32],
+  o_capsula2: ['d', 179532, 4032, 0.57, 32], o_capsula3: ['d', 183564, 2268, 0.673, 32], o_capsula4: ['d', 185832, 4032, 0.54, 32], g_bala1: ['d', 189864, 3528, 0.962, 32], g_bala2: ['d', 193392, 3528, 0.898, 32],
+  g_bala3: ['d', 196920, 3528, 0.769, 32], g_bala4: ['d', 200448, 3528, 0.845, 32], g_lata1: ['d', 203976, 1944, 0.354, 32], g_lata2: ['d', 205920, 2592, 0.411, 32], g_lata3: ['d', 208512, 1944, 0.405, 32],
+  g_lata4: ['d', 210456, 2376, 0.354, 32],
 };

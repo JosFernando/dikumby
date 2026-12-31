@@ -5,7 +5,7 @@ import { lookDe, temMalha } from '../people.js';
 import { MODELOS, acerta, escreve, faz, le } from '../perfil/aspecto.js';
 import { Peao } from '../gente/peao.js';
 import { POSE, noCorpo } from '../gente/poses.js';
-import { clamp, damp, rng, smooth } from '../util.js';
+import { clamp, damp, rng, smooth, wrapAngle } from '../util.js';
 const { sin, cos, hypot, abs, min, max, acos, PI, random, floor, round } = Math, SAL = 'branco sal', t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
 export const pick = L => L[(random() * L.length) | 0];
 
@@ -33,32 +33,40 @@ export function minhaCamisola(n, E) { const t = n.m.perfil?.av, a = { ...(t ? le
 // ---------- Um boneco ----------
 // Mostra o que o motor diz de p: por onde anda, para onde se atira, quando bate na bola
 export class Boneco {
-  constructor(g, p, look, escala = 1) { this.g = g; this.p = p; const e = this.e = new Peao(g.peds, look, 0, escala, new THREE.Vector3()); e.meu = e.fixo = e.semChapeu = e.naoOlha = true; e.ex = e.ez = 0; e.st = 'idle'; this.ct = this.ht = 0; this.mg = null; this.ap = (b, dt) => this.apos(b, dt); }
+  constructor(g, p, look, escala = 1, bola) { this.g = g; this.p = p; this.bola = bola; this.tt = 0; const e = this.e = new Peao(g.peds, look, 0, escala, new THREE.Vector3()); e.meu = e.fixo = e.semChapeu = e.naoOlha = true; e.ex = e.ez = 0; e.st = 'idle'; this.ct = this.ht = 0; this.mg = null; this.ap = (b, dt) => this.apos(b, dt); }
   // Um pontapé sem parar de correr: a perna direita vai atrás e segue
   chuta(f = 1) { this.ct = this.cd = 0.34; this.cf = f; if (this.p.sp < 2.4 && f > 0.9) { const b = this.e._b; if (b) { b.toca('chuto', { vel: 1.7 }); this.ct = 0; } } }
   cabeceia() { this.ht = 0.5; }
+  // Um toque na bola a correr, com a perna que já vai à frente
+  toca(f) { const b = this.e._b; if (!b) return; this.tt = 0.26; this.tf = f; this.tl = b.bones[14].rotation.x < b.bones[11].rotation.x ? 14 : 11; }
   // d: { lado, alto, t } do motor; vx: a velocidade com que o motor o leva
   atira(d) { const p = this.p, l = d.lado, hx = l ? clamp(abs(p.mx ?? 1.4) - abs(p.vx) * d.t, 0.3, 1.75) : 0, hy = clamp(d.alto, 0.15, 2.2), q = this.mg = { u: 0, t: max(0.12, d.t), l: l * (cos(p.yaw) > 0 ? 1 : -1), pose: POSE.mergulho }; if (l) { q.alto = 0.1 + hy * 0.12; q.ang = acos(clamp((hy - q.alto) / 1.9, 0.1, 0.95)); q.px = clamp(hx - 1.9 * sin(q.ang), -0.95, 0.5); } else { q.ang = q.px = 0; q.pose = hy > 0.95 ? POSE.mergulho : POSE.bloqueia; q.alto = hy > 0.95 ? max(0, hy - 1.95) + 0.14 : 0; } }
   apos(b, dt) {
-    const r = b.root, q = this.mg; if (q) { const k = this.mk, s = sin(this.e.yaw), c = cos(this.e.yaw), x = q.l * q.px * k; r.rotation.z = -q.l * q.ang * k; r.position.x += x * c; r.position.z -= x * s; r.position.y += q.alto * (q.l ? k : sin(clamp(q.u / 0.62, 0, 1) * PI)); if (k > 0.02) noCorpo(b, q.pose, k, this.g.time, 0.3); }
+    const r = b.root, q = this.mg, p = this.p; if (!q && this.ct <= 0 && !this.e.pk) olhaBola(this, b, this.e.pos, this.e.yaw, this.bola); if (this.tt > 0) toque(b, 1 - this.tt / 0.26, this.tf, this.tl); if (p.bal > 0 && !q) { /* foi na finta: o corpo ainda vai para o lado errado */ const w = min(1, p.bal * 2.5); b.bones[1].rotation.z += 0.2 * w * (p.i % 2 ? 1 : -1); b.bones[1].rotation.x += 0.16 * w; b.bones[5].rotation.z += 0.5 * w; b.bones[8].rotation.z -= 0.5 * w; } if (q) { const k = this.mk, s = sin(this.e.yaw), c = cos(this.e.yaw), x = q.l * q.px * k; r.rotation.z = -q.l * q.ang * k; r.position.x += x * c; r.position.z -= x * s; r.position.y += q.alto * (q.l ? k : sin(clamp(q.u / 0.62, 0, 1) * PI)); if (k > 0.02) noCorpo(b, q.pose, k, this.g.time, 0.3); }
     if (this.ct > 0) balanco(b, 1 - this.ct / this.cd, this.cf); if (this.ht > 0) { const u = 1 - this.ht / 0.5; r.position.y += 0.42 * sin(u * PI); b.bones[4].rotation.x += 0.55 * sin(u * 2 * PI) * (u < 0.5 ? -1 : -0.9); b.bones[2].rotation.x += 0.2 * sin(u * 2 * PI) * -1; }
   }
   // k: a pose que o jogo pede; já: sem esperar que ela entre devagar
   pose(k, ja) { const e = this.e; if (e.pq !== k) { if (k) e.gesto(k, 99); else e.larga(); if (ja && k) { e.pk = k; e.pw = max(e.pw, 0.45); } } if (k) e.pt = 9; }
-  passa(dt) { const e = this.e, q = this.mg; if (this.ct > 0) this.ct -= dt; if (this.ht > 0) this.ht -= dt; if (q) { q.u += dt; this.mk = smooth(0, q.t, q.u) * (1 - smooth(1.2, 1.75, q.u)); if (q.u > 1.8) { this.mg = null; if (e._b) e._b.root.rotation.z = 0; } } const quer = this.mg || (e._b && (this.ct > 0 || this.ht > 0)) ? this.ap : null; if (e.aposPose !== quer) e.aposPose = quer; }
+  passa(dt) { const e = this.e, q = this.mg; if (this.ct > 0) this.ct -= dt; if (this.ht > 0) this.ht -= dt; if (this.tt > 0) this.tt -= dt; if (q) { q.u += dt; this.mk = smooth(0, q.t, q.u) * (1 - smooth(1.2, 1.75, q.u)); if (q.u > 1.8) { this.mg = null; if (e._b) e._b.root.rotation.z = 0; } } const quer = e._b ? this.ap : null; if (e.aposPose !== quer) e.aposPose = quer; }
   // Onde estão as mãos (para a bola que lá vai)
   maos(o) { const b = this.e._b; if (!b) return false; b.bones[7].getWorldPosition(t1); b.bones[10].getWorldPosition(t2); o.addVectors(t1, t2).multiplyScalar(0.5); return true; }
   tira() { const e = this.e; e.aposPose = null; if (e._b) { e._b.root.rotation.z = 0; this.g.peds.desencarna(e); } }
 }
+// Quem joga não tira os olhos da bola: a cabeça vira-se para ela, até onde o pescoço deixa
+export function olhaBola(o, b, pos, yaw, bola) { const q = bola?.(); if (!q) return; const dx = q.x - pos.x, dz = q.z - pos.z, d = hypot(dx, dz), a = d < 0.3 ? 0 : wrapAngle(Math.atan2(dx, dz) - yaw), y = abs(a) > 2.2 ? 0 : clamp(a, -1.15, 1.15), x = clamp((1.5 - (q.y - pos.y)) / max(1.2, d), -0.35, 0.55); o.cy = (o.cy || 0) + (y - (o.cy || 0)) * 0.16; o.cx = (o.cx || 0) + (x - (o.cx || 0)) * 0.16; b.bones[3].rotation.y += o.cy * 0.4; b.bones[4].rotation.y += o.cy * 0.55; b.bones[4].rotation.x += o.cx * 0.5; }
+// O toque de quem leva a bola: a coxa sobe um pouco mais e o pé estica
+export function toque(b, u, f, i) { const w = sin(clamp(u, 0, 1) * PI) * (0.35 + f * 0.65); b.bones[i].rotation.x -= 0.3 * w; b.bones[i + 1].rotation.x -= 0.22 * w * (b.bones[i + 1].rotation.x > 0.3 ? 1 : 0); }
 // A perna que bate. u de 0 a 1: até um terço vai para trás, depois passa pela bola e sobe
 export function balanco(b, u, f) { const w = sin(clamp(u, 0, 1) * PI) ** 0.5, tr = u < 0.33, k = tr ? sin(u / 0.33 * PI / 2) : sin((u - 0.33) / 0.67 * PI), c = b.bones[14].rotation, j = b.bones[15].rotation, m = (a, x) => a + (x - a) * w; c.x = m(c.x, tr ? 0.55 * k * f : -1.0 * k * f); j.x = m(j.x, tr ? 1.1 * k : 0.12); b.bones[2].rotation.x += (tr ? -0.05 : 0.16 * k * f) * w; b.bones[5].rotation.x += (tr ? -0.5 : 0.35) * k * f * w; }
 
 // ---------- As redes ----------
-export function redes(q, sitio) {
+export function redes(q, sitio, r = 1) {
   const P = [], L = (a, b) => P.push(...a, ...b), X = 3.62, Y = 2.4, F = 1.6, N = 20, M = 7, em = (x, y, z, s) => { const p = sitio(x, s * (q.L + z)); return [p.x, q.y + y, p.z]; };
   for (const s of [-1, 1]) { const C = [[Y, 0], [Y - 0.12, 0.75], [Y - 0.75, 1.3], [0.02, F]]; /* o perfil de lado: por cima, a cair, e atrás */ const pf = u => { const w = u * 3, i = min(2, floor(w)), k = w - i; return [C[i][0] + (C[i + 1][0] - C[i][0]) * k, C[i][1] + (C[i + 1][1] - C[i][1]) * k]; }; for (let i = 0; i <= N; i++) { const x = -X + 2 * X * i / N; for (let k = 0; k < 9; k++) { const a = pf(k / 9), b = pf((k + 1) / 9); L(em(x, a[0], a[1], s), em(x, b[0], b[1], s)); } } for (let k = 1; k <= 12; k++) { const a = pf(k / 12); L(em(-X, a[0], a[1], s), em(X, a[0], a[1], s)); }
     for (const l of [-X, X]) { for (let i = 1; i < M; i++) { const y = Y * i / M; let z = F; for (let k = 0; k <= 30; k++) { const a = pf(k / 30); if (a[0] <= y) { z = a[1]; break; } } L(em(l, y, 0, s), em(l, y, z, s)); } for (let i = 1; i < 5; i++) { const z = F * i / 5; let y = 0; for (let k = 0; k <= 30; k++) { const a = pf(k / 30); if (a[1] >= z) { y = a[0]; break; } } L(em(l, 0.02, z, s), em(l, y, z, s)); } } }
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(G, new THREE.LineBasicMaterial({ color: '#f4f4ee', transparent: true, opacity: 0.5, depthWrite: false })); m.frustumCulled = true; return m;
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(G, new THREE.LineBasicMaterial({ color: '#f4f4ee', transparent: true, opacity: 0.5, depthWrite: false })); m.frustumCulled = true;
+  /* onde a bola bate, os fios vão atrás dela, baloiçam e voltam ao sítio */ const at = G.attributes.position, A = at.array, B = Float32Array.from(P); let T = null; m.bate = (x, y, z, s, f) => { const V = []; for (let i = 0; i < B.length; i += 3) { const d2 = (B[i] - x) ** 2 + (B[i + 1] - y) ** 2 + ((B[i + 2] - z) * 0.7) ** 2; if (d2 < 7) V.push(i, Math.exp(-d2 / 1.7)); } T = { V, s: s * r, f, t: 0 }; };
+  m.passa = dt => { if (!T) return; const { V, s, f } = T, t = T.t += dt, k = t > 3 ? 0 : (1 - Math.exp(-t / 0.05)) * Math.exp(-1.5 * t) * (0.7 + 0.3 * cos(t * 9)) * f; for (let j = 0; j < V.length; j += 2) { const i = V[j], w = V[j + 1] * k; A[i + 1] = B[i + 1] - w * 0.12 * (B[i + 1] - q.y); A[i + 2] = B[i + 2] + s * w * 0.75; } at.needsUpdate = true; if (!k) T = null; }; return m;
 }
 
 // ---------- Quem vê ----------
