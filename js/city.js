@@ -23,7 +23,7 @@ export const sitio = (...L) => PLACES[L.find(k => PLACES[k])];
 
 // ---------- Altura natural do terreno ----------
 let SD = 0, PD = 0, SM = 0; // distância à costa e à zona plana mais próxima, do último ponto pedido
-const PL = PLANOS.filter(p => p.id !== 'cais'), foraDe = (p, x, z) => { const a = x < p.x0 ? p.x0 - x : x > p.x1 ? x - p.x1 : 0, b = z < p.z0 ? p.z0 - z : z > p.z1 ? z - p.z1 : 0; return Math.sqrt(a * a + b * b); };
+const PL = PLANOS.filter(p => p.id !== 'cais' && !/^autodromo/.test(p.id)) /* estes não puxam pelo resto do planalto */, foraDe = (p, x, z) => { const a = x < p.x0 ? p.x0 - x : x > p.x1 ? x - p.x1 : 0, b = z < p.z0 ? p.z0 - z : z > p.z1 ? z - p.z1 : 0; return Math.sqrt(a * a + b * b); };
 const ALTOS = Object.values(MORROS);
 function planalto(x, z) { let s = 0, w = 0, m = 1e9; for (const p of PL) { const d = foraDe(p, x, z), q = 1 / ((d + 20) * (d + 20)); s += q * p.y; w += q; if (d < m) m = d; } PD = m; return s / w; }
 export function rawH(x, z) {

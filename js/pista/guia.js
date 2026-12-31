@@ -6,6 +6,7 @@ import { carGeo } from '../carbody.js';
 import { GB } from '../geo.js';
 import { SPECS } from '../carros/modelos.js';
 import { D, ponto } from './tracado.js';
+import { S_MOTA, formaMota } from './motas.js';
 const { min, max, round, floor, PI } = Math, N = 16, PASSO = 10, LARG = 1.4, ALTO = 4.6;
 
 export class Linha {
@@ -35,14 +36,14 @@ export class Linha {
 // Guarda-se um ponto de quarto em quarto de segundo: x, z em decímetros, rumo em centésimos de radiano. Fica neste aparelho, fora da conta
 const CADA = 0.25, CHAVE = 'dikumby.fantasmas', MAXF = 24;
 const tudo = () => { try { const o = JSON.parse(localStorage.getItem(CHAVE) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
-export const leFantasma = id => { const f = tudo()[id]; return f && Number.isFinite(f.t) && SPECS[f.k] && Array.isArray(f.p) && f.p.length % 3 === 0 && f.p.length > 24 && f.p.length < 6000 && f.p.every(Number.isFinite) ? f : null; };
+export const leFantasma = id => { const f = tudo()[id]; return f && Number.isFinite(f.t) && (SPECS[f.k] || S_MOTA[f.k]) && Array.isArray(f.p) && f.p.length % 3 === 0 && f.p.length > 24 && f.p.length < 6000 && f.p.every(Number.isFinite) ? f : null; };
 export function guardaFantasma(id, f) { const o = tudo(); o[id] = f; const K = Object.keys(o); while (K.length > MAXF) delete o[K.shift()]; try { localStorage.setItem(CHAVE, JSON.stringify(o)); } catch { /* sem espaço: corre-se sem fantasma */ } }
 export class Grava { constructor() { this.p = []; this.t = 0; } passa(t, v) { while (t >= this.t) { this.t += CADA; if (this.p.length < 5700) this.p.push(round(v.pos.x * 10), round(v.pos.z * 10), round(Math.atan2(v.fwd.x, v.fwd.z) * 100)); } } }
 export class Fantasma {
   constructor(g, f) {
-    this.g = g; this.f = f; const S = SPECS[f.k], b = new GB(); for (const [x, z] of [[1, S.zf], [-1, S.zf], [1, S.zr], [-1, S.zr]]) b.sphere(x * (S.W / 2 - 0.12), S.R, z, 0.11, S.R, S.R, [1, 1, 1], null, 6, 12);
+    this.g = g; this.f = f; const S = SPECS[f.k], b = new GB(); if (S) for (const [x, z] of [[1, S.zf], [-1, S.zf], [1, S.zr], [-1, S.zr]]) b.sphere(x * (S.W / 2 - 0.12), S.R, z, 0.11, S.R, S.R, [1, 1, 1], null, 6, 12);
     const M = this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { a: { value: 0.5 } }, vertexShader: 'varying vec3 n,e; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec3 n,e; uniform float a; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(e))),1.6); gl_FragColor=vec4(mix(vec3(.1,.55,.75),vec3(.75,.97,1.),f),(.16+.7*f)*a); }' });
-    this.m = new THREE.Group(); this.rodas = b.build(); this.m.add(new THREE.Mesh(this.rodas, M)); try { this.m.add(new THREE.Mesh(carGeo(f.k, 0), M)); } catch (e) { g.n.erro('fantasma', e); } this.m.traverse(o => { o.renderOrder = 40; o.castShadow = false; }); g.scene.add(this.m); this.passa(0);
+    this.m = new THREE.Group(); this.rodas = S ? b.build() : new THREE.BufferGeometry(); if (S) this.m.add(new THREE.Mesh(this.rodas, M)); try { this.m.add(new THREE.Mesh(S ? carGeo(f.k, 0) : formaMota(f.k), M)); } catch (e) { g.n.erro('fantasma', e); } this.m.traverse(o => { o.renderOrder = 40; o.castShadow = false; }); g.scene.add(this.m); this.passa(0);
   }
   passa(t) {
     const p = this.f.p, n = p.length / 3, u = min(n - 1.001, max(0, t / CADA)), i = floor(u), f = u - i, a = i * 3, b = min(n - 1, i + 1) * 3; let r = (p[b + 2] - p[a + 2]) / 100; r -= round(r / (2 * PI)) * 2 * PI; const x = (p[a] + (p[b] - p[a]) * f) / 10, z = (p[a + 1] + (p[b + 1] - p[a + 1]) * f) / 10, F = this.g.player.pos;

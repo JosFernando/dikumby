@@ -40,8 +40,10 @@ export function casas(g, city, J) {
 const VIA = e => (e.ln > 2 ? 3 : e.main ? 2 : e.dirt ? 0 : 1), BORDA = ['#c49b70', '#b5a48b', '#c98f22', '#bd6a1c'], MIOLO = ['#f8e6ca', '#ffffff', '#ffdb78', '#ffb258'], LARG = [12, 13, 19, 26];
 // A linha do comboio: risco escuro com travessas claras, por baixo das ruas
 function linha(g, J, minimo) { const w = Math.max(5, minimo * 0.8), faz = () => { g.beginPath(); let on = false; for (const [x, , z] of FIO) { const d = !J || (x > J.x0 - 9 && x < J.x1 + 9 && z > J.z0 - 9 && z < J.z1 + 9); if (d) on ? g.lineTo(x, z) : g.moveTo(x, z); on = d; } g.stroke(); }; g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = '#4a4038'; g.lineWidth = w; faz(); g.setLineDash?.([w * 1.5, w * 1.5]); g.strokeStyle = '#f7f1e3'; g.lineWidth = w * 0.52; faz(); g.setLineDash?.([]); }
+// O autódromo: uma fita de alcatrão com borda clara, fechada
+function pista(g, city, J, minimo) { const L = city.autodromo?.L; if (!L || J && (J.x1 < 1370 || J.x0 > 1584 || J.z1 < 126 || J.z0 > 618)) return; const w = Math.max(15, minimo); g.lineJoin = 'round'; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = '#ffffff'; g.lineWidth = w + 5; g.stroke(); g.strokeStyle = '#6d6a6b'; g.lineWidth = w; g.stroke(); }
 export function ruas(g, city, J, minimo = 0, de = 0) {
-  linha(g, J, minimo);
+  linha(g, J, minimo); pista(g, city, J, minimo);
   g.lineCap = g.lineJoin = 'round'; const L = [[], [], [], []]; for (const e of city.edges) { const b = e.cxm ||= caixa(e); if (!J || (b[2] > J.x0 && b[0] < J.x1 && b[3] > J.z0 && b[1] < J.z1)) L[VIA(e)].push(e); }
   for (const miolo of [0, 1]) for (let n = de; n < 4; n++) { if (!L[n].length) continue; const w = Math.max(LARG[n], minimo * (0.7 + n * 0.3)), b = Math.max(1.6, minimo * 0.24); g.strokeStyle = (miolo ? MIOLO : BORDA)[n]; g.lineWidth = miolo ? w - b * 2 : w; g.beginPath(); for (const e of L[n]) { const P = e.pts; g.moveTo(P[0][0], P[0][2]); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0], P[i][2]); } g.stroke(); }
 }

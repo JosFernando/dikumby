@@ -3,7 +3,7 @@ import { zona } from '../bairros.js';
 import { quemHa } from '../people.js';
 import { traje } from './multidao.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0];
-const TIPO = {}; for (const [t, L] of Object.entries({ baixa: 'baixa mutamba ingombota ingombotas kinaxixi maculusso coqueiros bungo valodia independencia martires alta combatentes', calmo: 'alvalade miramar talatona kilamba novavida sequele camama vilaalice clotilde cruzeiro maianga azul futungo benfica estadio fortaleza cidadela ctt', mar: 'marginal ilha chicala mussulo bispo corimba', porto: 'porto boavista aeroporto', ermo: 'lua expressa mulenvos' })) for (const k of L.split(' ')) TIPO[k] = t; // por bairro (nomes em mapa.js); os outros são 'bairro'
+const TIPO = {}; for (const [t, L] of Object.entries({ baixa: 'baixa mutamba ingombota ingombotas kinaxixi maculusso coqueiros bungo valodia independencia martires alta combatentes', calmo: 'alvalade miramar talatona kilamba novavida sequele camama vilaalice clotilde cruzeiro maianga azul futungo benfica estadio autodromo fortaleza cidadela ctt', mar: 'marginal ilha chicala mussulo bispo corimba', porto: 'porto boavista aeroporto', ermo: 'lua expressa mulenvos' })) for (const k of L.split(' ')) TIPO[k] = t; // por bairro (nomes em mapa.js); os outros são 'bairro'
 export const tipoZona = (x, z) => TIPO[zona(x, z)?.id] || 'bairro';
 // Quanta gente há na rua: [hora, quantidade]; a noite da Ilha e da Baixa demora mais a esvaziar
 const DIA = [[0, 0.24], [4.4, 0.2], [5.6, 0.5], [7, 1.1], [9, 1.12], [12, 1], [13.2, 0.78], [15, 0.85], [16.8, 1.18], [19, 1.1], [21, 0.75], [23, 0.4], [24, 0.24]], ZONA = { baixa: 1.15, bairro: 1.15, calmo: 0.85, mar: 1, porto: 0.5, ermo: 0.2 };

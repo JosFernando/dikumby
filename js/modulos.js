@@ -65,6 +65,7 @@ export const NOMES = [
   'predios', // As entradas dos prédios de apartamentos: átrio, elevador, corredores e terraço
   'comboio', // A linha do Bungo a Viana e os dois comboios que lá andam
   'patrimonio', // Sítios com história: forte da Barra, Museu da Escravatura, memorial de Kifangondo e o Ilhéu dos Pássaros
+  'autodromo', // O Autódromo da Banda, ao lado do Estádio 11 de Novembro: voltas livres e o recorde de cada um
 ];
 // O sorteio com que cada módulo ergue as suas coisas é sempre o mesmo, mesmo que outro módulo saia da lista
 export const SEMENTE = { armas: 0, musica: 1, casas: 2, gente: 3, missoes: 5, lei: 6, stand: 7, civica: 8, lojas: 9 };

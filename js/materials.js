@@ -201,11 +201,12 @@ export function makeMaterials(T, Q) {
       float big=n1(P*.006), mid=n1(P*.031+.3), fin=n1(P*.13+.7);
       if(kd<.5){ // asfalto
         vec2 au_=P/3.4; vec3 t=lay(au_,0.), n=layN(au_,0.); vec3 t2=lay(P.yx/11.+.3,0.); float g=lum(t)/.105; vec3 c=vec3(.125,.12,.112)*mix(.55,1.35,clamp(g*.5+lum(t2)/.105*.22,0.,1.)); c*=mix(.8,1.15,big);
-        float u=vUvM.x, v=vUvM.y, hw=vG.y, len=vG.z, ln=vG.w; dn=vec3(n.x,-n.y,0.)*.8; rough=.93;
+        float u=vUvM.x, v=vUvM.y, hw=vG.y, len=vG.z, ln=vG.w, pis=step(.55,ln)*step(ln,.65); /* pista de corridas: liso, com a linha da borracha (len = desvio dela) e um risco de cada lado */ dn=vec3(n.x,-n.y,0.)*(.8-.5*pis); rough=.93; if(pis>.5) c=vec3(.082,.081,.079)*(.9+.1*clamp(g,.4,1.4))*mix(.92,1.1,big)*(.95+.1*fin);
         // remendos de alcatrão e tampas de esgoto
-        vec2 pc=floor(P/9.), pf=fract(P/9.); float ph=h1(pc); if(ph<.3){ vec2 a=vec2(.12+.3*h1(pc+3.),.15+.3*h1(pc+7.)), b=a+vec2(.2+.3*h1(pc+11.),.12+.35*h1(pc+13.)); float pa=bx(pf.x,a.x,b.x,.012+.02*fin)*bx(pf.y,a.y,b.y,.012+.02*fin); c=mix(c,vec3(.062,.06,.058)*(.7+.5*g),pa*.85); dn*=1.-pa*.5; }
+        vec2 pc=floor(P/9.), pf=fract(P/9.); float ph=mix(h1(pc),.5,pis); if(ph<.3){ vec2 a=vec2(.12+.3*h1(pc+3.),.15+.3*h1(pc+7.)), b=a+vec2(.2+.3*h1(pc+11.),.12+.35*h1(pc+13.)); float pa=bx(pf.x,a.x,b.x,.012+.02*fin)*bx(pf.y,a.y,b.y,.012+.02*fin); c=mix(c,vec3(.062,.06,.058)*(.7+.5*g),pa*.85); dn*=1.-pa*.5; }
         else if(ph>.9){ vec2 q=(pf-.5)*9.; float d=length(q); float mh=1.-smoothstep(.33,.345,d), rgm=bx(d,.3,.36,.012), gr=step(.5,fract(q.x*9.))*step(.5,fract(q.y*9.)); c=mix(c,vec3(.075,.07,.065)*(.6+.8*gr),mh); c=mix(c,vec3(.03),rgm); rough=mix(rough,.5,mh); }
-        if(ln>.5){ float au=abs(u); float lw=ln>1.5?3.5:3.7; float lc=abs(mod(au-(ln>1.5?.85:.35),lw)/lw-.5); c*=1.-.18*smoothstep(.34,.16,abs(lc-.24))*step(au,hw-1.); c*=1.-.32*smoothstep(.12,0.,lc)*mid;
+        if(pis>.5){ float au=abs(u); c*=1.-.46*smoothstep(2.9,.5,abs(u-len))*(.7+.3*fin); c=mix(c,vec3(.26,.17,.11)*(.6+.4*g),.4*smoothstep(hw-1.3,hw,au+fin*.9-.5)); mark=max(bx(au,hw-.34,hw-.14,fw.x),0.); c=mix(c,vec3(.62,.61,.57)*(.8+.2*g),mark*.92); rough=mix(rough,.65,mark); }
+        else if(ln>.5){ float au=abs(u); float lw=ln>1.5?3.5:3.7; float lc=abs(mod(au-(ln>1.5?.85:.35),lw)/lw-.5); c*=1.-.18*smoothstep(.34,.16,abs(lc-.24))*step(au,hw-1.); c*=1.-.32*smoothstep(.12,0.,lc)*mid;
           // pó e areia vermelha junto ao lancil
           float dst=smoothstep(hw-1.9,hw-.05,au+fin*1.3-.6); c=mix(c,vec3(.3,.175,.1)*(.55+.45*g),dst*.62);
           float inr=step(7.,v)*step(v,len-7.), dash=step(.45,fract(v/7.));

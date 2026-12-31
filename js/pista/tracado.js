@@ -2,6 +2,7 @@
 // aguenta cada curva. Tudo sai das ruas da cidade: aqui só está escrito o sítio dos cruzamentos por onde cada circuito passa.
 import { SURF } from '../vehicle.js';
 import { clamp } from '../util.js';
+import { PARTIDA as RISCO, linha } from './autodromo.js';
 const { hypot, sqrt, abs, min, max, round, floor, atan2 } = Math;
 
 export const D = 3; // metros entre dois pontos da linha
@@ -15,12 +16,16 @@ export const PISTAS = [
   { id: 'ilha', t: [63.8, 59, 45.4], nome: 'Do Farol à Baixa', bairro: 'Ilha do Cabo', fecha: false, voltas: 1, d: 'Ilha fora, com o mar ao lado, sempre a fundo', nos: [[-640, -548], [-340, 480], [-340, 360], [-340, 240], [-340, 120], [-340, 0], [-340, -120], [-340, -240], [-340, -360], [-340, -480]] },
   { id: 'expresso', t: [72.4, 68.4, 53.9], nome: 'Expresso de Luanda', bairro: 'Via Expressa', fecha: false, voltas: 1, d: 'Quase três quilómetros de via rápida: conta o motor', nos: [[940, -850], [1346, -722], [1372, -575], [1370, -170], [1238, 465], [1215, 715], [1196, 910], [1110, 1330], [860, 1420]] },
   { id: 'grande', t: [106.8, 101.8, 82.1], nome: 'Grande Volta de Luanda', bairro: 'Baixa e Samba', fecha: true, voltas: 1, d: 'A prova da Coroa: Marginal, Samba e subida', nos: [[-340, 480], [-190, 885], [232, 925], [462, 1046], [668, 985], [700, 480], [470, 600], [340, 480], [230, 480], [120, 480], [0, 480], [-120, 480], [-230, 480]] },
+  // O Autódromo da Banda: a pista própria, com as mesmas curvas para carros e para motas. A segunda é gémea da primeira (irma) e não tem arco seu
+  { id: 'autodromo', t: [56, 54.5, 45], nome: 'Autódromo da Banda', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 3, partida: RISCO, linha, d: 'Pista própria: esses, gancho e uma recta de quase 400 metros' },
+  { id: 'motodromo', t: [0, 0, 0, 65.5, 49], irma: 'autodromo', motas: true, nome: 'Autódromo · motas', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 3, partida: RISCO, linha, d: 'De capacete e joelho perto do chão' },
 ];
 const ACEL = 9.81, BORDA = 1.9, TRAVA = 7.2;
 
 // A pista toda, feita aos bocados (cada yield é uma pausa possível): x, z, y (chão), s (metros desde a partida), nx, nz (o lado), w (quanto a rua
 // dá para cada lado da linha do meio), cx, cz (a linha do meio), k (curvatura, com sinal), v (velocidade), t (se está na recta), g (aderência)
 export function* traca(g, def) {
+  if (def.linha) return yield* pista(g, def.linha().map(p => [p[0], p[1], p[2], 1]), def);
   const R = g.traffic.roads, c = g.city, N = c.nodes, C = []; for (const [x, z] of def.nos) { const n = R.nearest(x, z), u = C[C.length - 1]; if (u === undefined) C.push(n); else if (n !== u) C.push(...R.caminho(u, n).slice(1)); } if (def.fecha) C.push(...R.caminho(C[C.length - 1], C[0]).slice(1)); yield;
   /* a linha do meio da rua, de cruzamento em cruzamento */
   const L = []; for (let i = 1; i < C.length; i++) { let e = null; for (const id of N[C[i - 1]].e) { const o = c.edges[id]; if (R.other(o, C[i - 1]) === C[i] && (!e || o.len < e.len)) e = o; } if (!e) return null; const P = e.a === C[i - 1] ? e.pts : [...e.pts].reverse(); for (const p of P) { const u = L[L.length - 1]; if (!u || hypot(u[0] - p[0], u[1] - p[2]) > 0.6) L.push([p[0], p[2], e.hw, e.dirt ? SURF.dirt[0] : 1]); else u[2] = min(u[2], e.hw); } }

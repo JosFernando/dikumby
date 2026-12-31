@@ -86,7 +86,7 @@ export default class {
     if (v?.remoto && v.S.capacete && !this.cap) this.capacete('#e9e4d8');
     // O capacete sai quando o jogador já está de pé e longe da mota
     if (this.cap && !v?.S.capacete && !this.kup.via && p.st !== 'rag' && !p.b.ragging) { this.capT = (this.capT || 0) + dt; if (this.capT > 0.7) { tiraCapacete(this.cap); this.cap = null; this.capT = 0; } } else this.capT = 0;
-    if (v && !v.remoto) { if (v.fezSalto) { const j = v.fezSalto; v.fezSalto = null; if (j.t > 0.7 && j.d > 9) { const k = Math.round(j.t * j.d * 9) + j.v * 1200; p.money += k; g.stats.jump = Math.max(g.stats.jump || 0, j.d); g.hud.toast(`Salto de ${j.d.toFixed(0)} m${j.v ? ` com ${j.v > 1 ? j.v + ' voltas' : 'uma volta'}` : ''} · +${k} Kz`, 'bom'); } } if (v.fezCav) { const d = v.fezCav; v.fezCav = 0; const k = Math.round(d * 4); p.money += k; g.hud.toast(`Cavalinho de ${d.toFixed(0)} m · +${k} Kz`, 'bom'); } }
+    if (v && !v.remoto) { if (v.fezSalto) { const j = v.fezSalto; v.fezSalto = null; if (j.t > 0.7 && j.d > 9) { const k = Math.round(j.t * j.d * 9) + j.v * 1200; p.money += k; g.stats.jump = Math.max(g.stats.jump || 0, j.d); g.hud.toast(`Salto de ${j.d.toFixed(0)} m${j.v ? ` com ${j.v > 1 ? j.v + ' voltas' : 'uma volta'}` : ''} · +${k} Kz`, 'bom'); } } if (v.fezCav && g.fechada) v.fezCav = 0; /* numa prova o que conta é a pista */ if (v.fezCav) { const d = v.fezCav; v.fezCav = 0; const k = Math.round(d * 4); p.money += k; g.hud.toast(`Cavalinho de ${d.toFixed(0)} m · +${k} Kz`, 'bom'); } }
   }
   // Câmaras próprias, por cima da do jogador
   depois(dt) {
