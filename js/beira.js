@@ -25,7 +25,8 @@ export function cabe(c, x, z, hw, hd, th, { via = 4.4, desnivel = 2.4, quintal =
   return b - a > desnivel ? null : { a, b };
 }
 function prepara(c) {
-  const o = c.cheio = new Uint8Array(W * W); for (let j = 0; j < W; j += 2) for (let i = 0; i < W; i += 2) { const x = OX + (i + 1) * K, z = OZ + (j + 1) * K, h = c.height(x, z); if (h < 0.2 || (h < 1.1 && c.surface(x, z) === 'sand')) o[j * W + i] = o[j * W + i + 1] = o[(j + 1) * W + i] = o[(j + 1) * W + i + 1] = CHEIO; }
+  /* os morros dos sítios com história nasceram onde era mar: para o casario continua a ser mar, e cada loja ao lado guarda o seu número */ const T = (c.semMorro || []).map(([k, h]) => { const a = c.H[k]; c.H[k] = h; return [k, a]; });
+  const o = c.cheio = new Uint8Array(W * W); for (let j = 0; j < W; j += 2) for (let i = 0; i < W; i += 2) { const x = OX + (i + 1) * K, z = OZ + (j + 1) * K, h = c.height(x, z); if (h < 0.2 || (h < 1.1 && c.surface(x, z) === 'sand')) o[j * W + i] = o[j * W + i + 1] = o[(j + 1) * W + i] = o[(j + 1) * W + i + 1] = CHEIO; } for (const [k, h] of T) c.H[k] = h;
   for (const p of PLANOS) caixa(c, p.x0 - 3, p.z0 - 3, p.x1 + 3, p.z1 + 3, CHEIO);
   for (const P of [...c.paths, ...c.acessos]) for (let i = 1; i < P.fita.length; i++) { const a = P.fita[i - 1], b = P.fita[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 3)); for (let k = 0; k <= n; k++) disco(c, lerp(a[0], b[0], k / n), lerp(a[2], b[2], k / n), P.hw + 4.6, RUA); }
   for (const q of Object.values(c.nos)) disco(c, q.x, q.z, q.R + 5, RUA); for (const l of c.livre || []) disco(c, l[0], l[1], l[2]);

@@ -137,7 +137,7 @@ export function makeMaterials(T, Q) {
         bool cor=ly>9.5&&ly<10.5; vec2 wu=cor?vUvM.yx*vec2(.4,.45):vec2(vUvM.x,-vUvM.y)*(ly>7.5&&ly<8.5?.47:.27); vec3 t=lay(wu,ly); vec3 tn=layN(wu,ly); if(cor) tn.xy=tn.yx;
         float ml=ly<6.5?.375:ly<7.5?.238:ly<8.5?.0505:ly<10.5?.188:.256, L=lum(t)/ml; vec3 wall=ly>7.5&&ly<8.5?mix(t*3.6,base*L*.9,.18):ly>6.5&&ly<7.5?mix(base*mix(1.,L,.55),t*1.1,.2):base*mix(1.,L,.85);
         // sujidade: escorridos, pó vermelho junto ao chão, manchas
-        float drip=n1(vec2(vUvM.x*.23+sd*7.,vUvM.y*.011+sd)), dr2=n1(vec2(vUvM.x*.7+sd,vUvM.y*.02)); wall*=1.-.42*smoothstep(.5,.78,drip*.6+dr2*.45); wall*=mix(.86,1.1,g2);
+        float drip=n1(vec2(vUvM.x*.23+sd*7.,vUvM.y*.011+sd)), dr2=n1(vec2(vUvM.x*.7+sd,vUvM.y*.02)); wall*=1.-(st>8.5?.2:.42)*smoothstep(.5,.78,drip*.6+dr2*.45); wall*=mix(.86,1.1,g2);
         if(st<8.5) wall=mix(wall,vec3(.3,.17,.095)*(.6+.5*L),smoothstep(1.3,0.,vUvM.y+g2*.7-.35)*.62);
         float far=1.; vec2 lo=vec2(.24,.3),hi=vec2(.76,.8); float D=.17;
         if(st>.5&&st<8.5){

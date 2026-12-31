@@ -257,6 +257,9 @@ export const PLACES = {
   hiperk: { x: 1391, z: 935, nome: HIPER.kilamba }, hiperv: { x: 1022, z: 671, nome: HIPER.novavida },
 };
 
+// Morros e ilhéus à beira-mar: centro, raio do alto, raio até à água e altura do alto. O forte da Barra, o Museu da Escravatura e o Ilhéu dos Pássaros
+export const MORROS = { barra: [502, -849, 18, 36, 9], escravatura: [722, 1416, 14, 32, 7.5], passaros: [520, 1330, 20, 46, 1.2], passaros2: [566, 1374, 7, 24, 0.7] };
+
 // ---------- Relevo ----------
 const seg = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); const ex = px - a[0] - dx * t, ez = pz - a[1] - dz * t; return [Math.sqrt(ex * ex + ez * ez), t, ex]; };
 export function segDist(px, pz, pts) { let m = 1e9, s = 0, k = 0; for (let i = 0; i < pts.length - 1; i++) { const q = seg(px, pz, pts[i], pts[i + 1]); if (q[0] < m) { m = q[0]; s = q[2]; k = i + q[1]; } } return [m, s, k]; }

@@ -9,7 +9,7 @@ import { U, SOMA } from './materials.js';
 import { setHeightFn } from './water.js';
 import { leve, soNaPlaca } from './ficheiros.js';
 import { Catalogo } from './portas/catalogo.js';
-import { SEA, OX, OZ, LADO, FX, FZ, N, CELL, AV, ST, CX0, CX1, CZ0, CZ1, QUAY, GRELHAS, LARGOS, ACESSOS, NOS, VIAS, ILHA, MUSSULO, MUSSULO_L, FORTE, FALESIA, PLACES, PLANOS, costa, segDist, plano, no, tracado } from './mapa.js';
+import { SEA, OX, OZ, LADO, FX, FZ, N, CELL, AV, ST, CX0, CX1, CZ0, CZ1, QUAY, GRELHAS, LARGOS, ACESSOS, NOS, VIAS, ILHA, MUSSULO, MUSSULO_L, FORTE, FALESIA, MORROS, PLACES, PLANOS, costa, segDist, plano, no, tracado } from './mapa.js';
 import { FIO } from './linha/traco.js';
 import { panoTexture } from './people.js';
 import { KINDS, CHAO, SOMBRA } from './quarteiroes.js';
@@ -22,8 +22,9 @@ export { AV, ST, CX0, CX1, CZ0, CZ1, QUAY, ILHA, PLACES };
 export const sitio = (...L) => PLACES[L.find(k => PLACES[k])];
 
 // ---------- Altura natural do terreno ----------
-let SD = 0, PD = 0; // distância à costa e à zona plana mais próxima, do último ponto pedido
+let SD = 0, PD = 0, SM = 0; // distância à costa e à zona plana mais próxima, do último ponto pedido
 const PL = PLANOS.filter(p => p.id !== 'cais'), foraDe = (p, x, z) => { const a = x < p.x0 ? p.x0 - x : x > p.x1 ? x - p.x1 : 0, b = z < p.z0 ? p.z0 - z : z > p.z1 ? z - p.z1 : 0; return Math.sqrt(a * a + b * b); };
+const ALTOS = Object.values(MORROS);
 function planalto(x, z) { let s = 0, w = 0, m = 1e9; for (const p of PL) { const d = foraDe(p, x, z), q = 1 / ((d + 20) * (d + 20)); s += q * p.y; w += q; if (d < m) m = d; } PD = m; return s / w; }
 export function rawH(x, z) {
   const c = SD = costa(x, z); let h = -13;
@@ -39,6 +40,7 @@ export function rawH(x, z) {
   }
   if (x < -290 && z < 640) { const [d, lado] = segDist(x, z, ILHA), dd = d - (lado < 0 ? 16 : 0) - 34 + (vnoise(x * 0.02, z * 0.02) - 0.5) * 10; h = Math.max(h, dd < 0 ? 0.85 : dd < 22 ? 0.85 - dd * 0.145 : -2.34 - (dd - 22) * 0.1); const r = Math.hypot(x - FORTE[0], z - FORTE[1]); h = Math.max(h, r < 104 ? 26 * smooth(100, 42, r) + 0.6 * smooth(104, 90, r) - 1.2 * smooth(92, 104, r) : -1.2 - (r - 104) * 0.12); }
   if (x > -60 && x < 480 && z > 1000) { const [d, , k] = segDist(x, z, MUSSULO), i = Math.min(MUSSULO_L.length - 2, Math.floor(k)), dd = d - lerp(MUSSULO_L[i], MUSSULO_L[i + 1], k - i) + (vnoise(x * 0.025, z * 0.025) - 0.5) * 14; h = Math.max(h, dd < 0 ? 0.7 + 1.1 * smooth(0, -16, dd) : dd < 22 ? 0.7 - dd * 0.14 : -2.38 - (dd - 22) * 0.1); }
+  SM = Math.max(h, -13); for (const [mx, mz, r0, r1, y] of ALTOS) { let r = Math.hypot(x - mx, z - mz); if (r > r1 + 36) continue; r += (vnoise(x * 0.06, z * 0.06) - 0.5) * 0.36 * Math.min(r1, Math.max(0, r - r0) * 2); h = Math.max(h, r < r1 ? SEA + (y - SEA) * smooth(r1, r0, r) : SEA - (r - r1) * 0.22); }
   return Math.max(h, -13);
 }
 const PW = 80, PC = LADO / PW; // quadrados de 32 m para procurar passeios e estradas
@@ -78,9 +80,9 @@ export class City {
           dentro[k] = 1; const a = [x - p.x0, p.x1 - x, z - p.z0, p.z1 - z], e = Math.min(...a), s = a.indexOf(e); h = p.y - (e < CELL * 1.1 ? 0.1 : 0.7);
           if ((p.id === 'centro' || p.id === 'cais') && e < CELL * 1.2) { const nx = s === 0 ? p.x0 - 9 : s === 1 ? p.x1 + 9 : x, nz = s === 2 ? p.z0 - 9 : s === 3 ? p.z1 + 9 : z; if (!plano(nx, nz) && rawH(nx, nz) < -1.4) h = -5; }
         } else {
-          h = rawH(x, z); const c = SD; S1[k] = 255 * Math.max(x < CX0 && Math.hypot(x - FORTE[0], z - FORTE[1]) > 100 || (x > -60 && x < 480 && z > 1040 && c < 0) ? 1 : 0, smooth(4.4, 1.6, h) * smooth(70, 34, c));
-          if (h > -1.4 || c > 0) for (const p of PLANOS) { const d = foraDe(p, x, z); if (d < 46) h = lerp(p.y - 0.03, h, smooth(0, 46, d)); }
-          if (near[k] < 21) h = lerp(ny[k] - 0.4, h, smooth(5, 21, near[k]));
+          h = rawH(x, z); const c = SD, antes = SM, subiu = h > SM; S1[k] = 255 * Math.max(x < CX0 && Math.hypot(x - FORTE[0], z - FORTE[1]) > 100 || (x > -60 && x < 480 && z > 1040 && c < 0) ? 1 : 0, smooth(4.4, 1.6, h) * smooth(70, 34, c));
+          const molda = h => { if (h > -1.4 || c > 0) for (const p of PLANOS) { const d = foraDe(p, x, z); if (d < 46) h = lerp(p.y - 0.03, h, smooth(0, 46, d)); } return near[k] < 21 ? lerp(ny[k] - 0.4, h, smooth(5, 21, near[k])) : h; };
+          h = molda(h); if (subiu) (this.semMorro ||= []).push([k, molda(antes)]);
         } H[k] = h;
       } if (j % 80 === 0) await tick();
     }
