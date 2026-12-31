@@ -37,8 +37,8 @@ let DATA = null, MED = {}, PANO = null, LIB = null, COMO = null; const ESPERA = 
 // O que faz falta para abrir: as peças do guarda-roupa, os panos e as juntas das figuras antigas (a malha e as folhas
 // destas pedem-se depois, uma a uma: ver traz)
 export async function loadPeople(renderer, M, Q, tick) {
-  LIB = M; COMO = { base: leve(Q) ? 'assets/m/' : 'assets/gente/', nor: Q.normals, fino: !leve(Q), aberto: false, poupa: leve(Q) && !window.__leve }; if (COMO.poupa) { trocaAntigas(LOOKS); soNovas(); }
-  const [meta, im] = await Promise.all([COMO.poupa ? { F: {}, M: {} } : ficheiro('assets/b/gente.json', 'json'), imagem('assets/panos.webp'), carregaPecas(renderer, Q, tick, () => primeiras(Q.peds > 14 ? 14 : 6))]); DATA = meta.F; MED = meta.M; for (const n in DATA) Object.assign(DATA[n], { ok: false, falhou: false, vem: null, b: null, ab: [], map: null, nor: null });
+  LIB = M; COMO = { base: leve(Q) ? 'assets/m/' : 'assets/gente/', nor: Q.normals, fino: !leve(Q), aberto: false, poupa: leve(Q) && !window.__leve, novas: !window.__leve }; if (COMO.novas) { trocaAntigas(LOOKS); soNovas(); }
+  const [meta, im] = await Promise.all([COMO.novas ? { F: {}, M: {} } : ficheiro('assets/b/gente.json', 'json'), imagem('assets/panos.webp'), carregaPecas(renderer, Q, tick, () => primeiras(Q.peds > 14 ? 14 : 6))]); DATA = meta.F; MED = meta.M; for (const n in DATA) Object.assign(DATA[n], { ok: false, falhou: false, vem: null, b: null, ab: [], map: null, nor: null });
   const c = document.createElement('canvas'); c.width = 256; c.height = 2048; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); PANO = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, 256, 2048).data.buffer), 256, 256, 8); PANO.colorSpace = THREE.SRGBColorSpace; PANO.wrapS = PANO.wrapT = THREE.RepeatWrapping; PANO.minFilter = THREE.LinearMipmapLinearFilter; PANO.magFilter = THREE.LinearFilter; PANO.generateMipmaps = true; PANO.anisotropy = 4; PANO.needsUpdate = true; usaPano(PANO);
   if (window.__leve || window.__tudo) { await Promise.all([...Object.keys(DATA).map(traz), dePerto(), COMO.fino && trazFino()]); } else dePerto(); // ensaios: tudo cá antes de começar
   // Sem costureiro, as primeiras fazem-se já aqui
@@ -55,7 +55,7 @@ export function traz(n) {
 }
 // No computador elas só chegam com o menu aberto: o programa gráfico delas fica feito com os outros, numa pessoa que nunca aparece
 export function amostra() {
-  if (COMO.poupa) return null; const f = srgb => { const c = document.createElement('canvas'); c.width = c.height = 4; const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 2; return t; }, m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), LIB.person({ map: f(true), nor: COMO.nor ? f(false) : null, pano: PANO, top: null, bot: null, lum: [1, 1], waist: 1, k: 0, acc: '#ffffff', dress: 0 })); m.receiveShadow = true; return m;
+  if (COMO.novas) return null; const f = srgb => { const c = document.createElement('canvas'); c.width = c.height = 4; const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 2; return t; }, m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), LIB.person({ map: f(true), nor: COMO.nor ? f(false) : null, pano: PANO, top: null, bot: null, lum: [1, 1], waist: 1, k: 0, acc: '#ffffff', dress: 0 })); m.receiveShadow = true; return m;
 }
 // Com o menu já aberto: o corpo de perto de quem joga (só no computador), quem já faz falta, e depois as outras, sem pressa. A Kiala antiga só vem se alguém a usar
 const ORDEM = ['policia', 'p2', 'zunga1', 'zunga3', 'p8', 'zunga2', 'beto', 'p0', 'p1', 'p4', 'p9', 'p12', 'p13', 'p3', 'p5', 'p6', 'p7', 'p10', 'p11'];
@@ -147,6 +147,12 @@ export const quemPassa = (g, x, z) => quemHa(g, x, z)?.look || 'p' + ((Math.rand
 
 // ---------- Bacias e cestos das zungueiras ----------
 const loads = {};
+// O bebé às costas, atado com o pano: só o pano cheio e a touca, sem corpo
+export function trouxa(v) {
+  const k = 'bebe' + v % 4; if (loads[k]) return loads[k]; const g = new GB(), [a, b] = [['#c8391f', '#e0a530'], ['#2f7f86', '#e9e4d8'], ['#5b3f8a', '#e0a530'], ['#1f6b45', '#f0c84a']][v % 4], c = col(a), d = col(b);
+  g.sphere(0, 0, 0, 0.15, 0.17, 0.1, c, null, 14, 10); for (const y of [-0.075, 0, 0.075]) { const q = Math.sqrt(1 - (y / 0.17) ** 2); g.sphere(0, y, 0, 0.151 * q + 0.001, 0.011, 0.101 * q + 0.001, d, null, 14, 5); }
+  g.sphere(0.02, 0.195, -0.03, 0.066, 0.078, 0.07, col('#4a2c1e'), null, 10, 8); g.sphere(0.02, 0.21, -0.045, 0.069, 0.074, 0.068, d, null, 10, 8); return loads[k] = g.build();
+}
 export function basket(kind) {
   if (loads[kind]) return loads[kind]; const g = new GB(), r = rng(kind.length * 31 + kind.charCodeAt(0)), W = { fruta: '#2a6fb0', banana: '#c23b22', pao: '#d8d2c2', agua: '#3a8f5c', ginguba: '#b9b4a8', peixe: '#8f979c', roupa: '#d8a02a' }[kind], c = col(W); g.lathe(0, 0, [[0.02, 0], [0.19, 0.005], [0.27, 0.105], [0.285, 0.112], [0.265, 0.108], [0.19, 0.03], [0.02, 0.025]], 18, c, null);
   const put = (n, f) => { for (let k = 0; k < n; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * 0.2; f(Math.cos(a) * q, 0.085 + (1 - q / 0.2) * 0.07 + r() * 0.02, Math.sin(a) * q, a); } };

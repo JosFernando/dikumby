@@ -1,10 +1,10 @@
-// As vinte figuras digitalizadas têm malha, folhas e um programa gráfico só delas: num telemóvel custam mais do que valem.
-// Lá, cada uma é gente do guarda-roupa: a mesma idade, o mesmo ofício e as cores que lhe pediam.
+// As vinte figuras digitalizadas tinham malha, folhas e um programa gráfico só delas, e os bonés e os lenços flutuavam-lhes na cabeça.
+// Agora, em todo o lado, cada uma é gente do guarda-roupa: a mesma idade, o mesmo ofício e as cores que lhe pediam.
 import { le, faz, CORES, CIMA, CABELO } from './aspecto.js';
 
 const H = o => ({ corpo: 'm', ...o }), M = o => ({ corpo: 'f', ...o });
 const NOVAS = {
-  policia: H({ altura: 6, largura: 5, forca: 6, pele: 3, rosto: 1, cabelo: 'rapado', barba: 5, chapeu: 'bone', chapeuC: 'azul-marinho', cima: 'farda', cimaC: 'anil', cimaD: 'branco sal', baixo: 'cargo', baixoC: 'azul-marinho', pes: 'militar', pesC: 'preto', pulso: 1 }),
+  policia: H({ altura: 6, largura: 5, forca: 6, pele: 3, rosto: 1, cabelo: 'rapado', barba: 5, chapeu: 'bone', chapeuC: 'azul-marinho', cima: 'farda', cimaC: 'azul-marinho', cimaD: 'branco sal', baixo: 'cargo', baixoC: 'azul-marinho', pes: 'militar', pesC: 'preto', pulso: 1 }),
   beto: H({ altura: 5, largura: 6, forca: 6, pele: 3, rosto: 5, cabelo: 'rapado', cabeloC: 'grisalho', barba: 4, cima: 'macaco', cimaC: 'petróleo', cimaD: 'areia', baixoC: 'petróleo', pes: 'obra', pesC: 'areia', pesD: 'castanho' }),
   cobrador: H({ altura: 6, largura: 3, pele: 4, rosto: 3, cabelo: 'degrade', chapeu: 'bonet', cima: 'tee', baixo: 'ganga1', baixoC: 'ganga', pes: 'skate', pesC: 'preto', pesD: 'branco sal' }),
   kupapata: H({ altura: 5, largura: 4, pele: 3, rosto: 0, cabelo: 'rapado', barba: 1, chapeu: 'obras', cima: 'curta', baixo: 'ganga1', baixoC: 'ganga', pes: 'obra', pesC: 'preto' }),
@@ -41,6 +41,6 @@ export function trocaAntigas(LOOKS) {
   for (const id in LOOKS) {
     const o = LOOKS[id], q = o.base || id; if (o.a || !(NOVAS[q] || q === 'kiala')) continue; const a = NOVAS[q] ? le(faz(NOVAS[q])) : { ...LOOKS.base.a }, n = Math.max(o.t.length, o.panos?.length || 1), v = [], lenco = !!CABELO[a.cabelo].lenco; if (o.cap) a.chapeuC = corPerto(o.cap);
     for (let k = 0; k < n; k++) { const r = FARDADOS[q] ? { ...a } : veste(a, ...o.t[k % o.t.length]); if (o.panos) { const p = 8 + o.panos[k % o.panos.length]; if (CIMA[a.cima].inteiro) r.cimaP = p; else r.baixoP = p; if (lenco) r.lencoP = p; } if (!FARDADOS[q] && q !== 'kiala') r.pele = Math.max(0, Math.min(9, a.pele + PELE[k % 6])); const d = {}; for (const c in r) if (r[c] !== a[c]) d[c] = r[c]; v.push(d); }
-    LOOKS[id] = { a, v, t: v.map(() => [null, null]), perto: 1, base: q, ...(o.bag && { bag: o.bag }) };
+    LOOKS[id] = { a, v, t: v.map(() => [null, null]), perto: 1, base: q, ...(o.bag && { bag: o.bag }), ...(o.baby && { baby: true }) };
   }
 }

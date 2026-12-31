@@ -12,11 +12,14 @@ const num = (x, a, b) => (Number.isFinite(x) ? clamp(x, a, b) : a);
 
 export default class Surf {
   constructor(g) {
-    this.g = g; const n = this.n = g.n, eu = this, s = g.city.acha?.(X, Z, 2.6, 12, 0.4) || { x: X, z: Z }; this.x = s.x; this.z = s.z; this.y = g.city.ground(s.x, s.z); this.zera(); this.t = 0; this.s = null;
+    this.g = g; const n = this.n = g.n, eu = this, s = g.city.acha?.(X, Z, 2.6, 12, 0.4) || { x: X, z: Z }; this.x = s.x; this.z = s.z; this.y = g.city.ground(s.x, s.z); this.zera(); this.t = 0; this.s = null; this.cols = new Set(); n.recebeDe('su', (a, x) => { a.surf = Array.isArray(x) && x.length === 4 && x.every(Number.isInteger) && x[0] >= 0 && x[0] < 5 ? x : null; });
     this.p = { x: this.x + 0.9, z: this.z + 4 }; n.marca('surf', { x: this.p.x, z: this.p.z, letra: 'Su', cor: COR, longe: 520, nome: 'Surf · Ilha de Luanda' });
     n.lugar({ id: 'surf', x: this.p.x, z: this.p.z, r: 2.6, tecla: 'G', anel: true, semPolicia: true, texto: () => 'Surf · Ilha de Luanda', quando: () => !n.act && !g.missions.run && !eu.s, faz: () => eu.abre() });
     n.dica({ id: 'surf', grupo: 'Desporto', titulo: 'Surf na Ilha', txt: 'Pega numa prancha na escola, rema até ao pico e levanta-te quando a onda te empurrar.', quando: () => this.dist < 40 && !this.s });
   }
+  // Outro jogador com a prancha (js/surf/colega.js): só se descarrega quando há alguém a surfar por perto
+  corpoAmigo(a, B, dt) { const s = a.surf; if (!this.Colega) { this.Colega ??= 0; if (this.Colega === 0) { this.Colega = false; import('../surf/colega.js').then(m => { this.Colega = m.Colega; }).catch(() => { this.Colega = null; }); } return; } let c = a.prancha; if (c && c.ic !== s[2]) { c.tira(); this.cols.delete(a); c = null; } if (!c) { const C = CORES[s[2]] || CORES[0]; c = a.prancha = new this.Colega(this.g, C[1], C[2]); c.ic = s[2]; this.cols.add(a); } c.passo(a, B, dt, s); }
+  colegas() { for (const a of this.cols) if (!a.surf || !a.b || a.v || !this.g.rede?.amigos?.has(a.id)) { a.prancha?.tira(); a.prancha = null; this.cols.delete(a); } }
   zera() { this.melhor = 0; this.prova = [0, 0, 0]; this.nOndas = 0; this.cor = 0; this.ensinou = 0; this.hj = { d: -1, n: 0 }; }
   get dia() { return this.n.m.bens?.dia ?? 0; }
   perto() { return { x: this.p.x, z: this.p.z }; }
@@ -39,7 +42,7 @@ export default class Surf {
 
   update(dt) {
     const g = this.g; if (this.s) this.s.update(dt); if (this.s?.st === 'leva' && this.n.act?.nome === 'surf') { const P = g.player.pos; if (hypot(P.x - this.p.x, P.z - this.p.z) < 3 && this.s.t > 2.5 && this.n.accao('surf:da', 'Entregar a prancha', { d: 0.6, tecla: 'G' })) return void this.n.acaba('entregou'); }
-    if ((this.t -= dt) > 0) return; this.t = 0.5; const F = g.focus, d = this.dist = hypot(F.x - this.p.x, F.z - this.p.z); if (d < 210) this.ergue(); else if (d > 300 && !this.s) this.desmonta(); this.mestre(d);
+    if (this.cols.size) this.colegas(); if ((this.t -= dt) > 0) return; this.t = 0.5; const F = g.focus, d = this.dist = hypot(F.x - this.p.x, F.z - this.p.z); if (d < 210) this.ergue(); else if (d > 300 && !this.s) this.desmonta(); this.mestre(d);
   }
   depois() { this.s?.depois(); }
   // Quem toma conta da escola, à sombra
@@ -53,7 +56,7 @@ export default class Surf {
   }
   jaHoje() { return this.hj.d === this.dia && this.hj.n >= DIA; }
   async vai(i, livre) {
-    const g = this.g; if (this.aVir || this.pronto()) return; this.aVir = true; let S; try { S = (await import('../surf/sessao.js')).Sessao; } catch { return void g.hud.toast('Não deu para começar. Vê a internet e tenta outra vez.', 'alerta'); } finally { this.aVir = false; } const nao = this.pronto(); if (nao) return void g.hud.toast(nao, 'alerta'); const c = CORES[this.cor], s = new S(this, { nv: i, alt: MARES[i].alt, livre, ondas: 3, cor: c[1], risca: c[2] }); if (!s.comeca()) return; this.s = s; }
+    const g = this.g; if (this.aVir || this.pronto()) return; this.aVir = true; let S; try { S = (await import('../surf/sessao.js')).Sessao; } catch { return void g.hud.toast('Não deu para começar. Vê a internet e tenta outra vez.', 'alerta'); } finally { this.aVir = false; } const nao = this.pronto(); if (nao) return void g.hud.toast(nao, 'alerta'); const c = CORES[this.cor], s = new S(this, { nv: i, alt: MARES[i].alt, livre, ondas: 3, cor: c[1], risca: c[2], ic: this.cor }); if (!s.comeca()) return; this.s = s; }
 
   // ---------- Resultados ----------
   umaOnda(v) { this.nOndas++; if (v > this.melhor) { if (this.melhor && v >= 5) this.g.hud.toast(`A tua melhor onda de sempre: ${vg(v)}`, 'bom'); this.melhor = v; } }

@@ -40,11 +40,13 @@ export class Sessao {
     const s = sin(yaw), c = cos(yaw), e = 0.62, h = this.alt(x, z), hf = this.alt(x + s * e, z + c * e), ht = this.alt(x - s * e, z - c * e), hl = this.alt(x + c * 0.4, z - s * 0.4), hr = this.alt(x - c * 0.4, z + s * 0.4); const lf = clamp((hf - ht) / (2 * e), -1.5, 1.5) * k, ll = clamp((hl - hr) / 0.8, -1.5, 1.5) * k;
     F.set(s, lf, c).normalize(); R.set(c, ll, -s).normalize(); /* R: para a esquerda da prancha */ U.crossVectors(F, R).normalize(); if (U.y < 0) U.negate(); if (inc) U.applyAxisAngle(F, inc); const q = min(1, dt * 14); this.up.lerp(U, this.tp ? 1 : q).normalize(); this.tp = false; this.px = x; this.pz = z; this.py = h; this.dir = (this.dir || V3()).copy(F).addScaledVector(this.up, -F.dot(this.up)).normalize(); R.crossVectors(this.up, this.dir); M4.makeBasis(R, this.up, this.dir); (this.qp ||= new THREE.Quaternion()).setFromRotationMatrix(M4);
   }
+  // O que os outros jogadores precisam de saber: [0 leva, 1 rema, 2 sentado, 3 de pé, 4 caiu; lado; cor; inclinação]
+  conta() { const s = this.st, q = s === 'leva' ? 0 : s === 'cambalhota' || s === 'nada' ? 4 : s === 'levanta' || s === 'surfa' || s === 'ar' || (s === 'abranda' && !(this.desce > 0.5)) ? 3 : this.sent > 0.5 ? 2 : 1; this.n.poe('su', [q, (this.onda ? this.onda.s : this.lado) > 0 ? 1 : 0, this.o.ic | 0, q === 3 ? Math.round(clamp(this.inc, -0.72, 0.72) / 0.18) : 0]); }
   poePrancha() { const m = this.pr; m.position.set(this.px, this.py, this.pz); m.quaternion.copy(this.qp); }
 
   // ---------- Cada instante ----------
   passo(dt) {
-    const g = this.g, J = g.player; this.t += dt; seaState.calma = 0.42; if (this.manoT > 0 && (this.manoT -= dt) <= 0) this.c3.hidden = true; this.ondas(dt); if (this.st !== 'leva') this[this.st](dt); this.painel();
+    const g = this.g, J = g.player; this.t += dt; seaState.calma = 0.42; if (this.manoT > 0 && (this.manoT -= dt) <= 0) this.c3.hidden = true; this.ondas(dt); if (this.st !== 'leva') this[this.st](dt); this.painel(); this.conta();
   }
   update(dt) {
     const g = this.g, J = g.player; if (this.st !== 'leva') return; this.passo(dt); J.ocupado = max(J.ocupado || 0, g.time + 0.3); const P = J.pos; if (J.car || J.st !== 'foot') return void this.n.acaba('saiu'); if (hypot(P.x - this.L.x, P.z - this.L.z) > 230 && P.x > -660) { this.n.acaba('longe'); return; }
@@ -143,7 +145,7 @@ export class Sessao {
   // ---------- O que se lê ----------
   painel() { const na = /surfa|ar|levanta|apanha/.test(this.st), o = this.o, i = this.N.length; this.cx.hidden = this.st === 'leva' && !i; const t1 = o.livre && !this.dado ? 'À vontade' : this.dado ? 'Prova acabada' : `Onda ${min(o.ondas, i + (na || i < o.ondas ? 1 : 0))} de ${o.ondas}`, t2 = na ? vg(10 * (1 - exp(-this.nota / 5.2))) : i ? (o.livre && !this.dado ? `${vg(this.ult)}` : `${vg(this.soma)} pontos`) : 'Rema até ao pico'; if (t1 !== this.l1) this.c1.textContent = this.l1 = t1; if (t2 !== this.l2) this.c2.textContent = this.l2 = t2; }
   fecha(m) {
-    if (this.fechou) return; this.fechou = true; const g = this.g, n = this.n, p = g.player; if (n.vista) n.vista = null; seaState.calma = 0; if (p.aposPose === this.f) p.aposPose = null; p.guia = null; this.cx?.remove(); this.bt?.remove(); document.body.classList.remove('surf'); p.cam.mode = this.modo0 || 0; this.pr?.removeFromParent(); this.pr?.geometry.dispose(); this.des?.tira(); if (p.traje === this.roupa?.av) { p.traje = null; n.m.perfil?.poeCorpo?.(); }
+    if (this.fechou) return; this.fechou = true; const g = this.g, n = this.n, p = g.player; n.poe('su', null); if (n.vista) n.vista = null; seaState.calma = 0; if (p.aposPose === this.f) p.aposPose = null; p.guia = null; this.cx?.remove(); this.bt?.remove(); document.body.classList.remove('surf'); p.cam.mode = this.modo0 || 0; this.pr?.removeFromParent(); this.pr?.geometry.dispose(); this.des?.tira(); if (p.traje === this.roupa?.av) { p.traje = null; n.m.perfil?.poeCorpo?.(); }
     if (this.st !== 'leva' && g.state === 'play' && !g.dying && !p.car) { p.capsula(false); const z = clamp(this.z ?? this.L.z, Z0, Z1); p.place(-692, g.city.ground(-692, z) + 0.05, z, PI / 2); } g.camera.up.set(0, 1, 0); this.L.acabou(this, m);
   }
 }
