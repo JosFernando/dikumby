@@ -85,9 +85,9 @@ const ombro2 = V();
 
 // ---------- Quem está ao volante dos carros à volta ----------
 // Os condutores mais perto passam a ter corpo verdadeiro: quem se chega ao vidro vê uma pessoa, e é essa que sai do carro
-const VAGAS = { movel: 1, baixa: 2, media: 3, alta: 5, ultra: 8 };
+const SEM_VOLANTE = { guia: false }, VAGAS = { movel: 1, baixa: 2, media: 3, alta: 5, ultra: 8 };
 export class AoVolante {
-  constructor(g) { this.g = g; this.L = new Map(); this.max = VAGAS[g.qname] ?? 2; this.t = 0; this.novo = 0; this.F = []; }
+  constructor(g) { this.g = g; this.L = new Map(); this.max = VAGAS[g.qname] ?? 2; this.t = 0; this.novo = 0; this.F = []; this.B = new Map(); }
   serve(v) { return !v.removed && !v.dead && v.asp?.n === 0 && !v.boat && !v.assento && (!v.remoto || v.chofer) && (v.driver ? v.driver !== 'player' : v.entrando) && !v.semCondutor && !!lugar(v, 0); }
   update(dt) {
     const g = this.g, C = g.camera.position, J = g.player; this.t -= dt; if (this.t < 0) {
@@ -96,7 +96,12 @@ export class AoVolante {
     }
     for (const [v, b] of this.L) { if (!this.serve(v)) { this.tira(v, b); continue; } /* na máquina apertada o corpo refaz a pose de duas em duas imagens; entre elas só acompanha o carro */ if (g.eco?.ap > 1 && !v.susto && !v.atento && b.sent?.v === v && (b.par = !b.par)) { b.dtA = dt; poe(b, v); continue; } v.asp && senta(b, v, 0, dt + (b.dtA || 0), v.susto || v.atento || NADA); b.dtA = 0; if (b.capacete) b.capacete.visible = false; }
     /* os amigos fizeram a pose no passo da física: aqui só acompanham o sítio onde o carro se desenha */ if (g.rede?.amigos) for (const a of g.rede.amigos.values()) if (a.b?.sent) poe(a.b, a.b.sent.v);
-    /* e quem vai à boleia */ g.companhia?.desenha(dt);
+    /* e quem vai à boleia */ g.companhia?.desenha(dt); this.companheiros(dt);
+  }
+  // Quem nos acompanha numa missão (o.inteiro) vai ao nosso lado de corpo inteiro, com a cara e a roupa que tinha na rua
+  companheiros(dt) {
+    const g = this.g, v = g.player.car, G = v?.asp?.n === 0 && !v.removed && !v.dead ? v.asp.gente : null; for (const [o, k] of this.B) if (k.v !== v || !G?.includes(o)) { this.B.delete(o); if (k.v.reais) k.v.reais[o[0]] = -9; levanta(k.b); g.peds.guarda(k.b); } if (!G) return;
+    for (const o of G) { if (!o.inteiro || !o.P) continue; let k = this.B.get(o); if (!k) { if (!lugar(v, o[0]) || !temMalha(o.P.look, 1)) continue; this.B.set(o, k = { v, b: g.peds.tiraCorpo(o.P.look, o.P.v, o.P.escala) }); } k.b.root.visible = senta(k.b, v, o[0], dt, SEM_VOLANTE); }
   }
   // O corpo de quem conduz v (faz-se se ainda não houver)
   corpo(v) { let b = this.L.get(v); if (b) return b; const P = condutor(this.g, v); b = this.g.peds.tiraCorpo(P.look, P.v, P.escala); this.L.set(v, b); return b; }

@@ -26,7 +26,9 @@ export const SITIOS = {
 let LAMINA = null; // uma das cinco lâminas do portão, com nervuras, a fechar o vão de lado a lado
 const lamina = () => LAMINA ||= (() => { const b = new GB(), h = VAO / N; b.box(-MV, 0, -0.02, MV, h - 0.012, 0.02, [1, 1, 1], null, true); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) b.box(-MV + 0.05, 0.05 + i * h / 4, s > 0 ? 0.02 : -0.034, MV - 0.05, 0.05 + i * h / 4 + 0.055, s > 0 ? 0.034 : -0.02, [0.86, 0.86, 0.86], null, true); return b.build(); })();
 
-class Garagem {
+export const PORTAO = { VAO, N };
+export class Garagem {
+  mv = MV; // meia largura do vão
   constructor(g, id, [x, z, yaw, o]) {
     this.g = g; this.id = id; this.x = x; this.z = z; this.yaw = yaw; this.o = o; this.C = cos(yaw); this.S = sin(yaw); this.a = 0; this.quer = 0; let y = -99; for (const a of [-2.2, 0, 2.2]) for (const b of [0, -3.2, -6.4]) { const [X, Z] = this.p(a, b); y = max(y, g.city.ground(X, Z)); } this.y = y + 0.03;
   }
@@ -45,21 +47,25 @@ class Garagem {
     for (let i = 0; i < 3; i++) k.a.lathe(1.5, -FUNDO + 0.55, [[0.17, 0.02 + i * 0.19], [0.3, 0.02 + i * 0.19], [0.33, 0.08 + i * 0.19], [0.33, 0.14 + i * 0.19], [0.3, 0.19 + i * 0.19], [0.17, 0.19 + i * 0.19]], 16, shade('#23262a', 1 + i * 0.12)); k.solido(1.5, 0, -FUNDO + 0.55, 0.6, 0.6, 0.6); k.tubo([[1.93, 0.02, -2.6], [1.95, 1.35, -2.66]], 0.014, '#a9794a', 5); c(1.9, 0, -2.6, 0.08, 0.13, 0.36, '#c9a24a');
     for (const [x, z, w, d2] of [[0.1, -2.1, 0.7, 0.5], [-0.15, -2.35, 0.4, 0.36]]) c(x, 0.001, z, w, 0.003, d2, '#6d6a63'); for (const s of [-1, 1]) c(s * 1.42, 0.001, -FUNDO / 2 + 0.2, 0.07, 0.004, FUNDO - 1.6, '#e3b93a'); c(0, 0.001, -FUNDO + 0.95, 2.9, 0.004, 0.09, '#e3b93a');
     k.quadro(0, VAO + (TECTO - VAO) / 2 + 0.05, 0.126, 0, 2.5, 0.36, (x, w, h) => { x.fillStyle = '#16313a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e9c46a'; x.lineWidth = 3; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `400 ${h * 0.56}px "Lilita One","Arial Black",sans-serif`; x.fillText(o.nome, w / 2, h * 0.54, w - 26); }, { px: 120, brilho: 0.25 });
-    k.acaba(); const m = this.mat = g.M.prop.clone(); m.color.set(o.portao); this.F = Array.from({ length: N }, () => { const f = new THREE.Mesh(lamina(), m); f.castShadow = f.receiveShadow = true; k.grupo.add(f); return f; }); this.pega = new THREE.Mesh(G0(), g.M.prop); this.F[1].add(this.pega); this.poe();
+    k.acaba(); this.portao();
   }
+  // As cinco lâminas e a barra por onde se lhes pega
+  portao() { const g = this.g, k = this.k, m = this.mat = g.M.prop.clone(); m.color.set(this.o.portao); this.F = Array.from({ length: N }, () => { const f = new THREE.Mesh(lamina(), m); f.castShadow = f.receiveShadow = true; f.scale.x = this.mv / MV; k.grupo.add(f); return f; }); this.pega = new THREE.Mesh(G0(), g.M.prop); this.F[1].add(this.pega); this.pega.scale.x = MV / this.mv; this.poe(); }
   // As lâminas sobem pelo carril e deitam-se debaixo do tecto. a: 0 fechado, 1 aberto
+  // A câmara de quem entra ao volante passa pelo sítio das lâminas abertas: enquanto lá estiver, não se desenham
+  espreita() { if (!this.F) return; const c = this.g.camera.position, [x, z] = this.local(c.x, c.z), v = !(this.a > 0.85 && Math.abs(x) < this.mv + 0.4 && z < 0.9 && z > -VAO - 0.9 && c.y > this.y + VAO - 0.8 && c.y < this.y + VAO + 1.2); if (this.F[0].visible !== v) for (const f of this.F) f.visible = v; }
   poe() { const h = VAO / N, s0 = this.a * (VAO + 0.16); this.F.forEach((f, i) => { const s = s0 + i * h, e = clamp((s + h - (VAO - 0.06)) / h, 0, 1); if (s < VAO - 0.06) { f.position.set(0, s, -0.13 - e * 0.05); f.rotation.x = -e * 0.55; } else { const r = s - (VAO - 0.06), w = smooth(0, h * 0.9, r); f.position.set(0, VAO - 0.06 + min(0.13, r * 0.5), -0.17 - max(0, r - 0.05)); f.rotation.x = -lerp(0.55, PI / 2, w); } }); }
   // Onde se agarra: a barra, enquanto está à altura do peito; daí para cima é a aresta de baixo que se empurra (ou se puxa)
   agarra(o) { const s = this.a * (VAO + 0.16), cima = s > 1; o.set(0, cima ? this.F[0].position.y : this.F[1].position.y + 0.4, cima ? this.F[0].position.z + 0.02 : -0.05); return cima; }
-  tranca(on) { const W = this.g.phys.world; if (on === !!this.col) return; if (on) { const q = this.em(0, -0.13, VAO / 2), s = sin(this.yaw / 2), c = cos(this.yaw / 2); this.col = W.createCollider(R.ColliderDesc.cuboid(MV, VAO / 2, 0.05).setTranslation(q.x, q.y, q.z).setRotation({ x: 0, y: s, z: 0, w: c }).setCollisionGroups(G.STATIC)); } else { W.removeCollider(this.col, false); this.col = null; } }
+  tranca(on) { const W = this.g.phys.world; if (on === !!this.col) return; if (on) { const q = this.em(0, -0.13, VAO / 2), s = sin(this.yaw / 2), c = cos(this.yaw / 2); this.col = W.createCollider(R.ColliderDesc.cuboid(this.mv, VAO / 2, 0.05).setTranslation(q.x, q.y, q.z).setRotation({ x: 0, y: s, z: 0, w: c }).setCollisionGroups(G.STATIC)); } else { W.removeCollider(this.col, false); this.col = null; } }
   mostra(on) { if (on && !this.k) this.ergue(); if (!this.k || on === this.k.on) return; this.k.mostra(on); if (!on) { this.a = this.quer = 0; this.poe(); } this.tranca(on && this.a < 0.55); }
   // Há alguém ou alguma coisa debaixo do portão?
-  tapado() { const g = this.g, p = g.player, q = (o, r) => { const [x, z] = this.local(o.x, o.z); return abs(x) < MV + r && abs(z + 0.13) < r; }; if (!p.car && q(p.pos, 0.36)) return true; for (const v of g.vehicles) if (this.d(v.pos) < 9) { const [x, z] = this.local(v.pos.x, v.pos.z), f = abs(v.fwd.x * this.S + v.fwd.z * this.C), l = sqrt(max(0, 1 - f * f)), a = v.S.L / 2, b = v.S.W / 2; if (abs(x) < MV + a * l + b * f && abs(z + 0.13) < a * f + b * l + 0.05) return true; } return false; }
+  tapado() { const g = this.g, p = g.player, q = (o, r) => { const [x, z] = this.local(o.x, o.z); return abs(x) < this.mv + r && abs(z + 0.13) < r; }; if (!p.car && q(p.pos, 0.36)) return true; for (const v of g.vehicles) if (this.d(v.pos) < 9) { const [x, z] = this.local(v.pos.x, v.pos.z), f = abs(v.fwd.x * this.S + v.fwd.z * this.C), l = sqrt(max(0, 1 - f * f)), a = v.S.L / 2, b = v.S.W / 2; if (abs(x) < this.mv + a * l + b * f && abs(z + 0.13) < a * f + b * l + 0.05) return true; } return false; }
   // O carro que está lá dentro, inteiro, para cá do portão
   get carro() { for (const v of this.g.vehicles) { if (v.removed || v.boat || v.voa || this.d(v.pos) > 8 || abs(v.pos.y - this.y) > 2.4) continue; const [x, z] = this.local(v.pos.x, v.pos.z), f = abs(v.fwd.x * this.S + v.fwd.z * this.C); if (abs(x) < 1.3 && z < -0.26 - v.S.L / 2 * f && z > -FUNDO) return v; } return null; }
   update(dt) {
     if (this.a !== this.quer) { const v = this.mao ? 0 : 0.5; if (v) { if (this.quer < this.a && this.tapado()) this.quer = 1; this.a = this.quer > this.a ? min(1, this.a + dt * v) : max(0, this.a - dt * v); if ((this.som = (this.som || 0) - dt) < 0) { this.som = 0.16; this.g.audio.fundo?.('d_portao', 0.4, 0.3); } } this.poe(); if (this.a === this.quer) this.g.audio.porta?.('ferro', this.x, this.y + 1, this.z); }
-    this.tranca(this.a < 0.55); if (this.a > 0.05 && this.g.focus && this.d(this.g.focus) < 26) { const q = this.em(0, -3.4, 2.3); this.g.fx.lume(q.x, q.y, q.z, 7.5, [1.15 * this.a, 1.02 * this.a, 0.78 * this.a]); }
+    this.tranca(this.a < 0.55); if (this.a > 0.05 && this.g.focus && this.d(this.g.focus) < 26) { this.espreita(); const q = this.em(0, -3.4, 2.3); this.g.fx.lume(q.x, q.y, q.z, 7.5, [1.15 * this.a, 1.02 * this.a, 0.78 * this.a]); }
   }
 }
 let PEGA = null; const G0 = () => PEGA ||= (() => { const b = new GB(); b.box(-0.42, 0.385, 0.06, 0.42, 0.413, 0.088, col('#d5d8da'), null, true); for (const s of [-1, 1]) b.box(s * 0.4 - 0.015, 0.385, 0.02, s * 0.4 + 0.015, 0.413, 0.075, col('#9aa0a4'), null, true); return b.build(); })();

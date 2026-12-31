@@ -30,7 +30,7 @@ let gLenco, gSaco; const lenco = g => { if (!gLenco) { const b = new GB(), c = c
 // Saco de lona com a boca aberta: a origem é a pega. Cresce conforme se enche
 const saco = g => { if (!gSaco) { const b = new GB(), c = col('#2c3338'), d = col('#3c464c'), e = col('#12161a'); b.lathe(0, 0, [[0.001, -0.44], [0.1, -0.435], [0.15, -0.39], [0.17, -0.29], [0.15, -0.17], [0.115, -0.1], [0.125, -0.05], [0.118, -0.05], [0.105, -0.1], [0.001, -0.12]], 18, c); b.lathe(0, 0, [[0.116, -0.112], [0.124, -0.1], [0.116, -0.088]], 18, col('#b98a55')); b.tube([[-0.115, -0.06, 0], [-0.08, 0.0, 0], [0, 0.018, 0], [0.08, 0.0, 0], [0.115, -0.06, 0]], 0.011, 6, d); b.lathe(0, 0, [[0.001, -0.115], [0.1, -0.11]], 14, e); gSaco = b.build(); } const m = new THREE.Mesh(gSaco, g.M.prop); m.castShadow = true; return m; };
 const joia = g => { const b = new GB(); b.cbox(0, 0.03, 0, 0.17, 0.05, 0.13, col('#5a1f3a')); b.cbox(0, 0.03, 0, 0.174, 0.008, 0.134, col('#d6a62c')); return new THREE.Mesh(b.build(), g.M.prop); };
-const VALOR = {
+export const VALOR = {
   relogio: { nome: 'Levar o relógio de ouro', kz: 500, m: g => objecto(g, 'relogio') || joia(g), p: [9.32, 0.83, 1.0], de: [9.0, 1.72] },
   moedas: { nome: 'Levar as moedas antigas', kz: 400, p: [-5.5, 0.46, -10.35], de: [-5.5, -9.72], m: g => { const b = new GB(); b.cbox(0, 0.05, 0, 0.3, 0.1, 0.22, col('#4b3320')); for (let i = 0; i < 6; i++) b.lathe(-0.1 + (i % 3) * 0.1, -0.05 + (i > 2) * 0.1, [[0.001, 0.1], [0.032, 0.1], [0.032, 0.108 + (i % 3) * 0.008], [0.001, 0.108 + (i % 3) * 0.008]], 12, col(i % 2 ? '#d6a62c' : '#c2c8ca'), [0, 0.4, 0, 0]); return new THREE.Mesh(b.build(), g.M.prop); } },
   estatueta: { nome: 'Levar a estatueta', kz: 350, p: [7.35, 1.35, -1.28], de: [7.4, -0.68], m: g => { const b = new GB(), c = col('#3a2416'); b.lathe(0, 0, [[0.001, 0], [0.05, 0], [0.05, 0.02], [0.028, 0.035], [0.034, 0.08], [0.024, 0.12], [0.036, 0.15], [0.018, 0.175], [0.03, 0.2], [0.022, 0.235], [0.001, 0.24]], 12, c); return new THREE.Mesh(b.build(), g.M.prop); } },
@@ -41,22 +41,24 @@ export const melhor = W => { const serve = id => ARMA[id]?.mun && W.inv[id] && A
 // ---------- Gente rendida ----------
 const eixos = y => { F.set(sin(y), 0, cos(y)); L.set(cos(y), 0, -sin(y)); };
 // Mãos ao alto, de pé, sentado ou a andar: as palmas à altura das orelhas, viradas para a frente
-class Rende { constructor(e) { this.e = e; this.E = new Leva('E'); this.D = new Leva('D'); this.E.corpo = this.D.corpo = true; this.on = 1; this.ex = random() * 9; e.aposPose = this.f = (b, dt) => this.faz(b, dt); } faz(b, dt) { if (b.rag) return; b.root.updateWorldMatrix(true, false); b.bones[4].updateWorldMatrix(true, false); eixos(b.root.rotation.y); const t = this.e.dono ? this.ex + (this.t = (this.t || 0) + dt) : 0; for (const [k, s] of [[this.E, 1], [this.D, -1]]) { if (this.on) { A.set(0, 0.06, 0).applyMatrix4(b.bones[4].matrixWorld).addScaledVector(L, s * 0.27).addScaledVector(F, 0.13); A.y += sin(t * 5 + s) * 0.006; k.vai(A, P.copy(F).addScaledVector(L, -s * 0.25), D.copy(CIMA).addScaledVector(L, s * 0.12), 10, 9); } else k.solta(7); k.faz(b, dt, 0.9); } } larga() { this.on = 0; if (this.e.aposPose === this.f) this.e.aposPose = null; if (this.e._b) for (const l of ['E', 'D']) maoLivre(this.e._b, l); } }
-const quieto = e => { e.st = 'idle'; e.wt = 1e9; e.sp = 0; e.ia = null; e.face = false; };
-const chao = e => { quieto(e); e.senta = 0; e.mao = null; e.gesto(POSE.refem, 1e9); };
+export class Rende { constructor(e) { this.e = e; this.E = new Leva('E'); this.D = new Leva('D'); this.E.corpo = this.D.corpo = true; this.on = 1; this.ex = random() * 9; e.aposPose = this.f = (b, dt) => this.faz(b, dt); } faz(b, dt) { if (b.rag) return; b.root.updateWorldMatrix(true, false); b.bones[4].updateWorldMatrix(true, false); eixos(b.root.rotation.y); const t = this.e.dono ? this.ex + (this.t = (this.t || 0) + dt) : 0; for (const [k, s] of [[this.E, 1], [this.D, -1]]) { if (this.on) { A.set(0, 0.06, 0).applyMatrix4(b.bones[4].matrixWorld).addScaledVector(L, s * 0.27).addScaledVector(F, 0.13); A.y += sin(t * 5 + s) * 0.006; k.vai(A, P.copy(F).addScaledVector(L, -s * 0.25), D.copy(CIMA).addScaledVector(L, s * 0.12), 10, 9); } else k.solta(7); k.faz(b, dt, 0.9); } } larga() { this.on = 0; if (this.e.aposPose === this.f) this.e.aposPose = null; if (this.e._b) for (const l of ['E', 'D']) maoLivre(this.e._b, l); } }
+export const quieto = e => { e.st = 'idle'; e.wt = 1e9; e.sp = 0; e.ia = null; e.face = false; };
+export const chao = e => { quieto(e); e.senta = 0; e.mao = null; e.gesto(POSE.refem, 1e9); };
 
-class Roubo {
-  constructor(m, s) {
-    Object.assign(this, { m, g: m.g, n: m.n, p: m.p, s, b: s.banco, kz: 0, t: POLICIA, anda: false, fora: false, sir: 0, act: null, nivel: 3, L: new Set(), tx: '', deu: 0 }); this.saco = saco(this.g); this.saco.scale.setScalar(0.72); this.mE = new Leva('E'); this.mD = new Leva('D'); for (const k of [this.mE, this.mD]) k.v = 3.4; this.V = [];
+export class Roubo {
+  // o: { saco, aberto, esc: [vazio, mais quando cheio] } para quem traz o seu: um fechado às costas e o mesmo de boca aberta na mão
+  constructor(m, s, o = {}) {
+    Object.assign(this, { m, g: m.g, n: m.n, p: m.p, s, b: s.banco, kz: 0, t: POLICIA, anda: false, fora: false, sir: 0, act: null, nivel: 3, L: new Set(), tx: '', deu: 0 }); this.esc = o.esc || [0.72, 0.4]; this.boca = o.aberto || null; this.saco = o.saco || saco(this.g); this.saco.scale.setScalar(this.esc[0]); this.mE = new Leva('E'); this.mD = new Leva('D'); for (const k of [this.mE, this.mD]) k.v = 3.4; this.V = [];
     this.nota = maco(this.g, 3); this.nota.visible = false; this.g.scene.add(this.nota); m.noFim(() => this.limpa());
   }
-  limpa() { const p = this.p; p.forcaMira = null; p.carga = 0; if (p.aposPose === this.f) p.aposPose = null; for (const l of ['E', 'D']) maoLivre(p.b, l); semAlca(this.saco); this.saco.removeFromParent(); this.nota.removeFromParent(); this.cara?.removeFromParent(); for (const v of this.V) v.m.removeFromParent(); this.g.hud.timer(); }
+  limpa() { const p = this.p; p.forcaMira = null; p.carga = 0; if (p.aposPose === this.f) p.aposPose = null; for (const l of ['E', 'D']) maoLivre(p.b, l); semAlca(this.saco); this.saco.removeFromParent(); this.boca?.removeFromParent(); this.nota.removeFromParent(); this.cara?.removeFromParent(); for (const v of this.V) v.m.removeFromParent(); this.g.hud.timer(); }
   w(x, y, z) { return this.s.mundo(x, y, z); }
   ca(x, z) { const P = this.p.pos; return hypot(P.x - this.s.O.x - x, P.z - this.s.O.z - z); }
   diz(e, t, seg = 2.4) { if (e && !e.gone) this.g.vida.fala.diz(e, t, seg); }
   // ---------- O saco ----------
-  costas() { this.saco.scale.setScalar(0.72 + 0.4 * min(1, this.kz / CHEIO)); nasCostas(this.saco, this.p.b, this.g.M.prop); }
-  naMao() { semAlca(this.saco); this.saco.removeFromParent(); this.p.b.bones[7].add(this.saco); this.saco.position.set(0, -0.1, 0.02); this.saco.quaternion.identity(); }
+  get tam() { return this.esc[0] + this.esc[1] * min(1, this.kz / CHEIO); }
+  costas() { this.boca?.removeFromParent(); this.saco.scale.setScalar(this.tam); nasCostas(this.saco, this.p.b, this.g.M.prop); }
+  naMao() { semAlca(this.saco); this.saco.removeFromParent(); const o = this.boca || this.saco; this.p.b.bones[7].add(o); if (this.boca) { o.scale.setScalar(this.tam); o.position.set(0.02, -0.1 - 0.225 * this.tam, 0.03); o.rotation.set(0, PI / 2, 0); } else { o.position.set(0, -0.1, 0.02); o.quaternion.identity(); } }
   // Uma coisa para o saco. o: { p: ponto no mundo, vezes, tira(i): o que se deixa de ver, seg }
   tira(o) { this.act = { ...o, t: 0, i: 0, u: 0, fim: 9, vezes: o.vezes || 1 }; const p = this.p; p.preso = true; p.vel.set(0, 0, 0); this.yaw = atan2(o.p.x - p.pos.x, o.p.z - p.pos.z); this.naMao(); p.aposPose = this.f = (b, dt) => this.corpo(b, dt); }
   corpo(b, dt) {
@@ -72,7 +74,7 @@ class Roubo {
     if (a.u > 0.42 && a.i === i) { a.i = i + 1; a.tira?.(i); this.g.audio.ruido?.('o_papel', 0.4); } if (a.u > 0.84 && (a.j | 0) === i) { a.j = i + 1; this.soma(a.kz / a.vezes); if (a.coisa) a.coisa.visible = false; this.g.audio.ruido?.('o_pano', 0.4); }
     if (a.t < a.fim) return true; this.act = null; this.nota.visible = false; p.preso = false; this.costas(); a.feito?.(); return false;
   }
-  soma(v) { this.kz += v; this.m.d.kz = Math.round(this.kz); this.p.carga = 1 - 0.2 * min(1, this.kz / CHEIO); this.saco.scale.setScalar(0.72 + 0.4 * min(1, this.kz / CHEIO)); }
+  soma(v) { this.kz += v; this.m.d.kz = Math.round(this.kz); this.p.carga = 1 - 0.2 * min(1, this.kz / CHEIO); this.saco.scale.setScalar(this.tam); this.boca?.scale.setScalar(this.tam); }
   // ---------- O relógio da polícia ----------
   tempo(dt) {
     if (!this.anda) return; const g = this.g, W = this.n.m.armas; if (W.ultTiro > this.tiro) { this.tiro = W.ultTiro; if (g.time > (this.avT || 0)) { this.avT = g.time + 5; this.t = max(0, this.t - 20); this.m.junto(this.m.fala('Gerente', pick(['Não dispare! Lá fora ouve-se tudo!', 'Calma! Assim a polícia vem mais depressa!']))); } }
@@ -83,9 +85,31 @@ class Roubo {
 
 // ---------- Primeira parte: dentro do banco ----------
 const GRITO = ['Aiué, minha mãe!', 'Calma! Calma!', 'Eu só vim pagar a luz!', 'Ninguém se mexe, avó!', 'Leva a minha senha, leva!'];
+// Quem está no banco nesta altura, por grupos. Nada nem ninguém lhes toca
+export function gentes(b) { const G = b.G, vivos = (...Q) => Q.map(o => o?.e).filter(e => e && !e.gone && !e.corta), Z = { fila: vivos(...G.fila, ...G.reserva), sent: vivos(...G.sentados), caixas: vivos(G.caixa2, G.lueji, G.outra), ger: vivos(G.gerente), ze: vivos(G.ze)[0] }; for (const e of [...Z.fila, ...Z.sent, ...Z.caixas, ...Z.ger, Z.ze]) if (e) { e.intocavel = true; quieto(e); } return Z; }
+// A fila deita-se, os outros levantam as mãos. ja: sem gritos nem demoras (recomeços)
+export function rendem(m, R, { fila, sent, caixas, ger }, ja) {
+  const { g, n, p } = m, mao = e => { if (e.gone) return; if (caixas.includes(e)) e.larga(); else e.gesto(POSE.senta, 1e9); e.mao = null; e.rende = new Rende(e); }; if (ja) { fila.forEach(chao); [...sent, ...ger, ...caixas].forEach(mao); return; }
+  fila.forEach((e, i) => n.daqui(0.1 + i * 0.22, () => { if (!e.gone) { chao(e); R.diz(e, GRITO[i % GRITO.length], 2.2); } })); for (const e of [...sent, ...ger, ...caixas]) n.daqui(0.15 + random() * 0.5, () => mao(e)); n.daqui(1.7, () => R.diz(sent[1], GRITO[3], 2)); g.audio.voz?.('susto', p.pos.x - 4, p.pos.y + 1.4, p.pos.z - 2);
+}
+// O Sô Zé: aponta-se-lhe, ele pousa a pistola, empurra-a pelo chão (fica em R.pistola) e deita-se. aoTarde: carregou no alarme antes disso
+export async function desarma(m, R, ze, aoTarde) {
+  const { g, n, p } = m, W = n.m.armas;
+  p.cam.yaw = atan2(ze.pos.x - p.pos.x, ze.pos.z - p.pos.z); p.cam.pitch = 0.08; p.cam.t = null; const hD = new Leva('D'), hE = new Leva('E'), peito = V(); let t = 0, ve = 0, forca = 0, pis = null; const tiro = W.ultTiro; ze.larga(); ze.yaw = atan2(p.pos.x - ze.pos.x, p.pos.z - ze.pos.z); let baixa = 0;
+  ze.aposPose = (c, dt) => { eixos(c.root.rotation.y); if (!baixa) { noSitio(c, 'D', 1, smooth(0, 0.4, t)); A.copy(ze.pos).addScaledVector(F, 0.42).addScaledVector(L, 0.24); A.y += 1.28; hE.vai(A, F, CIMA, 9, 7); } else { A.copy(ze.pos).addScaledVector(F, 0.36 + 0.12 * baixa).addScaledVector(L, -0.12); A.y += 1.05 - 0.98 * baixa; if (pis) hD.vai(A, P.copy(L).addScaledVector(BAIXO, 0.6), F, 12, 12); else hD.solta(8); hE.vai(B.copy(c.root.position).addScaledVector(F, 0.2).addScaledVector(L, 0.34).setY(ze.pos.y + 1.45 - 0.7 * baixa), F, CIMA, 9, 9); } hD.faz(c, dt, 0.5); hE.faz(c, dt, 0.9); };
+  R.diz(ze, 'Calma… calma lá com isso!', 3); m.obj('Aponta ao Sô Zé antes que ele carregue no alarme');
+  await m.espera(dt => {
+    t += dt; peito.set(ze.pos.x, ze.pos.y + 1.25, ze.pos.z); m.marcaEm(ze, 0.7, 2); const c = g.camera, x = peito.x - c.position.x, y = peito.y - c.position.y, z = peito.z - c.position.z, d = hypot(x, y, z) || 1; c.getWorldDirection(D); const mira = W.mira && (D.x * x + D.y * y + D.z * z) / d > 0.985; if (!forca && n.accao('as:ze', 'Apontar ao segurança', { tecla: 'G', d: -6 })) forca = 1; if (forca) { p.forcaMira = peito; p.yaw = dampAngle(p.yaw, atan2(peito.x - p.pos.x, peito.z - p.pos.z), 12, dt); }
+    ve = mira || forca ? ve + dt : 0; g.hud.timer(max(0, 9 - t)); return ve > 0.45 || t > 9 || W.ultTiro > tiro;
+  }); g.hud.timer(); m.semMarca(); m.obj(''); const tarde = t > 9 || W.ultTiro > tiro; if (tarde) aoTarde(); else R.diz(ze, 'Pronto, pronto! Não ganho para isto.', 3);
+  // Pousa a pistola e empurra-a pelo chão
+  pis = monta(g, 'bengo'); if (pis && ze._b) { ze._b.bones[10].add(pis); pis.position.copy(PUNHO); } ze.gesto(POSE.encolhe, 1e9); let u = 0; await m.espera(dt => { u += dt || 0; baixa = smooth(0.35, 1.0, u); return u > 1.15; }); if (pis) { const de = R.w(1.62, 0.03, 9.62), ate = R.w(0.75, 0.03, 8.75), o = pis; o.removeFromParent(); g.scene.add(o); m.noFim(() => o.removeFromParent()); o.position.copy(de); o.rotation.set(0, 0.7, PI / 2); pis = null; g.audio.golpe?.('chapa', 0.15, de.x, de.y, de.z); let q = 0; m.junto(m.espera(dt => { q += dt || 0; const k = 1 - (1 - min(1, q / 0.9)) ** 2; o.position.lerpVectors(de, ate, k); o.rotation.y = 0.7 + k * 5; return q > 0.9; })); R.pistola = o; }
+  await m.dorme(0.35); ze.aposPose = null; if (ze._b) for (const l of ['E', 'D']) maoLivre(ze._b, l); chao(ze); p.forcaMira = null; return tarde;
+}
+
 async function dentro(m) {
   const { g, n, p } = m, s = n.dentro; if (s?.id !== 'sede') m.falha('O banco já fechou'); semFicar(m); const b = s.banco, G = b.G, W = n.m.armas; s.fila?.fecha(); const R = m.r = new Roubo(m, s); m.d.kz = 0; b.normal(); b.presa = true; s.def.armas = true; m.noFim(() => { s.def.armas = false; }); m.semPolicia(); n.m.portas?.S?.assaltaram?.();
-  const vivos = (...Q) => Q.map(o => o?.e).filter(e => e && !e.gone && !e.corta), fila = vivos(...G.fila, ...G.reserva), sent = vivos(...G.sentados), caixas = vivos(G.caixa2, G.lueji, G.outra), ger = vivos(G.gerente), ze = vivos(G.ze)[0]; for (const e of [...fila, ...sent, ...caixas, ...ger, ze]) if (e) { e.intocavel = true; quieto(e); }
+  const Z = gentes(b), { ze } = Z; void G;
   for (const k in VALOR) { const q = VALOR[k], o = q.m(g); o.position.copy(R.w(...q.p)); g.scene.add(o); R.V.push({ ...q, m: o, k }); }
 
   // O lenço, a arma e o salão no chão
@@ -97,23 +121,12 @@ async function dentro(m) {
     };
     H.vai(k.x, k.z, SUL, 2.6); Q.ve(pt(-0.75, 1.62, 5.6), rosto(1.48), 33, { ate: pt(-0.5, 1.6, 5.85), seg: 3, dura: 0.35, livre: true, cine: true }); let e = 0; await m.espera(dt => (e += dt || 0) > 3 || H.la && abs(wrapAngle(p.yaw - SUL)) < 0.12); fase = 1; await m.dorme(1.15); if (!cara.parent) p.b.bones[4].add(cara); cara.position.y = 0; cara.scale.setScalar(1);
     H.apos = null; for (const l of ['E', 'D']) maoLivre(p.b, l); R.costas(); W.escolhe(arma, 1); g.audio.tiro?.('recarga', p.pos.x, p.pos.y + 1.2, p.pos.z); const alvo = p.forcaMira = R.w(-1.6, 1.35, 3); Q.ve(pt(2.55, 2.05, 10.1), pt(-2.2, 1.0, 5.4), 56, { ate: pt(2.2, 1.95, 9.8), seg: 4, dura: 0.01, livre: true, cine: true });
-    m.junto(m.fala(n.nome(), 'Isto é um assalto! Toda a gente no chão!')); await m.dorme(0.5); fila.forEach((e, i) => n.daqui(0.1 + i * 0.22, () => { if (!e.gone) { chao(e); R.diz(e, GRITO[i % GRITO.length], 2.2); } })); for (const e of [...sent, ...ger, ...caixas]) { n.daqui(0.15 + random() * 0.5, () => { if (e.gone) return; if (caixas.includes(e)) { e.larga(); e.mao = null; } else { e.mao = null; e.gesto(POSE.senta, 1e9); } new Rende(e); }); } n.daqui(1.7, () => R.diz(sent[1], GRITO[3], 2)); g.audio.voz?.('susto', p.pos.x - 4, p.pos.y + 1.4, p.pos.z - 2);
+    m.junto(m.fala(n.nome(), 'Isto é um assalto! Toda a gente no chão!')); await m.dorme(0.5); rendem(m, R, Z);
     let t2 = 0; await m.espera(dt => { t2 += dt || 0; alvo.copy(R.w(-1.6 + 2.6 * smooth(0.8, 2.6, t2), 1.35, 3)); return t2 > 3; });
   }); Q.solta(); p.forcaMira = null;
 
   // O Sô Zé
-  if (ze) {
-    p.cam.yaw = atan2(ze.pos.x - p.pos.x, ze.pos.z - p.pos.z); p.cam.pitch = 0.08; p.cam.t = null; const hD = new Leva('D'), hE = new Leva('E'), peito = V(); let t = 0, ve = 0, forca = 0, pis = null; const tiro = W.ultTiro; ze.larga(); ze.yaw = atan2(p.pos.x - ze.pos.x, p.pos.z - ze.pos.z); let baixa = 0;
-    ze.aposPose = (c, dt) => { eixos(c.root.rotation.y); if (!baixa) { noSitio(c, 'D', 1, smooth(0, 0.4, t)); A.copy(ze.pos).addScaledVector(F, 0.42).addScaledVector(L, 0.24); A.y += 1.28; hE.vai(A, F, CIMA, 9, 7); } else { A.copy(ze.pos).addScaledVector(F, 0.36 + 0.12 * baixa).addScaledVector(L, -0.12); A.y += 1.05 - 0.98 * baixa; if (pis) hD.vai(A, P.copy(L).addScaledVector(BAIXO, 0.6), F, 12, 12); else hD.solta(8); hE.vai(B.copy(c.root.position).addScaledVector(F, 0.2).addScaledVector(L, 0.34).setY(ze.pos.y + 1.45 - 0.7 * baixa), F, CIMA, 9, 9); } hD.faz(c, dt, 0.5); hE.faz(c, dt, 0.9); };
-    R.diz(ze, 'Calma… calma lá com isso!', 3); m.obj('Aponta ao Sô Zé antes que ele carregue no alarme');
-    await m.espera(dt => {
-      t += dt; peito.set(ze.pos.x, ze.pos.y + 1.25, ze.pos.z); m.marcaEm(ze, 0.7, 2); const c = g.camera, x = peito.x - c.position.x, y = peito.y - c.position.y, z = peito.z - c.position.z, d = hypot(x, y, z) || 1; c.getWorldDirection(D); const mira = W.mira && (D.x * x + D.y * y + D.z * z) / d > 0.985; if (!forca && n.accao('as:ze', 'Apontar ao segurança', { tecla: 'G', d: -6 })) forca = 1; if (forca) { p.forcaMira = peito; p.yaw = dampAngle(p.yaw, atan2(peito.x - p.pos.x, peito.z - p.pos.z), 12, dt); }
-      ve = mira || forca ? ve + dt : 0; g.hud.timer(max(0, 9 - t)); return ve > 0.45 || t > 9 || W.ultTiro > tiro;
-    }); g.hud.timer(); m.semMarca(); m.obj(''); if (t > 9 || W.ultTiro > tiro) { R.t -= TARDE; R.diz(ze, 'O alarme já foi! Mas eu paro aqui.', 3); g.audio.tone?.(1400, 1400, 0.3, 0.06, 'square'); } else R.diz(ze, 'Pronto, pronto! Não ganho para isto.', 3);
-    // Pousa a pistola e empurra-a pelo chão
-    pis = monta(g, 'bengo'); if (pis && ze._b) { ze._b.bones[10].add(pis); pis.position.copy(PUNHO); } ze.gesto(POSE.encolhe, 1e9); let u = 0; await m.espera(dt => { u += dt || 0; baixa = smooth(0.35, 1.0, u); return u > 1.15; }); if (pis) { const de = R.w(1.62, 0.03, 9.62), ate = R.w(0.75, 0.03, 8.75), o = pis; o.removeFromParent(); g.scene.add(o); m.noFim(() => o.removeFromParent()); o.position.copy(de); o.rotation.set(0, 0.7, PI / 2); pis = null; g.audio.golpe?.('chapa', 0.15, de.x, de.y, de.z); let q = 0; m.junto(m.espera(dt => { q += dt || 0; const k = 1 - (1 - min(1, q / 0.9)) ** 2; o.position.lerpVectors(de, ate, k); o.rotation.y = 0.7 + k * 5; return q > 0.9; })); R.pistola = o; }
-    await m.dorme(0.35); ze.aposPose = null; if (ze._b) for (const l of ['E', 'D']) maoLivre(ze._b, l); chao(ze); p.forcaMira = null;
-  }
+  if (ze) await desarma(m, R, ze, () => { R.t -= TARDE; R.diz(ze, 'O alarme já foi! Mas eu paro aqui.', 3); g.audio.tone?.(1400, 1400, 0.3, 0.06, 'square'); });
 
   // Por ordem de cada um: grade, portinhola, cofre (com a ferramenta que se trouxe), gavetas e o que mais houver
   R.anda = true; R.tiro = W.ultTiro; const mundo = (x, z, y = 0) => { const q = R.w(x, y, z); return { x: q.x, y: q.y, z: q.z }; }, botao = mundo(...S0.botao), bate = (q, txt) => { p.yaw = atan2(q.x - p.pos.x, q.z - p.pos.z); return gesto(g, 'mexe', { seg: 0.5, alvo: { ...q, y: q.y + 1.2 } }); };

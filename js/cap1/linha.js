@@ -2,10 +2,10 @@
 // ficheiro à parte, que só se vai buscar quando quem joga chega ao pé (q.traz). Enquanto o capítulo não estiver todo feito não se
 // oferece a ninguém: PRONTO passa a verdadeiro quando as quatro missões estiverem prontas (nos ensaios: window.__cap1 = 1,
 // ou a morada do jogo com ?ensaio=cap1, que começa logo ao fim da tarde, no quintal, ao pé de quem dá a missão; ?ensaio=cap1b começa na
-// segunda, de manhã, na rua da banda).
+// segunda, de manhã, na rua da banda; ?ensaio=cap1c na terceira, na oficina do Tio Beto; ?ensaio=cap1d na quarta, à porta do banco).
 import { banda } from '../missoes/golpe.js';
 const PRONTO = false, CEDO = h => h >= 4.5 && h < 12;
-const W = typeof window === 'undefined' ? null : window, ENSAIO = /[?&]ensaio=cap1(b?)(&|$)/.exec(globalThis.location?.search || '');
+const W = typeof window === 'undefined' ? null : window, ENSAIO = /[?&]ensaio=cap1([bcd]?)(&|$)/.exec(globalThis.location?.search || '');
 // O quintal da banda de quem joga; a pessoa espera ao pé do fogareiro
 const noQuintal = (x, z, w) => (c, n) => { const q = n.m.quintal.meu; return { ...q.em(x, z), yaw: q.yaw + w }; };
 
@@ -24,11 +24,23 @@ const preparos = {
   antes: ['Bom dia! O Kota Fardo tem a nossa encomenda.', 'Depois vamos ao Tio Beto arranjar carro.'], sim: 'Vamos lá', nao: 'Agora não', traz: () => import('./m2_preparos.js'),
 };
 
+// O Dedé espera na oficina, ao pé do carro da fuga
+const banco = {
+  id: 'c1m3', t: 'Banco da Baía', quem: 'Dedé', look: 'dede', v: 0, exacto: true, at: () => ({ x: 26.9, z: 163.7, yaw: -Math.PI / 2 }), premio: 600, salas: ['sede'], hora: [7.5, 12.5], cedo: 'A esta hora o banco está fechado. Vem de manhã, antes do almoço.', fim: 'O saco está na mala. Falta sair daqui', segue: 'c1m4',
+  antes: (g, H) => (H || g.n.m.missoes).esc.assalto === 'calada' ? ['É hoje. Hoje somos da manutenção.', 'Fardas, ferramenta e cara de sono.'] : ['É hoje. Máscaras na cara, ninguém se magoa.', 'O carro está pronto. E tu, estás?'], sim: 'É hoje', nao: 'Ainda não', traz: () => import('./m3_banco.js'),
+};
+
+// Começa sozinha quando a terceira acaba; quem a deixou a meio encontra o Dedé no passeio do banco
+const marginal = {
+  id: 'c1m4', perdoa: 1, t: 'Marginal acima', quem: 'Dedé', look: 'dede', v: 0, exacto: true, at: () => ({ x: -329.4, z: 167.6, yaw: 0.9 }), premio: m => m.d.paga || 700, hora: [7.5, 14.5], cedo: 'De noite param toda a gente. Vamos de manhã.', fim: 'Capítulo 1 completo', noticia: ['Caixa do banco detida', 'A funcionária da caixa 3 está na Comarca. Diz que só conta dinheiro.'],
+  antes: ['O saco está na mala e a polícia vem aí.', 'Marginal acima, e só paramos no Bungo.'], sim: 'Entra no carro', nao: 'Agora não', traz: () => import('./m4_marginal.js'),
+};
+
 // Quem dá as missões muda com a banda de quem joga
 const muda = (g, H) => { const b = banda(g.n).nome + (H.esc.quintal || ''); if (H.bandaC === b || H.m) return; H.bandaC = b; for (const q of CAP1.missoes) { if (!H.sitios.delete(q.id)) continue; g.n.tira('mis:' + q.id); H.largaGente(q.id); H.disp = H.disp.filter(d => d.q !== q); } };
 // A cozinha do quintal, o luando e o balde só lá estão enquanto a Mamã Joaquina lá estiver
 const monta = (g, H) => { for (const q of CAP1.missoes) { if (!q.traz) continue; const e = H.gente.get(q.id), perto = H.m?.q === q || !!e && !e.gone; if (perto && !q.passos && !q.vem) q.vem = q.traz().then(M => { q.passos = M.passos; q.cenario = M.cenario; }).catch(() => { q.vem = null; }); if (q.cenario && perto !== !!q.monta) { if (perto) q.monta = q.cenario(g); else { q.monta.tira(); q.monta = null; } } } };
 let ens = false; const ensaia = (g, H) => {
-  const q = g.n.m.quintal?.meu, p = g.player; if (ens || !q || g.state !== 'play' || g.menuOpen || g.missions.run || H.m || g.n.dentro || g.n.vista || g.dying || p.car || p.emb || p.preso || p.swim || p.sentado) return; ens = true; const b = !!ENSAIO[1]; H.sitios.delete(b ? 'c1m2' : 'c1m1'); delete H.feitas.c1m1; delete H.feitas.c1m2; let a = q.em(-0.5, 2.0), y = q.y, w = q.yaw - 2.2; if (b) { H.feitas.c1m1 = 1; const s = H.onde(preparos); a = g.city.acha(s.x + Math.cos(s.yaw) * 2.6, s.z - Math.sin(s.yaw) * 2.6, 0.6, 6) || s; y = g.city.ground(a.x, a.z); w = Math.atan2(s.x - a.x, s.z - a.z); } p.place(a.x, y + 0.05, a.z, w); p.cam.yaw = w; p.cam.t = null; g.focus.copy(p.pos); g.sky.so(b ? 9 : 19.6); g.n.avisa?.('ensaio', 'cap1');
+  const q = g.n.m.quintal?.meu, p = g.player; if (ens || !q || g.state !== 'play' || g.menuOpen || g.missions.run || H.m || g.n.dentro || g.n.vista || g.dying || p.car || p.emb || p.preso || p.swim || p.sentado) return; ens = true; const b = ENSAIO[1], tarde = b === 'c' || b === 'd', alvo = b === 'd' ? marginal : b === 'c' ? banco : b ? preparos : kumbu; H.sitios.delete(alvo.id); for (const k of ['c1m1', 'c1m2', 'c1m3', 'c1m4']) delete H.feitas[k]; if (tarde) { H.feitas.c1m2 = 1; H.esc.carro ||= 'kota'; H.esc.assalto ||= 'bruta'; } if (b === 'd') { H.feitas.c1m3 = 1; H.esc.saque ||= 4700; H.esc.kix ||= 1; } let a = q.em(-0.5, 2.0), y = q.y, w = q.yaw - 2.2; if (b) { H.feitas.c1m1 = 1; const s = H.onde(alvo); a = tarde ? { x: s.x + (b === 'c' ? -2.6 : 2.2), z: s.z + (b === 'c' ? 0 : 1.6) } : g.city.acha(s.x + Math.cos(s.yaw) * 2.6, s.z - Math.sin(s.yaw) * 2.6, 0.6, 6) || s; y = g.city.ground(a.x, a.z); w = Math.atan2(s.x - a.x, s.z - a.z); } p.place(a.x, y + 0.05, a.z, w); p.cam.yaw = w; p.cam.t = null; g.focus.copy(p.pos); g.sky.so(b ? 9 : 19.6); g.n.avisa?.('ensaio', 'cap1');
 };
-export const CAP1 = { id: 'cap1', nome: 'O Assalto', letra: 'A', guarda: true, cor: '#c8391f', principal: true, historia: true, quando: () => PRONTO || ENSAIO || !!W?.__cap1, passa: (g, H) => { if (!CAP1.quando()) return; if (ENSAIO) ensaia(g, H); muda(g, H); monta(g, H); }, missoes: [kumbu, preparos] };
+export const CAP1 = { id: 'cap1', nome: 'O Assalto', letra: 'A', guarda: true, cor: '#c8391f', principal: true, historia: true, quando: () => PRONTO || ENSAIO || !!W?.__cap1, passa: (g, H) => { if (!CAP1.quando()) return; if (ENSAIO) ensaia(g, H); muda(g, H); monta(g, H); }, missoes: [kumbu, preparos, banco, marginal] };

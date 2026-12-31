@@ -116,6 +116,16 @@ async function sacos(m) {
   }).finally(() => { p.preso = false; g.hud.race(); g.hud.timer(); }); m.semMarca(); m.d.kix = c17 && m.peso ? 1 : 0; m.d.ficou = m.d.kix ? 0 : 1; W.fim();
 }
 
+// Por baixo da grade, que lhe cai nas costas, e a despedida: a Lueji fica do lado de lá. atras: guardas que chegam tarde, [[pessoa, x]…].
+// Acaba com o jogador escondido e a imagem na grade: quem chama escurece e passa para a rua
+export async function porBaixo(m, s, lue, atras = [], falas) {
+  const { g, p } = m, b = s.banco, A = g.audio, PB = V(0, 0, 1), CI = V(0, 1, 0);
+  m.fl++; g.hud.say(); /* o que ainda se estava a dizer fica por ali: as despedidas não esperam */ const E = new Guia(g).liga(), [x0] = daqui(s, p.pos), q = s.mundo(min(0.8, max(-0.8, x0)), 0, 10.95); m.noFim(() => E.larga()); g.cut = true; await comVista(m, s.mundo(-2.5, 0.85, 8.35).toArray(), s.mundo(0.35, 0.75, 10.5).toArray(), 54, async () => { p.b.toca?.('rola'); A.voz?.('esforco', p.pos.x, p.pos.y, p.pos.z); E.vai(q.x, q.z, 0, 3.4); await m.dorme(0.66); b.gv = 4; b.grade(1); await m.dorme(0.2); A.golpe?.('chapa', 1); A.porta?.('ferro', ...s.mundo(0, 1, 10.4).toArray()); await m.dorme(0.45); }); E.larga(); p.preso = true; p.b.root.visible = false;
+  // A Lueji ficou do lado de lá
+  const poe = (e, x, z, yaw) => { const k = s.mundo(x, 0, z); e.pos.set(k.x, e.pos.y, k.z); e.yaw = yaw; e.face = false; e.st = 'idle'; e.wt = 1e9; e.sp = 0; }; lue.ia = null; poe(lue, 0.14, 9.92, 0); const K = V(), Y = s.mundo(0, 0, 0).y; lue.aposPose = c => { mao(c, 'E', K.set(s.O.x + 0.33, Y + 1.49, s.O.z + 10.36), 1, PB, CI, 0.35); mao(c, 'D', K.set(s.O.x - 0.05, Y + 1.47, s.O.z + 10.36), 1, PB, CI, 0.35); }; for (const [w, x] of atras) if (w.st !== 'rag') { poe(w, x, 7.2, 0); w.ia = e => { const [ex, ez] = daqui(s, e.pos); return ez > 9 ? { sp: 0, yaw: 0, k: 5 } : { tx: x * 0.8 - ex, tz: 9.2 - ez, sp: 1.7, k: 6 }; }; }
+  const amor = m.escolheu('par') === 'amor', de = s.mundo(0.16, 1.612, 10.675).toArray(), ol = s.mundo(0.14, 1.62, 9.92).toArray(); /* a câmara espreita por uma abertura da grade (25 x 8 cm, com o centro em x 0.14 e y 1.61): a cara fica inteira lá dentro */ await m.cena([{ de, ate: s.mundo(0.13, 1.612, 10.665).toArray(), olha: ol, fov: 46, fala: [LUE, falas?.[0] || 'Vai! Eu fico bem.'] }, { de: s.mundo(0.56, 1.612, 10.67).toArray(), ate: s.mundo(0.54, 1.612, 10.665).toArray(), olha: ol, fov: 40, fala: [LUE, falas?.[1] || (amor ? 'Mas não me deixes lá muito tempo, amor.' : 'Mas vai-me buscar. Não me deixes lá.')] }]);
+}
+
 // ---------- A grade ----------
 // Por onde se anda dentro do banco, para os seguranças não esbarrarem nas paredes
 const sitio = (x, z) => z > 3.1 ? 'salao' : z > -1.9 ? 'mesas' : z > -5.3 ? 'corredor' : x < -4 ? 'arquivo' : x < 7 ? 'cofre' : 'gerador', VAOS = { arquivo: -7.9, cofre: 1.5, gerador: 8.85 };
@@ -140,10 +150,7 @@ async function grade(m) {
     if (!gritou && z > 3.2) { gritou = 1; m.junto(m.fala(LUE, 'Por baixo da grade! Atira-te!')); } return m.d.kix && z > 9.15 && abs(x) < 1.5;
   }).finally(() => { p.preso = false; g.hud.timer(); g.hud.race(); }); m.semMarca(); m.obj(''); void vezes; void segura;
   // Atira-se por baixo, e a grade cai-lhe nas costas
-  for (const w of S) { w.e.ia = null; w.e.st = 'idle'; w.e.wt = 1e9; } const E = new Guia(g).liga(), [x0] = daqui(s, p.pos), q = s.mundo(min(0.8, max(-0.8, x0)), 0, 10.95); m.noFim(() => E.larga()); g.cut = true; await comVista(m, s.mundo(-2.5, 0.85, 8.35).toArray(), s.mundo(0.35, 0.75, 10.5).toArray(), 54, async () => { p.b.toca?.('rola'); A.voz?.('esforco', p.pos.x, p.pos.y, p.pos.z); E.vai(q.x, q.z, 0, 3.4); await m.dorme(0.66); b.gv = 4; b.grade(1); await m.dorme(0.2); A.golpe?.('chapa', 1); A.porta?.('ferro', ...s.mundo(0, 1, 10.4).toArray()); await m.dorme(0.45); }); E.larga(); p.preso = true; p.b.root.visible = false;
-  // A Lueji ficou do lado de lá
-  const poe = (e, x, z, yaw) => { const k = s.mundo(x, 0, z); e.pos.set(k.x, e.pos.y, k.z); e.yaw = yaw; e.face = false; e.st = 'idle'; e.wt = 1e9; e.sp = 0; }; segura = false; lue.ia = null; poe(lue, 0.16, 9.92, 0); const K = V(), Y = s.mundo(0, 0, 0).y; lue.aposPose = c => { mao(c, 'E', K.set(s.O.x + 0.42, Y + 1.3, s.O.z + 10.37), 1, PB, CI, 0.2); mao(c, 'D', K.set(s.O.x - 0.12, Y + 1.24, s.O.z + 10.37), 1, PB, CI, 0.2); }; for (const [w, x] of [[ze, -0.95], [nev, 1.3]]) if (w.st !== 'rag') { poe(w, x, 7.2, 0); w.ia = e => { const [ex, ez] = daqui(s, e.pos); return ez > 9 ? { sp: 0, yaw: 0, k: 5 } : { tx: x * 0.8 - ex, tz: 9.2 - ez, sp: 1.7, k: 6 }; }; }
-  const amor = m.escolheu('par') === 'amor', de = s.mundo(-0.12, 1.5, 10.93).toArray(), ol = s.mundo(0.16, 1.42, 9.92).toArray(); await m.cena([{ de, ate: s.mundo(-0.04, 1.49, 10.9).toArray(), olha: ol, fov: 50, fala: [LUE, 'Vai! Eu fico bem.'] }, { de: s.mundo(0.3, 1.52, 10.92).toArray(), ate: s.mundo(0.22, 1.5, 10.88).toArray(), olha: ol, fov: 46, fala: [LUE, amor ? 'Mas não me deixes lá muito tempo, amor.' : 'Mas vai-me buscar. Não me deixes lá.'] }]);
+  for (const w of S) { w.e.ia = null; w.e.st = 'idle'; w.e.wt = 1e9; } segura = false; await porBaixo(m, s, lue, [[ze, -0.95], [nev, 1.3]]);
   g.fade(1); await m.dorme(0.6); lue.aposPose = null; p.b.root.visible = true; p.preso = false; b.normal(); naRua(m); g.fade(0); await m.dorme(0.4);
 }
 

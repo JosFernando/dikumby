@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Cena } from '../gente/assalto.js';
 import { inclina } from '../gente/gestos.js';
+import { noCorpo, POSE } from '../gente/poses.js';
 import { objecto } from '../gente/aderecos.js';
 import { el } from '../nucleo.js';
 import { gazua, peDeCabra } from './pecas.js';
@@ -38,7 +39,7 @@ class Obra extends Cena {
   constructor(M, o, fim) { const p = M.g.player; super(p, { gone: false, st: 'idle', pos: o.alvo, escala: 0.0001 }, null, null); this.M = M; this.o = o; this.aoFim = fim; this.f = 'chega'; for (const k of [this.mE, this.mD]) k.v = 3; }
   get foco() { return this.o.alvo; } get plano() { return this.o.porta ? PORTA : PLANO; }
   la(dt, v = 2.6) { const p = this.p, R = p.pos, dx = this.o.pe.x - R.x, dz = this.o.pe.z - R.z, d = hypot(dx, dz), q = d > 1e-4 ? min(1 - Math.exp(-10 * dt), v * dt / d) : 0, m = p.desloca(dx * q, -2 * dt, dz * q); p.vel.set(0, 0, 0); p.speed = dt > 0 ? hypot(m.x, m.z) / dt : 0; p.yaw = dampAngle(p.yaw, d > 0.6 ? atan2(dx, dz) : this.o.yaw, 12, dt); return hypot(this.o.pe.x - R.x, this.o.pe.z - R.z); }
-  corpo(dt, inc = 0, abre = 0.5) { const b = this.p.b; this.pose(dt, { olha: this.o.alvo }); this.inc = (this.inc || 0) + (inc - (this.inc || 0)) * (1 - Math.exp(-9 * dt)); if (this.inc > 0.004) inclina(b, this.inc); this.fE = this.mE.faz(b, dt, abre); this.fD = this.mD.faz(b, dt, abre); }
+  corpo(dt, inc = 0, abre = 0.5) { const b = this.p.b; this.pose(dt, { olha: this.o.alvo }); if (this.w0 > 0.01) noCorpo(b, POSE.mexe, this.w0, this.g.time, 0.3); this.inc = (this.inc || 0) + (inc - (this.inc || 0)) * (1 - Math.exp(-9 * dt)); if (this.inc > 0.004) inclina(b, this.inc); this.fE = this.mE.faz(b, dt, abre); this.fD = this.mD.faz(b, dt, abre); }
   chega(dt) { const d = this.la(dt); this.corpo(dt); if ((d < 0.1 && abs(wrapAngle(this.o.yaw - this.p.yaw)) < 0.25) || this.ft > 1.3) this.comeca(); }
   // A gazua numa mão, a outra a fazer força
   fechadura(dt) {
@@ -94,15 +95,15 @@ export const dinheiro = (M, o, fim) => { M.g.player.emb = new Dinheiro(M, o, fim
 // ---------- Montar uma ferramenta no cofre: sai do saco, vai nas duas mãos até à porta e fica lá presa ----------
 const LADO = { d: 2.05, a: 1.02, f: 50, s: 1 };
 class Monta extends Obra {
-  // o: { peca, alvo: onde fica, pe, yaw, tipo: 'berbequim' | 'carga', solta: já lá está, só se puxa }
+  // o: { peca, alvo: onde fica, pe, yaw, tipo: 'berbequim' | 'carga', solta: já lá está, só se puxa, de: ponto no chão de onde se tira a peça, em vez do saco }
   constructor(M, o, fim) { super(M, o, fim); this.W = M.n.m.armas; this.arma = this.W?.id; if (this.arma && this.arma !== 'maos') this.W.escolhe('maos', 1); }
   get plano() { return LADO; }
   comeca() { this.muda(this.o.solta ? 'puxa' : 'saca'); }
   // Onde cada mão pega na peça, esteja ela onde estiver
   pega(q) { const berb = this.o.tipo === 'berbequim'; if (berb) { this.mD.vai(A.copy(q).addScaledVector(F, -0.35).addScaledVector(CIMA, -0.13).addScaledVector(L, -0.03), P.copy(L).addScaledVector(F, 0.35), D.copy(L).addScaledVector(F, 0.7), 16, 12); this.mE.vai(B.copy(q).addScaledVector(F, -0.25).addScaledVector(L, 0.075).addScaledVector(CIMA, -0.02), P.copy(L).negate(), D.copy(F).addScaledVector(BAIXO, 0.25), 16, 12); } else { this.mD.vai(A.copy(q).addScaledVector(F, -0.05).addScaledVector(L, -0.135), P.copy(L), D.copy(F).addScaledVector(CIMA, 0.5), 16, 12); this.mE.vai(B.copy(q).addScaledVector(F, -0.05).addScaledVector(L, 0.135), P.copy(L).negate(), D.copy(F).addScaledVector(CIMA, 0.5), 16, 12); } }
   // A mão direita vai atrás ao saco e volta com a peça
-  saca(dt) { this.la(dt); eixos(this.p.yaw); em(A, this.p.pos, -0.12, -0.26, 1.08); this.mD.vai(A, P.copy(L), D.copy(F).negate().addScaledVector(BAIXO, 0.4), 13, 10); this.corpo(dt, 0.04); if (this.ft > 0.42) { this.g.audio.ruido?.('o_pano', 0.4); this.muda('leva'); } }
-  leva(dt) { const o = this.o, k = smooth(0, 0.95, this.ft); this.la(dt); eixos(this.p.yaw); const q = o.peca.position; em(q, this.p.pos, 0.3, -0.1 * (1 - k), 1.0); q.lerp(o.alvo, smooth(0.25, 1, k)); o.peca.rotation.y = this.p.yaw + PI; o.peca.visible = this.ft > 0.06; this.pega(q); this.corpo(dt, 0.12 * k); if (this.ft > 0.98) { q.copy(o.alvo); this.g.audio.golpe?.('chapa', 0.3, q.x, q.y, q.z); this.muda('firma'); o.encosta?.(); } }
+  saca(dt) { this.la(dt); eixos(this.p.yaw); const de = this.o.de; if (de) { this.w0 = smooth(0, 0.4, this.ft); this.mD.vai(A.copy(de).addScaledVector(CIMA, 0.1), BAIXO, D.copy(F).addScaledVector(BAIXO, 0.3), 12, 10); this.corpo(dt, 0.1); if (this.ft > 0.85) { this.p0 = this.o.peca.position.clone(); this.r0 = this.o.peca.rotation.clone(); this.g.audio.ruido?.('o_metal', 0.4); this.muda('leva'); } return; } em(A, this.p.pos, -0.12, -0.26, 1.08); this.mD.vai(A, P.copy(L), D.copy(F).negate().addScaledVector(BAIXO, 0.4), 13, 10); this.corpo(dt, 0.04); if (this.ft > 0.42) { this.g.audio.ruido?.('o_pano', 0.4); this.muda('leva'); } }
+  leva(dt) { const o = this.o, k = smooth(0, 0.95, this.ft); this.la(dt); eixos(this.p.yaw); const q = o.peca.position; em(q, this.p.pos, 0.3, -0.1 * (1 - k), 1.0); q.lerp(o.alvo, smooth(0.25, 1, k)); const u = o.de ? smooth(0, 0.55, this.ft) : 1; if (u < 1) { q.lerpVectors(this.p0, A.copy(q), u); this.w0 = 1 - u; } o.peca.rotation.set(o.de ? this.r0.x * (1 - u) : 0, this.p.yaw + PI, o.de ? this.r0.z * (1 - u) : 0); o.peca.visible = !!o.de || this.ft > 0.06; this.pega(q); this.corpo(dt, 0.12 * k); if (this.ft > 0.98) { q.copy(o.alvo); this.g.audio.golpe?.('chapa', 0.3, q.x, q.y, q.z); this.muda('firma'); o.encosta?.(); } }
   // Fica um instante com as duas mãos: o berbequim já a morder, a carga a ser apertada contra a porta
   firma(dt) { const o = this.o, q = o.peca.position; this.la(dt); eixos(this.p.yaw); this.pega(q); this.corpo(dt, 0.2, 0.4); if (this.ft > (o.tipo === 'berbequim' ? 1 : 0.7)) this.remate(true); }
   puxa(dt) { const o = this.o, q = o.peca.position, u = this.ft, k = u > 0.35 && u < 1.25 ? max(0, sin((u - 0.35) / 0.9 * PI * 2)) : 0; this.la(dt); eixos(this.p.yaw); q.copy(o.alvo).addScaledVector(F, -0.045 * k); o.peca.rotation.z = k * 0.22; this.pega(q); this.corpo(dt, 0.2 - 0.14 * k, 0.4); if (k > 0.9 && !this.bat) { this.bat = 1; this.g.audio.ruido?.('o_metal', 0.5); this.g.fx.sparks({ x: q.x, y: q.y, z: q.z + 0.06 }, 4, { x: 0, z: 1 }); } else if (k < 0.3) this.bat = 0; if (u > 1.35) { q.copy(o.alvo); o.peca.rotation.z = 0; this.remate(true); } }
