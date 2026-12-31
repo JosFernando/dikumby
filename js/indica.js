@@ -14,6 +14,7 @@ const GESTOS = [
   [/^leva (o cliente|o passageiro|quem)|^leva .{2,40}(a casa|ao destino)/i, 'carro', 'Deixar'], [/^(vai buscar|apanha (o|a) (cliente|passageiro))|passageiro$/i, 'carro', 'Apanhar'],
   [/^(pára|encosta|trava|estaciona)/i, 'trava', 'Parar'],
   [/^(pega|tira|apanha|recolhe|agarra|enche|atira)|\be pega\b/i, 'toca', 'Pegar'],
+  [/^(guarda|arruma) .*(mala|carrinha|carro)/i, 'caixa', 'Guardar'],
   [/^(leva|entrega|põe|mete|arruma|encaixa|liga|passa a carga)/i, 'caixa', 'Entregar'],
   [/^senta/i, 'senta', 'Sentar'], [/^(deita|dorme)/i, 'deita', 'Deitar'], [/^(come|bebe)/i, 'mochila', 'Comer'],
   [/^(bate no|bate-lhe|vence|defende|luta)/i, 'bate', 'Lutar'],

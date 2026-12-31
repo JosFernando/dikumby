@@ -20,6 +20,15 @@ const eixos = b => { const y = b.root.rotation.y; F.set(sin(y), 0, cos(y)); L.se
 
 // ---------- Câmara ----------
 // Pontos do quintal ([x, y, z], x para o lado do portão, z para a rua), uma pessoa, ou uma função que escreve o ponto
+// Um sítio reservado: quem anda na rua não entra no círculo (a, r). Quem lá estiver e não se vir sai logo; quem se vir dá meia volta. Acaba com fim()
+export function sossego(m, a, r = 5) {
+  const g = m.g, D = g.peds; let t = 0, on = true; m.junto(m.espera(dt => {
+    if (!on) return true; if ((t -= dt || 0) > 0) return false; t = 0.3; for (const e of [...D.list]) {
+      if (e.keep || e.friend || e.officer || e.intocavel || e.j || e.gone || !e.pos || e.st === 'rag') continue; const x = e.pos.x - a.x, z = e.pos.z - a.z, d = hypot(x, z); if (d > r + 2.5) continue; if (d < r + 1 && !e.fixo && !g.traffic.visible(e.pos.x, e.pos.y, e.pos.z)) { D.remove(e); continue; }
+      if (e.st === 'idle' && !e.fixo) { if (e.roda) D.sai(e); e.senta = 0; e.wt = 0; } if (e.st === 'walk' && e.L && !e.lider && sin(e.yaw) * x + cos(e.yaw) * z < -0.2 * d && g.time > (e.voltou || 0)) { e.voltou = g.time + 3; e.dir = -e.dir; e.o = -e.o; e.od = e.off = -e.off; }
+    } return false;
+  })); return () => { on = false; };
+}
 export class Planos {
   constructor(m, q) { this.m = m; this.q = q; this.O = m.n.m.casas.olho; this.fora = []; m.noFim(() => this.solta()); }
   // Quem passa na rua entre a câmara e a cena fica fora deste plano

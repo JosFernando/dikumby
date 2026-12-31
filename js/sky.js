@@ -96,7 +96,7 @@ export class Sky {
     const inv = rot.clone().transpose(); v.applyMatrix4(inv); v.x = Math.round(v.x / tx) * tx; v.y = Math.round(v.y / tx) * tx; v.applyMatrix4(rot); L.target.position.copy(v); L.position.copy(v).addScaledVector(this.lightDir, 260);
     this.rainMesh.visible = this.rain > 0.02; const ru = this.rainMesh.material.uniforms; ru.amt.value = this.rain; ru.vel.value.copy(vel || o.set(0, 0, 0)); ru.br.value = lerp(0.55, 0.09, night);
     // Exposição automática simples
-    /* de noite vê-se sempre por onde se anda, mesmo onde não há um candeeiro */ this.scene.environmentIntensity = lerp(1.35, 5.2, night); this.exposure = lerp(lerp(1.95, 2.05, smooth(0.35, 0.0, e)), 3.25, night) * lerp(1, 1.45, smooth(0.4, 1, this.cloud) * (1 - night));
+    /* de noite vê-se sempre por onde se anda, mesmo onde não há um candeeiro */ this.scene.environmentIntensity = lerp(1.35, 5.2, night); this.exposure = lerp(lerp(1.95, 2.05, smooth(0.35, 0.0, e)), 3.25, night) * lerp(1, 1.45, smooth(0.4, 1, this.cloud) * (1 - night)); /* debaixo de telha os olhos habituam-se à sombra */ this.abrigo = damp(this.abrigo || 0, this.teto || 0, 1.5, dt); this.exposure *= 1 + 0.4 * this.abrigo * (1 - night);
     this.envT += dt; if (this.envT > (this.speed > 3 ? 1.5 : 5)) { this.envT = 0; this.refresh(); }
   }
   refresh() {

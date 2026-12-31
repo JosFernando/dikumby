@@ -151,7 +151,7 @@ export class Vehicle {
   teleport(x, y, z, yaw) { this.body.setTranslation({ x, y, z }, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.pos.set(x, y, z); this.pp.copy(this.pos); this.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); this.pq.copy(this.quat); this.vel.set(0, 0, 0); this.der = 0; for (const k of this.wheels) { k.omega = 0; k.hit = false; } }
 
   // Macaco: levanta um canto do carro só no desenho (h de 0 a 1), enquanto se troca o pneu i
-  ergue() { const k = this.wheels[this.macaco.i], h = this.macaco.h; this.mesh.position.y += h * 0.035; t1.set(-(k.rear ? -1 : 1) * h * 0.012, 0, k.side * h * 0.034); q.set(t1.x / 2, 0, t1.z / 2, 1).normalize(); this.mesh.quaternion.multiply(q); }
+  ergue() { const k = this.wheels[this.macaco.i], h = this.macaco.h; if (this.macaco.alto) { this.mesh.position.y += h * this.macaco.alto; return; } /* dois macacos: sobe direito */ this.mesh.position.y += h * 0.035; t1.set(-(k.rear ? -1 : 1) * h * 0.012, 0, k.side * h * 0.034); q.set(t1.x / 2, 0, t1.z / 2, 1).normalize(); this.mesh.quaternion.multiply(q); }
   // Alarme: dois tons aos soluços e os quatro piscas
   apita(dt) { const g = this.game, a = this.alarme, b = this.alarme = this.dead || (this.driver && this.driver !== 'player') ? 0 : Math.max(0, a - dt), i = Math.ceil(b / 0.42); if (b && i !== Math.ceil(a / 0.42)) { const d = this.rp.distanceTo(g.camera.position), f = i % 2 ? 1180 : 860; if (d < 70) g.audio.fundo?.('r_alarme', 0.3 / (1 + d * 0.07), 0.6); } }
 
