@@ -101,7 +101,7 @@ export class Peds {
     this.mexe(e, dt); if (q.v > 0.3 && !(e.ia && q.livre) && !(e.tr > 1)) this.avanca(e, dt); e.ty -= dt; if (e.ty < 0) { e.chaoY = e.chao ?? g.city.ground(e.pos.x, e.pos.z); e.ty = e.sp < 0.05 ? 1.5 : e.cruz || e.ia || e.st !== 'walk' ? 0.12 : 0.45; } e.pos.y = damp(e.pos.y, e.chaoY, 14, dt);
   }
   mexe(e, dt) {
-    const q = this.q; if (q.v > 0 && !q.livre) this.contorna(e, dt); if (q.v > 0) {
+    const q = this.q; if (e.coxoT > 0) { /* levou um tiro na perna: coxeia, e correr não corre */ if (e.coxoT < this.game.time || e.st === 'rag') { if (e.st !== 'rag') e.coxoT = 0; } else if (q.v > 0.3) { q.v = min(q.v, 1.9); const b = e._b, n = b ? Math.floor(b.ph / 6.2832) : 0; if (b && n !== e.coxoN) { e.coxoN = n; b.reage({ zona: 'pernas', x: sin(e.yaw), z: cos(e.yaw), forca: 0.42 }); } } } if (q.v > 0 && !q.livre) this.contorna(e, dt); if (q.v > 0) {
       const a = atan2(q.x, q.z), y0 = e.yaw; e.yaw = dampAngle(e.yaw, a, q.k, dt); e.gira = abs(e.yaw - y0) / dt; e.sp = damp(e.sp, q.v, 6, dt); const s = sin(e.yaw), c = cos(e.yaw), r = abs(sin((a - e.yaw) / 2)), v = e.sp * (r > 0.6 ? 0.35 : 1); e.pos.x += s * v * dt; e.pos.z += c * v * dt;
     } else { e.sp = damp(e.sp, 0, 9, dt); e.gira = 0; if (q.yaw !== undefined) { const y0 = e.yaw; e.yaw = dampAngle(e.yaw, q.yaw, q.k, dt); e.gira = abs(e.yaw - y0) / dt; } }
   }

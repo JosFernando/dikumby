@@ -14,6 +14,7 @@ import { Atirar } from '../armas/atirar.js';
 import { Roda } from '../armas/roda.js';
 import { Loja } from '../armas/loja.js';
 import { Caixas } from '../armas/caixas.js';
+import { Abrigo } from '../armas/abrigo.js';
 import { tela } from '../tela.js';
 const $ = s => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], t1 = V(), t2 = V(), O = V(), D = V();
 const TIPOS = Object.keys(MUNICAO), MAX = Object.fromEntries(TIPOS.map(t => [t, Math.max(...LISTA.filter(a => a.mun === t).map(a => a.max))]));
@@ -38,7 +39,7 @@ export function constroi(c) { const f = c.fachada({ perto: [-60, 250], larg: 7, 
 
 export default class Armas {
   constructor(g) {
-    const n = g.n; this.g = g; this.LISTA = LISTA; this.B = new Balas(g); this.M = g.player.mao = new NaMao(g); this.chao = []; this.naMira = null; this.alvoP = V(); this.boca = V(); this.visivel = false; this.ultTiro = this.vistoT = -99; this.zera(); this.H = new Homens(this); this.T = new Atirar(this); this.ecra(); this.roda = new Roda(this); this.loja = new Loja(this); this.caixas = new Caixas(this);
+    const n = g.n; this.g = g; this.LISTA = LISTA; this.B = new Balas(g); this.M = g.player.mao = new NaMao(g); this.chao = []; this.naMira = null; this.alvoP = V(); this.boca = V(); this.visivel = false; this.ultTiro = this.vistoT = -99; this.zera(); this.H = new Homens(this); this.T = new Atirar(this); this.ecra(); this.roda = new Roda(this); this.loja = new Loja(this); this.caixas = new Caixas(this); this.Ab = new Abrigo(this);
     this.B.aoAcertar = (e, r) => this.acertou(r?.efeito === 'ko'); this.B.aoFurar = () => this.acertou(false);
     n.ouve('detido', () => { const x = this.confisca(); if (x) n.daqui(6, () => g.hud.toast('Ficaram-te com as armas na esquadra', 'alerta')); }); n.ouve('morto', () => { this.para(); this.poeColete(0); this.escolhe('maos', 1); }); n.ouve('entrou', () => { if (this.a?.mun || this.a?.assusta) this.escolhe('maos', 1); }); n.ouve('vestiu', () => this.vesteColete()); n.ouve('ko', e => this.H.cai(e));
     n.recebeDe('ar', (a, k) => this.doAmigo(a, k | 0)); n.recebeDe('ti', (a, i, x, y, z) => this.tiroAmigo(a, i | 0, +x, +y, +z), true); this.dicas(n);
@@ -52,6 +53,7 @@ export default class Armas {
   dicas(n) {
     const D = (id, titulo, txt, toque) => n.dica({ id, titulo, txt, toque, grupo: 'Armas', primeiro: true });
     D('armaRoda', 'As tuas armas', 'Segura <b>Tab</b> para abrir a roda. Um toque em <b>Tab</b> guarda ou tira a arma.', 'Toca no desenho da arma, ao canto, para escolher outra.');
+    D('armaAbrigo', 'Cobertura', 'Atrás de um carro ou muro baixo baixas-te sozinho. <b>Botão direito</b> levanta-te para apontar.', 'Atrás de um carro ou muro baixo baixas-te sozinho. <b>Apontar</b> levanta-te.');
     D('armaFogo', 'Arma de fogo', '<b>Botão direito</b> aponta, <b>Clique</b> dispara, <b>R</b> recarrega. Tiros na rua trazem a polícia.', 'Toca em <b>Apontar</b> e depois em <b>Disparar</b>. Tiros na rua trazem a polícia.');
     D('armaVista', 'Arma à vista', 'Se um agente te vir com arma, guarda-a: um toque em <b>Tab</b>.', 'Se um agente te vir com arma, guarda-a: toca no desenho e escolhe Mãos livres.');
     D('armaCerco', 'Agentes armados', 'Guarda a arma e fica parado: deixam de disparar. Um <b>colete</b> aguenta uns tiros.', 'Guarda a arma e fica parado: deixam de disparar e vêm prender-te.');
@@ -97,7 +99,7 @@ export default class Armas {
       if (I.hit.M0) this.querT = t + 0.22; if (a.auto && I.fogo) this.querT = t + 0.05; if (this.querT > t && !v) { const s = n.m.combate?.respeito(pl.pos); if (s) { this.querT = -9; if (t > (this.respT || 0)) { this.respT = t + 4; g.hud.toast(s.motivo || 'Aqui guarda-se respeito.'); } } } if (this.querT > t) this.prontoT = t + 0.95; this.olha(v); if (!v) { M.mira = mira || t < this.prontoT; pl.apronta = M.mira && !mira; M.alvo.copy(this.alvoP); M.temAlvo = true; this.miT = mira ? (this.miT || 0) + dt : 0; if (mira) this.ajuda(dt); }
     } else this.querT = -9;
     /* uma cena manda apontar: js/bancos/assalto.js */ if (pl.forcaMira && fogo && this.visivel) { M.mira = M.temAlvo = true; M.alvo.copy(pl.forcaMira); }
-    if (atira) this.T.antes(dt, pronto, mira, I);
+    if (atira) this.T.antes(dt, pronto, mira, I); this.Ab.antes(dt);
   }
   // O que está no centro do ecrã, a contar do corpo para a frente (o que ficou atrás do ombro não conta)
   olha(v) {
@@ -112,16 +114,26 @@ export default class Armas {
 
   // ---------- Depois de o jogador se mexer ----------
   update(dt) {
-    const g = this.g, pl = g.player, C = pl.cam, t = g.time, a = this.a, v = pl.car; this.B.update(dt); this.H.update(dt); this.T.update(dt); this.loja.update?.(dt); this.caixas.update(dt); this.bloom = damp(this.bloom, 0, t - this.ultTiro < 0.14 ? 1.2 : 5.5, dt); if (this.coice > 1e-4 && t - this.ultTiro > 0.09) { const k = this.coice * (1 - Math.exp(-6.5 * dt)); this.coice -= k; C.pitch += k; }
+    const g = this.g, pl = g.player, C = pl.cam, t = g.time, a = this.a, v = pl.car; this.B.update(dt); this.H.update(dt); this.T.update(dt); this.loja.update?.(dt); this.caixas.update(dt); this.bloom = damp(this.bloom, 0, t - this.ultTiro < 0.14 ? 1.2 : 5.5, dt); this.recuo(dt, C, t);
     this.recargas(dt); if (this.querT > t && t >= this.proxT && (this.naJ || (this.pronto && this.M.k > 0.6))) { if (!this.R) this.dispara(); else if (a.umAUm && this.mag[a.id] > 0) { this.para(); this.dispara(); } } const jan = this.naJ && (t < this.prontoT || g.input.aim); if (jan) { const s = D.x * v.fwd.z - D.z * v.fwd.x >= 0 ? 1 : -1; pl.miraCarro = { s, dir: (this.dJ ||= V()).copy(D), longa: a.longa }; this.H.naJanela(v, a, D); } else { pl.miraCarro = null; this.H.naJanela(null); } this.vista(dt); this.veChao(dt); this.redes(dt); this.ecraT(dt); this.corpoColete(dt);
   }
   dispara() {
     const g = this.g, n = g.n, pl = g.player, a = this.a, M = this.M, C = pl.cam, t = g.time, v = pl.car; if (!(this.mag[a.id] > 0)) { this.querT = -9; this.proxT = t + 0.35; g.audio.tiro('vazio', pl.pos.x, pl.pos.y + 1.4, pl.pos.z); this.recarrega(); return; } if (!a.auto) this.querT = -9;
     this.mag[a.id]--; this.proxT = Math.max(this.proxT, t - 0.034) + a.cad; this.ultTiro = t; this.prontoT = t + 0.95; const mexe = v ? 0.7 + v.speed / 14 : Math.min(2.2, pl.speed / 3.3), cone = (a.abre + a.mexe * mexe + this.bloom) * (this.mira ? 1 : v ? 1.7 : a.bagos ? 1.2 : 2.3) * (!v && !pl.grounded ? 2 : 1); let de, boca;
-    if (v) { this.H.janela(v, a, D, this.boca); boca = this.boca.clone(); de = boca.clone(); n.ensina('armaCarro'); } else { de = V(pl.pos.x - Math.cos(pl.yaw) * 0.16, pl.pos.y + 1.47, pl.pos.z + Math.sin(pl.yaw) * 0.16); boca = (M.ponta(this.boca) || de).clone(); M.dispara(); }
-    const r = this.B.tiro({ de, para: this.alvoP.clone(), quem: pl, a, cone, boca }), k = this.mira ? 1 : 1.35, up = a.recuo[0] * k; C.pitch -= up; this.coice += up * 0.7; C.yaw += (Math.random() - 0.5) * 2 * a.recuo[1] * k; this.bloom = Math.min(0.06, this.bloom + a.abre * 0.6 + (a.auto ? 0.0045 : 0.007)); C.shake = Math.max(C.shake, 0.2 + a.forca * 0.4); g.input.treme?.(0.15 + a.forca * 0.35);
-    if (!a.mun || a.id !== 'cunene') { const yw = v ? Math.atan2(D.x, D.z) : pl.yaw, q = boca.clone().addScaledVector(D, a.longa ? -0.42 : -0.13); if (a.bomba) n.daqui(0.34, () => this.B.capsula(q, yw)); else this.B.capsula(q, yw); }
+    if (v) { this.H.janela(v, a, D, this.boca); boca = this.boca.clone(); de = boca.clone(); n.ensina('armaCarro'); } else { de = V(pl.pos.x - Math.cos(pl.yaw) * 0.16, pl.pos.y + this.Ab.alto, pl.pos.z + Math.sin(pl.yaw) * 0.16); boca = (M.ponta(this.boca) || de).clone(); M.dispara(); }
+    const r = this.B.tiro({ de, para: this.alvoP.clone(), quem: pl, a, cone, boca }), k = this.mira ? 1 : 1.35; this.coiceDe(a, k, C, t); this.bloom = Math.min(0.06, this.bloom + a.abre * 0.6 + (a.auto ? 0.0045 : 0.007)); g.input.treme?.(0.15 + a.forca * 0.35);
+    if (!a.mun || a.id !== 'cunene') { const yw = v ? Math.atan2(D.x, D.z) : pl.yaw, q = boca.clone().addScaledVector(D, a.longa ? -0.42 : -0.13); const y0 = v ? g.city.ground(q.x, q.z) : pl.grounded ? pl.pos.y : g.city.ground(q.x, q.z), sai = () => this.B.X.capsula(q, yw, a, y0, v?.vel); if (a.bomba) n.daqui(0.34, sai); else sai(); }
     (g.stats.tiro ||= { n: 0, ok: 0 }).n++; if (r.gente.size) g.stats.tiro.ok++; this.barulho(pl.pos, r.gente.size); this.falaTiro(r.P); this.pinta(); if (!this.mag[a.id] && this.mun[a.mun] > 0) n.daqui(0.3, () => { if (this.a === a && !this.R && !this.mag[a.id]) this.recarrega(); });
+  }
+  // O coice. A subida da mira faz-se em poucos fotogramas e volta quase toda quando se pára de disparar; quem já a puxou para baixo com o rato não a vê descer duas vezes.
+  // Para os lados não é à sorte: cada arma tem o seu jeito de fugir, e aprende-se. O solavanco (C.tranco) é só da imagem: uma mola que volta sempre ao sítio
+  coiceDe(a, k, C, t) {
+    const n = this.seg = t - (this.ultC ?? -9) < 0.32 + a.cad ? (this.seg | 0) + 1 : 1; this.ultC = t; const up = a.recuo[0] * k * (n > 9 ? 0.55 : n > 5 ? 0.8 : 1), la = a.recuo[1] * k * (Math.sin(n * 0.62 + a.grupo) * 1.15 + (Math.random() - 0.5) * 0.7), S = this.sobe ||= { p: 0, y: 0 }; S.p += up; S.y += la; this.coice += up * 0.75; const K = C.tranco ||= { p: 0, r: 0, z: 0, vp: 0, vr: 0, vz: 0 }, f = (a.forca || 1) * (a.auto ? 0.62 : 1); K.vp += 0.34 * f; K.vr += (n % 2 ? 0.3 : -0.3) * f * (0.7 + Math.random() * 0.6); K.vz += 1.05 * f;
+  }
+  recuo(dt, C, t) {
+    const S = this.sobe; if (S && (S.p > 1e-5 || Math.abs(S.y) > 1e-5)) { const k = 1 - Math.exp(-40 * dt), p = S.p * k, y = S.y * k; S.p -= p; S.y -= y; C.pitch -= p; C.yaw -= y; }
+    if (this.coice > 1e-4) { const dele = C.pitch - (this.pitU ?? C.pitch); if (dele > 0) this.coice = Math.max(0, this.coice - dele); if (t - this.ultTiro > 0.12) { const k = this.coice * (1 - Math.exp(-7 * dt)); this.coice -= k; C.pitch += k; } } this.pitU = C.pitch;
+    const K = C.tranco; if (K?.vivo || K && (K.vp || K.vz)) { for (let r = Math.min(dt, 0.1); r > 0; r -= 0.01) { const h = Math.min(r, 0.01); K.vp += (-520 * K.p - 25 * K.vp) * h; K.p += K.vp * h; K.vr += (-420 * K.r - 21 * K.vr) * h; K.r += K.vr * h; K.vz += (-380 * K.z - 24 * K.vz) * h; K.z += K.vz * h; } K.vivo = Math.abs(K.p) + Math.abs(K.r) + Math.abs(K.z) + Math.abs(K.vp) * 0.05 + Math.abs(K.vz) * 0.05 > 2e-4; if (!K.vivo) K.p = K.r = K.z = K.vp = K.vr = K.vz = 0; }
   }
   // ---------- Recarregar ----------
   recarrega(pedido) {
@@ -131,7 +143,7 @@ export default class Armas {
   semBalas(a) { const t = this.g.time; if (t < (this.semT || 0)) return; this.semT = t + 3; this.g.hud.toast(`Acabou a munição · ${a.nome}`, 'alerta'); }
   para() { if (!this.R) return; this.R = null; this.M.para(); }
   recargas(dt) {
-    const g = this.g, R = this.R, pl = g.player; if (!R) return; const a = R.a, P = pl.pos; if (this.a !== a || pl.st === 'rag' || pl.swim || g.dying) { this.para(); return; } R.t += dt; if (a.umAUm && !R.soou && R.t > a.rec * 0.76) { R.soou = true; g.audio.tiro('vazio', P.x, P.y + 1.3, P.z); } if (R.t < R.seg) return;
+    const g = this.g, R = this.R, pl = g.player; if (!R) return; const a = R.a, P = pl.pos; if (this.a !== a || pl.st === 'rag' || pl.swim || g.dying) { this.para(); return; } R.t += dt; if (!R.largou && R.t > a.rec * 0.24 && !a.umAUm) { R.largou = true; /* só cai ao chão o carregador que ficou vazio; com balas dentro, guarda-se */ if (!(this.mag[a.id] > 0) && this.M.m?.pente && !this.M.I?.roda && !pl.car) this.B.X.carregador(this.M.m.pente, pl.pos.y); } if (a.umAUm && !R.soou && R.t > a.rec * 0.76) { R.soou = true; g.audio.tiro('vazio', P.x, P.y + 1.3, P.z); } if (R.t < R.seg) return;
     const q = a.umAUm ? 1 : Math.min(a.pente - (this.mag[a.id] || 0), this.mun[a.mun]); this.mag[a.id] = (this.mag[a.id] || 0) + q; this.mun[a.mun] -= q; this.R = null; this.pinta(); if (a.umAUm && this.mag[a.id] < a.pente && this.mun[a.mun] > 0 && !(this.querT > g.time)) { this.R = { a, t: 0, seg: a.rec, soou: false }; this.M.recarrega(a.rec); } else { this.proxT = Math.max(this.proxT, g.time + 0.08); if (a.bomba) this.M.bo = 0.05; }
   }
 
