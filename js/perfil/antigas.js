@@ -22,11 +22,11 @@ const NOVAS = {
   p11: M({ altura: 5, largura: 5, pele: 3, rosto: 2, cabelo: 'coque', cima: 'malha', cimaC: 'petróleo', cimaD: 'branco sal', baixo: 'midi', baixoC: 'azul-marinho', pes: 'salto', pesC: 'castanho', colar: 1 }),
   p12: H({ altura: 6, largura: 4, pele: 5, rosto: 4, cabelo: 'caixa', chapeu: 'bone', chapeuC: 'preto', cima: 'capuz', cimaC: 'petróleo', cimaD: 'mar', baixo: 'ganga1', baixoC: 'ganga escura', pes: 'skate', pesC: 'branco sal', pesD: 'petróleo' }),
   p13: M({ altura: 5, largura: 4, pele: 4, rosto: 3, cabelo: 'afro', cima: 'vpano', cimaC: 'azul', pes: 'botim', pesC: 'castanho', brincos: 3 }),
-  zunga1: M({ altura: 4, largura: 5, pele: 1, rosto: 0, cabelo: 'lenco1', cima: 'tee', cimaC: 'vermelho', baixo: 'saiap', pes: 'chinelos', pesC: 'preto', pesD: 'vermelho' }),
-  zunga2: M({ altura: 5, largura: 3, pele: 2, rosto: 1, cabelo: 'lenco2', cima: 'tee', cimaC: 'mar', baixo: 'saiap', pes: 'chinelos', pesC: 'café', pesD: 'mar', brincos: 1 }),
-  zunga3: M({ altura: 5, largura: 4, pele: 2, rosto: 3, cabelo: 'lenco1', cima: 'regata', cimaC: 'rosa-velho', baixo: 'saiap', pes: 'chinelos', pesC: 'azul', pesD: 'branco sal', pulso: 2 }),
-  mama1: M({ altura: 3, largura: 7, pele: 2, rosto: 5, cabelo: 'lenco1', cima: 'curta', cimaC: 'petróleo', baixo: 'saiap', pes: 'chinelos', pesC: 'café', pesD: 'linho', colar: 2 }),
-  mama2: M({ altura: 4, largura: 6, pele: 3, rosto: 2, cabelo: 'lenco2', cima: 'tee', cimaC: 'roxo', baixo: 'saiap', pes: 'chinelos', pesC: 'castanho', pesD: 'roxo' }),
+  zunga1: M({ altura: 4, largura: 5, pele: 3, rosto: 0, cabelo: 'lenco1', cima: 'tee', cimaC: 'vermelho', baixo: 'saiap', pes: 'chinelos', pesC: 'preto', pesD: 'vermelho' }),
+  zunga2: M({ altura: 5, largura: 3, pele: 4, rosto: 1, cabelo: 'lenco2', cima: 'tee', cimaC: 'mar', baixo: 'saiap', pes: 'chinelos', pesC: 'café', pesD: 'mar', brincos: 1 }),
+  zunga3: M({ altura: 5, largura: 4, pele: 3, rosto: 3, cabelo: 'lenco1', cima: 'regata', cimaC: 'rosa-velho', baixo: 'saiap', pes: 'chinelos', pesC: 'azul', pesD: 'branco sal', pulso: 2 }),
+  mama1: M({ altura: 3, largura: 7, pele: 3, rosto: 5, cabelo: 'lenco1', cima: 'curta', cimaC: 'petróleo', baixo: 'saiap', pes: 'chinelos', pesC: 'café', pesD: 'linho', colar: 2 }),
+  mama2: M({ altura: 4, largura: 6, pele: 4, rosto: 2, cabelo: 'lenco2', cima: 'tee', cimaC: 'roxo', baixo: 'saiap', pes: 'chinelos', pesC: 'castanho', pesD: 'roxo' }),
 }, FARDADOS = { policia: 1, beto: 1 }, PELE = [0, 2, -1, 1, 3, -2];
 
 // A cor da paleta mais parecida com esta
