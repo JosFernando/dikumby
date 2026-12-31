@@ -88,7 +88,7 @@ export class Forma {
 
   // Colunas à volta de meia carroçaria. juntas: posições z que têm de cair numa coluna
   colunas(juntas) {
-    const nv = this.nv, nF = [4, 2, 1][nv], nC = [4, 2, 1][nv], nA = [10, 6, 0][nv], ra = this.ra, L = []; for (let i = 0; i < nF; i++) L.push({ u: i / nF }); for (let i = 0; i < nC; i++) L.push({ u: 1 + i / nC });
+    const nv = this.nv, nF = [4, 2, 1][nv], nC = [4, 2, 1][nv], nA = [14, 6, 0][nv], ra = this.ra, L = []; for (let i = 0; i < nF; i++) L.push({ u: i / nF }); for (let i = 0; i < nC; i++) L.push({ u: 1 + i / nC });
     let Z = [{ z: this.zsF }, { z: this.zsR }]; if (nv < 2) for (const a of this.eix) { if (a > this.zsF || a < this.zsR) continue; Z.push({ z: a + ra, o: 0 }, { z: a + ra, o: 1, d: 1 }); for (let k = 1; k < nA; k++) Z.push({ z: a + ra * Math.cos(k / nA * Math.PI), d: 1 }); Z.push({ z: a - ra, o: 0, d: 1 }, { z: a - ra, o: 1 }); } else for (const a of this.eix) if (a < this.zsF && a > this.zsR) Z.push({ z: a });
     for (const z of juntas) { if (z > this.zsF - 0.01 || z < this.zsR + 0.01) continue; Z = Z.filter(q => q.o !== undefined || Math.abs(q.z - z) > 0.03 || q.j); if (Z.some(q => Math.abs(q.z - z) < 0.004)) continue; Z.push({ z, j: 1, d: this.arco(z) > -1 }); }
     Z.sort((a, b) => b.z - a.z || (a.o || 0) - (b.o || 0)); const gap = [0.3, 0.8, 9][nv], O = []; Z.forEach((q, i) => { O.push(q); const n = Z[i + 1]; if (n && q.z - n.z > gap) { const k = Math.ceil((q.z - n.z) / gap); for (let m = 1; m < k; m++) O.push({ z: lerp(q.z, n.z, m / k), d: q.d && n.d }); } });

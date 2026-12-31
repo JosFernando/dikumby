@@ -58,10 +58,10 @@ export const marcaDe = id => MARCAS.find(m => m.id === id);
 export const HIPER = { kilamba: 'Hiper Kitanda', novavida: 'Hiper Cacimbo' };
 export const APPS = {
   bazei: { nome: 'Bazei', lema: 'Pediste, bazaste.', cor: '#f2c21a', tinta: '#14161a', base: 300, km: 0.75, porta: 'a:bazei', classes: [
-    { id: 'eco', nome: 'Económico', desc: 'Carro pequeno, conversa grande', k: 1, carros: ['salto', 'salto', 'hatch', 'hatchv'] }, { id: 'conf', nome: 'Conforto', desc: 'Mais espaço para pernas e sacos', k: 1.5, carros: ['sedan', 'cubico'] },
+    { id: 'eco', nome: 'Económico', desc: 'Carro pequeno, conversa grande', k: 1, carros: ['salto', 'salto', 'malinha', 'hatch'] }, { id: 'conf', nome: 'Conforto', desc: 'Mais espaço para pernas e sacos', k: 1.5, carros: ['sedan', 'cubico'] },
   ] },
   vemso: { nome: 'VemSó', lema: 'O resto é connosco.', cor: '#1ea38b', tinta: '#f6f4ec', base: 250, km: 0.8, porta: 'a:vemso', classes: [
-    { id: 'mota', nome: 'Mota com piloto', desc: 'Passa onde os carros não passam. Leva capacete', k: 0.7, mota: true, carros: [] }, { id: 'eco', nome: 'Económico', desc: 'O mais pedido na tua zona', k: 1, carros: ['salto', 'vizinho', 'hatch'] }, { id: 'conf', nome: 'Conforto', desc: 'Berlina ou carrinha, com ar condicionado', k: 1.5, carros: ['sedan', 'cubico', 'break'] },
+    { id: 'mota', nome: 'Mota com piloto', desc: 'Passa onde os carros não passam. Leva capacete', k: 0.7, mota: true, carros: [] }, { id: 'eco', nome: 'Económico', desc: 'O mais pedido na tua zona', k: 1, carros: ['salto', 'malinha', 'vizinho'] }, { id: 'conf', nome: 'Conforto', desc: 'Berlina ou carrinha, com ar condicionado', k: 1.5, carros: ['sedan', 'cubico', 'break'] },
   ] },
 };
 
@@ -83,6 +83,9 @@ export const MODELOS = [
   m('hatch', 'mucua', '1.2', 'citadino', 46000, 5, 168, 'O carro de toda a gente: gasta pouco e repara-se em qualquer esquina.', { venda: 1 }),
   m('hatchv', 'mucua', '1000', 'citadino', 14000, 4, 132, 'Já deu três voltas ao conta-quilómetros. Pega de empurrão.', { venda: 1, velho: 1 }),
   m('salto', 'mucua', 'Salto Alto', 'citadino', 44000, 5, 146, 'Pequeno, alto e poupado. Bom para táxi de aplicativo.', { venda: 1 }),
+  m('esperto', 'mucua', 'Ligeiro', 'citadino', 58000, 5, 172, 'Pequeno, despachado e poupado. Metade da cidade quer um.', { venda: 1 }),
+  m('malinha', 'mucua', 'Malinha', 'berlina', 52000, 5, 166, 'O Ligeiro com mala atrás: cabe a botija e o saco de arroz.', { venda: 1 }),
+  m('cabrito', 'imbondeiro', 'Cabrito', 'todo-o-terreno', 96000, 4, 146, 'Pequeno e quadrado: sobe onde os outros ficam a olhar.', { venda: 1 }),
   m('vizinho', 'kandandu', 'Vizinho', 'citadino', 17000, 5, 156, 'Há um em cada rua, e o do lado empresta a bateria.', { venda: 1, velho: 1 }),
   m('bolinha', 'kandandu', 'Bolinha', 'berlina', 26000, 5, 172, 'A berlina que nunca morre: muda de dono e de cor, mas pega.', { venda: 1, velho: 1 }),
   m('cubico', 'kandandu', 'Cubico', 'transporte', 58000, 8, 164, 'Uma casa com rodas: três filas e lugar para o panelão.', { venda: 1 }),

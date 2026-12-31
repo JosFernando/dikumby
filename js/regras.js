@@ -31,13 +31,14 @@ export const NORMAL = { precos: 1, forca: 1, nitro: 0, dura: 0, bater: 1, corre:
 // dobro ganhos a dobrar · cabaz a caça ao kumbu · chuva de kumbu · festa de rua · corrida de rua · modo várias regras de uma vez, com o seu
 // tempo · apagao falta de luz · carrinha a dos valores, que perde maços pelo caminho · mala malas perdidas · bola penáltis na rua · ano a
 // passagem de ano, sempre na Marginal · meta a corrida relâmpago · buzio o búzio dourado · quente a mala quente · procurado · camiao o do
-// dinheiro · kalema o mar que foge, sempre na baía, do lado da Ilha
-export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola', 'ano', 'meta', 'buzio', 'quente', 'procurado', 'camiao', 'kalema'];
+// dinheiro · kalema o mar que foge, sempre na baía, do lado da Ilha · mare o chão é maré, sempre na Boavista · infiltrado a mala que vai para a
+// Fortaleza · geradores o apagão total · festao a maior festa da banda e carnaval o desfile, os dois na Marginal
+export const FEITIOS = ['dobro', 'cabaz', 'apagao', 'festa', 'modo', 'corrida', 'chuva', 'carrinha', 'mala', 'bola', 'ano', 'meta', 'buzio', 'quente', 'procurado', 'camiao', 'kalema', 'mare', 'infiltrado', 'geradores', 'festao', 'carnaval'];
 // Os que se passam num sítio. Sem sítio marcado, calha-lhes um, o mesmo para toda a gente (a falta de luz precisa sempre de sítio)
-export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola', 'meta', 'buzio', 'quente', 'camiao'];
+export const COM_SITIO = ['cabaz', 'festa', 'corrida', 'carrinha', 'mala', 'bola', 'meta', 'buzio', 'quente', 'camiao', 'geradores'];
 // O que pagam se quem marca não disser outra coisa (na passagem de ano, a prenda de quem lá está à meia-noite), e quantos: maços de cada vez,
 // voltas à pista, malas, minutos de festa depois da meia-noite, metas, búzios. Na mala quente é por segundo; no camião, por saco
-export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027, meta: 1500, buzio: 8000, quente: 40, procurado: 4000, camiao: 700, kalema: 300 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5], meta: [1, 12, 3], buzio: [1, 8, 2] };
+export const PAGAM = { cabaz: 300, chuva: 200, dobro: 2, festa: 2000, corrida: 3000, carrinha: 250, mala: 2500, bola: 2000, ano: 2027, meta: 1500, buzio: 8000, quente: 40, procurado: 4000, camiao: 700, kalema: 300, mare: 2500, infiltrado: 5000, geradores: 1200, festao: 3000, carnaval: 2500 }, QUANTOS = { cabaz: [3, 30, 12], corrida: [1, 5, 1], mala: [1, 8, 5], ano: [1, 30, 5], meta: [1, 12, 3], buzio: [1, 8, 2] };
 // Regras que não entram num modo: mexem com a ligação ou com a imagem, não com o jogo
 const FORA = new Set(['cabe', 'leve', 'auto']);
 // As regras de um modo, já verificadas; nada se não sobrar nenhuma

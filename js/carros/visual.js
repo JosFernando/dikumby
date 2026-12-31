@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SPECS, carGeo, temGeo, pedeGeo, trabalha, encomenda, troco } from '../carbody.js';
 import { clamp, vnoise } from '../util.js';
 import { G } from '../physics.js';
-import { rodaPerto, rodaMedia, rodaGiro } from './rodas.js';
+import { rodaPerto, rodaMedia, rodaGiro, rodasFinas } from './rodas.js';
 import { placaUV, placaAoAcaso, uvc, FRASES, DESTINOS } from './atlas.js';
 import { Longe } from './longe.js';
 import { Ocupantes } from './gente.js';
@@ -82,7 +82,7 @@ export class Aspecto {
   constructor(v, o = {}) {
     const g = v.game, S = v.S, r = Math.random; this.v = v; this.g = g; this.n = -1; const mat = this.mat = pedeTinta(g.M, v.color), u = mat.userData; this.mesh = new THREE.Mesh(VAZIO, mat); this.mesh.receiveShadow = true; this.mesh.visible = false; this.vid = new THREE.Mesh(VAZIO, g.M.carGlass); this.vid.visible = false; this.vid.matrixAutoUpdate = false; this.vid.renderOrder = 4; this.mesh.add(this.vid); g.scene.add(this.mesh);
     this.mossas = []; this.fora = new Set(); this.pecas = new Map(); this.esf = {}; this.prop = [null, null]; this.vers = 0; this.gente = []; this.aberta = !!S.capota && (o.capota ?? abertaPor(S, o.matricula, g.sky)); this.capAlvo = this.aberta;
-    u.uDirt.value = o.dirt ?? (S.velho ? 0.3 : 0.12) + r() * 0.4; this.novoG = o.gasto || (S.velho ? [0.2 + r() * 0.65, 0.08, 0.2 + r() * 0.5, r() * 40] : [r() < 0.07 ? 0.12 : 0, 0.25 + r() * 0.4, r() * 0.07, r() * 40]); u.uGasto.value.set(...this.novoG);
+    u.uDirt.value = o.dirt ?? (S.velho ? 0.3 : 0.12) + r() * 0.4; this.novoG = o.gasto || (S.velho ? [0.05 + r() * r() * 0.5, 0.2, 0.08 + r() * 0.3, r() * 40] : [r() < 0.07 ? 0.12 : 0, 0.25 + r() * 0.4, r() * 0.07, r() * 40]); u.uGasto.value.set(...this.novoG);
     this.matricula(o.matricula || placaAoAcaso()); this.frase(o.frase ?? (r() * FRASES.length) | 0); this.destino(o.destino ?? (r() * DESTINOS.length) | 0);
     this.rosto = o.rosto ?? sementeDe(v.kind, v.matricula, v.color); this.feito = o.feito | 0; this.cara = cara(v.kind, S, this.rosto); this.veCara(o.porta);
   }
@@ -163,7 +163,7 @@ const LIM = { movel: [13, 40, 3], baixa: [17, 50, 4], media: [22, 62, 6], alta: 
 export class WheelRenderer {
   constructor(game) {
     this.game = game; game.desenho = this; const q = game.qname || 'media'; [this.r0, this.r1, this.nPerto] = LIM[q] || LIM.media; this.k0 = 1; this.soltas = []; this.longe = new Longe(game, { movel: 90, baixa: 180, media: 260, alta: 360, ultra: 480 }[q] || 260); this.gente = new Ocupantes(game); this.vol = new AoVolante(game); this.jantes = new Map(); this.cJ = new Map(); this.M4 = new THREE.Matrix4(); this.A = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.q = new THREE.Quaternion(); this.s = V(); this.p = V(); this.tt = game.time;
-    this.jante('raios5'); this.media = this.im(rodaMedia(), 180, false); this.giro = this.im(rodaGiro(), 48, false); const d = new THREE.Mesh(VAZIO, game.M.carGlass); d.visible = false; game.scene.add(d);   // para o vidro ser compilado no arranque
+    rodasFinas(/movel|baixa|poupa/.test(game.qname) ? 1 : 1.6); this.jante('raios5'); this.media = this.im(rodaMedia(), 180, false); this.giro = this.im(rodaGiro(), 48, false); const d = new THREE.Mesh(VAZIO, game.M.carGlass); d.visible = false; game.scene.add(d);   // para o vidro ser compilado no arranque
   }
   im(geo, n, sombra) { const m = new THREE.InstancedMesh(geo, this.game.M.wheel, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, BRANCO); m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.cap = n; this.game.scene.add(m); return m; }
   jante(t) { let m = this.jantes.get(t); if (!m) this.jantes.set(t, m = this.im(rodaPerto(t), 40, false)); return m; }
