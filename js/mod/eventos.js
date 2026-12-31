@@ -29,6 +29,10 @@ import { Procurado } from '../acontece/procurado.js';
 import { Camiao } from '../acontece/camiao.js';
 import { Kalema, Mare } from '../acontece/kalema.js';
 import { ChaoMare } from '../acontece/telhados.js';
+import { Infiltrado } from '../acontece/infiltrado.js';
+import { Geradores } from '../acontece/geradores.js';
+import { Festao } from '../acontece/festao.js';
+import { Carnaval } from '../acontece/carnaval.js';
 
 const $ = s => document.querySelector(s), { hypot, round, floor, min, max, abs, sin, cos, sqrt, atan2, PI } = Math, VAGA = 120000, AVISO = 60000, FICA = 16000, antes = e => e.k === 'ano' ? 600000 : AVISO;
 const CARA = { cabaz: ['saco', '#ffc93c'], dobro: ['medalha', '#7fe3a0'], festa: ['musica', '#ff8460'], apagao: ['lanterna', '#bdeef4'], chuva: ['paraquedas', '#ffc93c'], corrida: ['carro', '#ffb070'], modo: ['nitro', '#d9b8ff'], carrinha: ['van', '#ffd75e'], mala: ['mochila', '#7fdcea'], bola: ['pontape', '#a5e07a'], ano: ['fogos', '#ffd75e'], meta: ['setas', '#ffb52e'], buzio: ['ajuda', '#ffcf4a'], quente: ['mochila', '#ff8a4c'], procurado: ['alvo', '#ff6a5a'], camiao: ['van', '#a9c7d6'], kalema: ['mergulha', '#6fd3e8'], mare: ['mergulha', '#7fe0d0'], infiltrado: ['mochila', '#c9a6ff'], geradores: ['lanterna', '#ffe27a'], festao: ['musica', '#ff7ab8'], carnaval: ['estrela', '#ffd23f'] }, SIMB = { corrida: 'bandeira', carrinha: 'van', mala: 'alvo', bola: 'bola', ano: 'estrela', meta: 'bandeira', quente: 'saco', procurado: 'alvo', camiao: 'van', kalema: 'estrela', mare: 'estrela', infiltrado: 'saco', geradores: 'alvo', festao: 'estrela', carnaval: 'estrela' }, PESO = { ano: -1, mare: 0, infiltrado: 0, geradores: 0, festao: 0, carnaval: 0, kalema: 0, meta: 0, buzio: 0, quente: 0, procurado: 0, camiao: 0, cabaz: 0, festa: 0, corrida: 0, chuva: 0, carrinha: 0, mala: 0, bola: 0, modo: 1, dobro: 1, apagao: 2 };
@@ -115,7 +119,7 @@ class Festa {
   nota(s) { return `${s} %`; } get premio() { return 1000; }
   tira() { const C = this.g.n.m.gente?.cenas, c = this.c; this.g.n.tira('festa:danca'); if (c.viva && !c.saindo) C?.parte(c); }
 }
-const JOGO = { cabaz: Caca, festa: Festa, chuva: Chuva, corrida: Corrida, carrinha: Carrinha, mala: Mala, bola: Penaltis, ano: Ano, meta: Meta, buzio: Buzio, quente: Quente, procurado: Procurado, camiao: Camiao, kalema: Kalema, mare: ChaoMare };
+const JOGO = { cabaz: Caca, festa: Festa, chuva: Chuva, corrida: Corrida, carrinha: Carrinha, mala: Mala, bola: Penaltis, ano: Ano, meta: Meta, buzio: Buzio, quente: Quente, procurado: Procurado, camiao: Camiao, kalema: Kalema, mare: ChaoMare, infiltrado: Infiltrado, geradores: Geradores, festao: Festao, carnaval: Carnaval };
 
 export default class {
   constructor(g) {

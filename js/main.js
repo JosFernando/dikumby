@@ -142,7 +142,9 @@ class Game {
   userGoal(x, z) { this.goalUser = x === undefined ? null : [x, z]; this.pickGoal(); }
   guiaGoal(q) { const a = this.goalGuia; if (q ? a && Math.hypot(a[0] - q.x, a[1] - q.z) < 0.5 : !a) return; this.goalGuia = q ? [q.x, q.z] : null; this.pickGoal(); }
   // Um alvo que se mexe pede a rota a toda a hora: só se refaz logo se ele já saiu do sítio
-  pickGoal() { const g = this.goalM || this.goalUser || this.goalGuia || null, r = this.goalR; this.goal = g; if (!g) { this.route = this.goalR = null; return; } if (!r || Math.hypot(r[0] - g[0], r[1] - g[1]) > 5) this.rt = 0; }
+  // O de um acontecimento em que se está a jogar passa à frente dos três; com 0 as setas calam-se
+  eventoGoal(q) { const n = q ? [q.x, q.z] : q === 0 ? 0 : null, a = this.goalEv; if (n === a || (n && a && Math.hypot(a[0] - n[0], a[1] - n[1]) < 0.5)) return; this.goalEv = n; this.pickGoal(); }
+  pickGoal() { const ev = this.goalEv, g = ev === 0 ? null : ev || this.goalM || this.goalUser || this.goalGuia || null, r = this.goalR; this.goal = g; if (!g) { this.route = this.goalR = null; return; } if (!r || Math.hypot(r[0] - g[0], r[1] - g[1]) > 5) this.rt = 0; }
   gps(dt) { if (this.linha) { this.route = this.linha(); return; } if (!this.goal) return; this.rt -= dt; if (this.rt <= 0) { const v = this.player.car, G = this.goalR = [...this.goal]; this.rt = v ? 0.6 : 0.9; this.route = v?.boat || this.player.swim ? [[this.focus.x, this.focus.z], G] : this.traffic.roads.route(this.focus.x, this.focus.z, G[0], G[1], v ? v.fwd : null); } if (this.goalUser && this.goal === this.goalUser && Math.hypot(this.focus.x - this.goal[0], this.focus.z - this.goal[1]) < 16) { this.userGoal(); this.hud.toast('Chegaste ao destino'); } }
 
   // ---------- Estados ----------

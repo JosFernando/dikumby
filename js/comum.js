@@ -33,31 +33,32 @@ export const datas = T => {
 // O búzio dourado não diz onde está: o sítio vai à parte (sx, sz), e quem mostra acontecimentos só vê que é em toda a cidade
 export const BAIA = { x: -604, z: -60 };
 // Os que são sempre no mesmo sítio
-export const FIXOS = { kalema: BAIA, mare: { x: 313, z: -553 }, infiltrado: { x: -338, z: -20 }, festao: { x: -355.5, z: 74.5 }, carnaval: { x: -340, z: 40 } };
+export const FIXOS = { kalema: BAIA, mare: { x: 313, z: -553 }, infiltrado: { x: -338, z: -20 }, festao: { x: -355.5, z: 74.5 }, carnaval: { x: -340, z: 74 } };
 export const comSitio = e => { if (e.k === 'ano') return { ...e, x: ANO.x, z: ANO.z }; if (FIXOS[e.k]) return { ...e, ...FIXOS[e.k] }; if (!COM_SITIO.includes(e.k)) return e; const p = Number.isFinite(e.x) ? e : Number.isFinite(e.sx) ? { x: e.sx, z: e.sz } : daSorte(acaso(cifra(e.i), 5)); return e.k === 'buzio' ? { ...e, x: null, z: null, sx: p.x, sz: p.z } : p === e ? e : { ...e, x: p.x, z: p.z }; };
 const evento = e => { if (!e || typeof e !== 'object' || !FEITIOS.includes(e.k) || typeof e.i !== 'string' || !/^[a-z0-9]{4,20}$/.test(e.i)) return null; const t0 = N(e.t0, 1.6e12, 4e12), t1 = N(e.t1, 1.6e12, 4e12); if (!t0 || !t1 || t1 <= t0) return null; const R = e.k === 'modo' ? doModo(e.R) : null; if (e.k === 'modo' && !R) return null; return { i: e.i, k: e.k, t0, t1, n: typeof e.n === 'string' ? e.n.replace(/[\p{C}\u2028\u2029]/gu, ' ').slice(0, 60) : '', x: N(e.x, -960, 1600), z: N(e.z, -1040, 1520), q: N(e.q, 1, 30) || QUANTOS[e.k]?.[2] || 12, kz: N(e.kz, 0, 100000) || 0, ...(e.k === 'buzio' && typeof e.d === 'string' && e.d && { d: e.d.replace(/[\p{C}\u2028\u2029]/gu, ' ').slice(0, 90) }), ...(R && { R }) }; };
 
 // ---------- Acontecimentos que a cidade marca sozinha ----------
 // Três em cada hora, de oito minutos, aos 5, aos 25 e aos 45, por uma ordem que muda de hora para hora: um de apanhar dinheiro (a caça ou a
 // chuva de kumbu, a carrinha furada, as malas perdidas), um para a cidade toda (ganhos a dobrar ou um modo especial) e um ponto de encontro
-// (festa, corrida ou penáltis na rua), num sítio público. De cada grupo saem todos antes de algum se repetir. É mais uma conta igual para
+// (festa, corrida, penáltis na rua, ou um dos cinco grandes), num sítio público. De cada grupo saem todos antes de algum se repetir. É mais uma conta igual para
 // todos: não vem de lado nenhum. Se quem gere o jogo tiver marcado coisa parecida para essa altura, ou se tiver posto a regra auto a 0, não há
 export const SITIOS = ['marginal', 'ilha', 'mutamba', 'ginga', 'mercado', 'coqueiros', 'chicala', 'samba', 'catambor', 'independencia', 'cidadela', 'congolenses', 'saopaulo', 'sambizanga', 'hoji', 'cazenga', 'rangel', 'viana', 'zango', 'cacuaco', 'talatona', 'camama', 'kilamba', 'bita', 'benfica'];
 const CICLO = 1200, DURA = 480, ORDENS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], daSorte = n => PLACES[SITIOS[Math.floor(n * SITIOS.length)]];
 // Até NOVO valem as contas antigas: quem ainda tiver a página velha aberta tem de ver o mesmo que os outros
 const NOVO = Date.UTC(2026, 11, 27, 5), ANTES = [['cabaz', 'chuva'], ['dobro', 'modo'], ['festa', 'corrida']], DEPOIS = [['cabaz', 'chuva', 'carrinha', 'mala'], ['dobro', 'modo', 'modo'], ['festa', 'corrida', 'bola']];
 const NOVO2 = Date.UTC(2026, 11, 29, 6), SOZINHOS = [['cabaz', 'camiao', 'chuva', 'quente', 'carrinha', 'buzio', 'mala'], ['dobro', 'modo', 'modo', 'modo'], ['festa', 'meta', 'corrida', 'kalema', 'bola', 'procurado']];
+const NOVO3 = Date.UTC(2026, 11, 31, 7), COMGRANDES = [SOZINHOS[0], SOZINHOS[1], [...SOZINHOS[2], 'mare', 'infiltrado', 'geradores', 'festao', 'carnaval']];
 // O que sai do grupo g na hora h: um baralho por cada volta, e o primeiro de uma volta nunca é o último da anterior
 const baralho = (g, b, S) => { const L = [...S[g]]; for (let i = L.length; i > 1;) { const j = Math.floor(acaso(b * 8 + i, 95 + g) * i--); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const saida = (g, h, S) => { const n = S[g].length, b = Math.floor(h / n), L = baralho(g, b, S); if (L[0] === baralho(g, b - 1, S)[n - 1]) [L[0], L[1]] = [L[1], L[0]]; return L[h % n]; };
 export const automatico = k => {
-  const h = Math.floor(k / 3), g = ORDENS[Math.floor(acaso(h, 91) * 6)][k % 3], t0 = (k * CICLO + 300) * 1000, novo = t0 >= NOVO, v = novo ? saida(g, h, t0 >= NOVO2 ? SOZINHOS : DEPOIS) : ANTES[g][acaso(k, 93) < 0.5 ? 0 : 1], p = COM_SITIO.includes(v) ? daSorte(acaso(k, 92)) : null, m = v === 'modo' ? MODOS[Math.floor(acaso(k, 94) * (t0 >= NOVO2 ? MODOS.length : novo ? 10 : 4))] : null;
+  const h = Math.floor(k / 3), g = ORDENS[Math.floor(acaso(h, 91) * 6)][k % 3], t0 = (k * CICLO + 300) * 1000, novo = t0 >= NOVO, v = novo ? saida(g, h, t0 >= NOVO3 ? COMGRANDES : t0 >= NOVO2 ? SOZINHOS : DEPOIS) : ANTES[g][acaso(k, 93) < 0.5 ? 0 : 1], p = COM_SITIO.includes(v) ? daSorte(acaso(k, 92)) : null, m = v === 'modo' ? MODOS[Math.floor(acaso(k, 94) * (t0 >= NOVO2 ? MODOS.length : novo ? 10 : 4))] : null;
   return comSitio({ i: 'auti' + k.toString(36), k: v, t0, t1: t0 + DURA * 1000, n: m?.n || '', auto: true, x: p ? p.x : null, z: p ? p.z : null, q: QUANTOS[v]?.[2] || 12, kz: PAGAM[v] || 0, ...(m && { R: m.R }) });
 };
 // Como se chama cada um, no jogo e no painel. Quem marca pode dar-lhe outro nome
 const CHAMA = { cabaz: 'Caça ao kumbu', chuva: 'Chuva de kumbu', festa: 'Festa de rua', corrida: 'Corrida de rua', modo: 'Modo especial', apagao: 'Falta de luz', carrinha: 'Carrinha furada', mala: 'Malas perdidas', bola: 'Penáltis na rua', ano: 'Passagem de ano', meta: 'Corrida relâmpago', buzio: 'Búzio dourado', quente: 'A mala quente', procurado: 'Procurado', camiao: 'Camião de dinheiro', kalema: 'A Grande Kalema', mare: 'O Chão é Maré', infiltrado: 'O Infiltrado', geradores: 'Apagão Total', festao: 'A Maior Festa da Banda', carnaval: 'Carnaval da Banda' };
 export const titulo = e => e.n || (e.k === 'dobro' ? (e.kz === 2 ? 'Ganhos a dobrar' : `Ganhos ×${String(e.kz).replace('.', ',')}`) : CHAMA[e.k]);
-const JUNTA = new Set([...COM_SITIO, 'chuva', 'procurado', ...Object.keys(FIXOS)]), tapa = (o, e) => o.t0 < e.t1 && o.t1 > e.t0 && (o.k === e.k || o.k === 'ano' || (JUNTA.has(e.k) && JUNTA.has(o.k)) || (e.k === 'modo' && o.k === 'dobro'));
+const JUNTA = new Set([...COM_SITIO, 'chuva', 'procurado', ...Object.keys(FIXOS)]), palco = e => e.k === 'festao' || e.k === 'carnaval', /* o desfile e a festa grande são no mesmo sítio da passagem de ano: ficam longe dela */ tapa = (o, e) => (o.k === 'ano' && palco(e) && o.t0 - 27e5 < e.t1 && o.t1 + 6e5 > e.t0) || o.t0 < e.t1 && o.t1 > e.t0 && (o.k === e.k || o.k === 'ano' || (JUNTA.has(e.k) && JUNTA.has(o.k)) || (e.k === 'modo' && o.k === 'dobro'));
 // O que está a decorrer e o que vem a seguir, por ordem. E: os marcados por alguém; T: que horas são, em milésimos; n: quantos dos outros se querem
 export function programa(E, T, n = 2, sozinhos = true) { const L = E.filter(e => e.t1 > T), D = sozinhos ? datas(T).filter(d => d.t0 - T < 864e5 && !E.some(o => (o.k === 'ano' || o.k === d.k) && tapa(o, d))) : [], X = [...E, ...D]; L.push(...D); if (sozinhos) for (let k = Math.floor((T / 1000 - 300) / CICLO), m = 0; m < n; k++) { const e = automatico(k); if (e.t1 <= T) continue; m++; if (!X.some(o => tapa(o, e))) L.push(e); } return L.sort((a, b) => a.t0 - b.t0); }
 
@@ -112,9 +113,10 @@ export class Comum {
   get dias() { return Math.floor(this.seg / DIA_SEG); }
   get semana() { return this.dias % 7; }
   // Na passagem de ano o relógio da cidade é o verdadeiro: faltam para a meia-noite os mesmos segundos que faltam cá fora, e o céu está limpo
-  hora() { const a = this.ano; return a ? ((24 - (badalada(a) - this.agora) / HORA) % 24 + 24) % 24 : this.regra('hora') ?? horaDe(this.seg % DIA_SEG); }
+  // breu: quem está no Apagão Total vê noite, seja que hora for na cidade (acontece/geradores.js)
+  hora() { const a = this.ano; return this.breu && !a ? this.breu : a ? ((24 - (badalada(a) - this.agora) / HORA) % 24 + 24) % 24 : this.regra('hora') ?? horaDe(this.seg % DIA_SEG); }
   tempo() {
-    if (this.ano) return 'limpo'; const f = this.regra('tempo'); if (f) return f; const t = j => { const r = acaso(j, 71), h = horaDe(j * 240 % DIA_SEG); return r < 0.56 ? 'limpo' : r < 0.77 ? 'nublado' : r < 0.89 ? 'chuva' : h < 10 || h > 20 ? 'cacimbo' : 'nublado'; }, k = Math.floor(this.seg / 240), w = t(k);
+    if (this.ano || this.breu) return 'limpo'; const f = this.regra('tempo'); if (f) return f; const t = j => { const r = acaso(j, 71), h = horaDe(j * 240 % DIA_SEG); return r < 0.56 ? 'limpo' : r < 0.77 ? 'nublado' : r < 0.89 ? 'chuva' : h < 10 || h > 20 ? 'cacimbo' : 'nublado'; }, k = Math.floor(this.seg / 240), w = t(k);
     return w === 'chuva' && t(k - 1) === 'chuva' && t(k - 2) === 'chuva' ? 'nublado' : w; /* nunca mais de oito minutos de chuva seguidos */
   }
   // Relâmpagos: todos os vêem ao mesmo tempo. Devolve o número do pedaço de tempo em que cai um, ou nada
@@ -129,7 +131,7 @@ export class Comum {
   // ---------- Faltas de luz ----------
   // A cidade partida em quadrados: em cada noite, uns ficam às escuras e outros não. Devolve o corte que apanha quem está em (x, z)
   corte(x, z, FRACA) {
-    if (this.ano) return null;
+    if (this.ano || this.breu) return null;
     for (const e of this.E) if (e.k === 'apagao' && e.x !== null && this.agora >= e.t0 && this.agora < e.t1 && Math.hypot(e.x - x, e.z - z) < 280) return { i: e.i, x: e.x, z: e.z, r: 240, falta: (e.t1 - this.agora) / 1000 };
     const h = this.hora(); if (h < 19.4 || h > 23.8 || this.regra('hora') !== null) return null; const L = 240, D = this.dias, I = Math.floor(x / L), J = Math.floor(z / L), s = segDe(h); let q = null, f = 0; /* se dois se tocarem, vale aquele onde se está mais dentro */
     for (let i = I - 1; i <= I + 1; i++) for (let j = J - 1; j <= J + 1; j++) { const n = (D % 100000) * 256 + (i + 8) * 16 + j + 8, a = (i + 0.5) * L, b = (j + 0.5) * L, r = 170 + acaso(n, 4) * 45, m = r + 60 - Math.hypot(a - x, b - z); if (m <= f) continue; const k = FRACA[zona(a, b)?.id] || 0; if (acaso(n, 1) >= 0.26 * k) continue; const t = s - segDe(19.5 + acaso(n, 2) * 3.4), dura = 48 + acaso(n, 3) * 42; if (t >= 0 && t < dura - 6) { f = m; q = { i: 'n' + n, x: a, z: b, r, falta: dura - t }; } }

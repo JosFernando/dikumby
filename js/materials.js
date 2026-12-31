@@ -17,6 +17,8 @@ export const U = {
   uCorte: { value: new THREE.Vector4(0, 0, 0, 0) },
   // Ilha com gerador no meio do escuro: x, z, raio e força
   uFica: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // Geradores acesos no meio do escuro, cada um com a rua à volta (acontece/geradores.js): x, z, altura do chão e força. uAcesoN 0: não há nenhum
+  uAceso: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uAcesoN: { value: 0 },
   // Clarão: a luz de um tiro, de uma explosão ou de uma faísca (posição e alcance; cor). Ver fx.luz
   uRaioP: { value: new THREE.Vector4(0, 0, 0, 0) }, uRaioC: { value: new THREE.Vector3() },
   // Dentro das salas (ver interior.js): luz de base, até seis focos e acerto da exposição
@@ -35,12 +37,13 @@ vec3 skyLUT(vec3 d){ float el=asin(clamp(d.y,-1.,1.))/1.5707963; return texture2
 `;
 const F_PARS = /* glsl */`
 varying vec3 vWP;
-uniform float uTime,uNight,uWet,uRain,uFogD,uFogH,uMar; ${BAIA_GLSL} uniform sampler2D uLamp,uNoise,uOcc,uShH,uCity; uniform vec3 uSunDir,uSunCol; uniform highp sampler2DArray uTex,uTexN; uniform float uDentro,uEx; uniform vec3 uSala,uFocoC[6],uRaioC; uniform vec4 uFocoP[6],uCorte,uFica,uRaioP;
+uniform float uTime,uNight,uWet,uRain,uFogD,uFogH,uMar; ${BAIA_GLSL} uniform sampler2D uLamp,uNoise,uOcc,uShH,uCity; uniform vec3 uSunDir,uSunCol; uniform highp sampler2DArray uTex,uTexN; uniform float uDentro,uEx; uniform vec3 uSala,uFocoC[6],uRaioC; uniform vec4 uFocoP[6],uCorte,uFica,uRaioP,uAceso[6]; uniform float uAcesoN;
 ${SKY_FN}
 float gSun=1.;
-float corte(vec2 p){ return uCorte.w<=0.?1.:max(1.-(1.-smoothstep(uCorte.z-9.,uCorte.z+9.,distance(p,uCorte.xy)))*smoothstep(.04,.3,uCorte.w),uFica.w*(1.-smoothstep(uFica.z*.55,uFica.z,distance(p,uFica.xy)))); }
+float aceso(vec2 p,float y){ float s=0.; if(uAcesoN>0.) for(int i=0;i<6;i++){ vec4 a=uAceso[i]; if(a.w>0.){ float d=1.-min(distance(p,a.xy)/17.,1.); s+=a.w*d*d*exp(-max(y-a.z-4.,0.)*.16); } } return s; }
+float corte(vec2 p){ return uCorte.w<=0.?1.:max(uAcesoN>0.?min(1.,aceso(p,-99.)*3.):0.,max(1.-(1.-smoothstep(uCorte.z-9.,uCorte.z+9.,distance(p,uCorte.xy)))*smoothstep(.04,.3,uCorte.w),uFica.w*(1.-smoothstep(uFica.z*.55,uFica.z,distance(p,uFica.xy))))); }
 float corteJ(vec2 p,float h){ return uCorte.w>0.&&distance(p,uCorte.xy)<uCorte.z&&uFica.w*step(distance(p,uFica.xy),uFica.z*.8)<.5?mix(h<.45?.1+.03*sin(uTime*8.+h*150.)*sin(uTime*5.3+h*61.):0.,1.+1.6*smoothstep(.05,0.,h-uCorte.w),step(uCorte.w,h)):1.; }
-vec3 lampLight(vec3 p){ if(uNight<.004) return vec3(0.); vec2 uv=${uvMundo('p.xz')}; vec3 l=texture2D(uLamp,uv).rgb; l*=l; l/=1.+max(max(l.r,l.b)-.3,0.)*1.5; /* onde se juntam vários candeeiros não queima */ return l*exp(-max(p.y-1.-texture2D(uOcc,uv).a*80.,0.)*.16)*uNight*8.5*corte(p.xz); }
+vec3 lampLight(vec3 p){ if(uNight<.004) return vec3(0.); vec2 uv=${uvMundo('p.xz')}; vec3 l=texture2D(uLamp,uv).rgb; l*=l; l/=1.+max(max(l.r,l.b)-.3,0.)*1.5; /* onde se juntam vários candeeiros não queima */ return l*exp(-max(p.y-1.-texture2D(uOcc,uv).a*80.,0.)*.16)*uNight*8.5*corte(p.xz)+(uAcesoN>0.?vec3(1.,.72,.4)*2.6*aceso(p.xz,p.y):vec3(0.)); }
 vec3 airFog(vec3 col, vec3 wp){ vec3 rd=wp-cameraPosition; float d=length(rd); rd/=max(d,1e-3); float k=rd.y*uFogH; k=abs(k)<1e-5?1e-5:k;
   float a=uFogD*exp(-max(cameraPosition.y,0.)*uFogH)*(1.-exp(-clamp(d*k,-20.,20.)))/k; float f=1.-exp(-max(a,0.));
   return mix(col, skyLUT(normalize(vec3(rd.x,max(rd.y,0.)+0.035,rd.z))), clamp(f,0.,1.)); }
