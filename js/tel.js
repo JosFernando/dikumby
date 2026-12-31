@@ -14,7 +14,7 @@ const TECLA = { 'Espaço': 'Space', Shift: 'ShiftLeft', Ctrl: 'ControlLeft', Tab
 const BOTAO = { Saltar: 'salta', Bater: 'bate', 'Pontapé': 'pontape', Esquivar: 'esquiva', Guarda: 'guarda', Apontar: 'mira', Disparar: 'dispara', Atirar: 'atira', Recarregar: 'recarrega', Cabo: 'cabo', Entrar: 'carro', Sair: 'sai', Mergulhar: 'mergulha', Mais: 'mais', 'Telemóvel': 'fone', 'Cão': 'cao', 'Rádio': 'radio', 'Música': 'musica', Lanterna: 'lanterna', Luzes: 'farol', Falar: 'fala', Buzina: 'buzina', Nitro: 'nitro', Gestos: 'gesto', Mapa: 'mapa', Vista: 'vista', Capota: 'capota', Mochila: 'mochila', Endireitar: 'vira' };
 // O que está na gaveta «Mais»: [tecla, desenho, nome, está ligado?, só aparece se…]
 const GAVETA = {
-  pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['KeyH', 'mochila', 'Mochila'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
+  pe: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyV', 'gesto', 'Gestos'], ['KeyL', 'lanterna', 'Lanterna', g => g.n.m.apagao?.tocha], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
   roda: [['KeyR', 'radio', 'Rádio'], ['KeyL', 'farol', 'Luzes', g => g.player.car?.lightsOn], ['KeyO', 'capota', 'Capota', g => g.player.car?.asp?.capAlvo, g => !!g.n.m.capota?.meu()], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['KeyH', 'buzina', 'Buzina'], ['Ajuda', 'ajuda', 'Comandos']],
   resto: [['KeyC', 'vista', 'Vista'], ['KeyU', 'musica', 'Música'], ['KeyM', 'mapa', 'Mapa'], ['Ajuda', 'ajuda', 'Comandos']],
 };
@@ -31,7 +31,7 @@ const AJUDA = [
   ['', 'Travar a câmara', 'O cadeado azul: a personagem olha para onde tu olhas.'], ['cabo', 'Cabo', 'Aparece quando há algo para puxar.'],
   ['acelera', 'Conduzir', 'A alavanca da esquerda vira. À direita tens acelerar e travar. Com o carro parado, o travar passa a marcha-atrás.'], ['nitro', 'Nitro e buzina', 'Aparece por cima do acelerador quando está cheio. A buzina está em Mais.'],
   ['mapa', 'Mapa', 'Toca no mapa do canto. Um toque marca o destino.'], ['fone', 'Telemóvel', 'Mensagens, contactos, banco e o que há para fazer.'],
-  ['mais', 'Mais', 'Mochila com comida e ferramentas, vista, música, gestos e lanterna. No carro: rádio, luzes e buzina.'], ['cao', 'Cão', 'Aparece quando tens um. Um toque chama-o, segurar dá ordens.'],
+  ['mochila', 'Mochila', 'O que levas: comida, prendas e ferramentas. O número diz quantas coisas lá vão.'], ['mais', 'Mais', 'Vista, música, gestos e lanterna. No carro: rádio, luzes e buzina.'], ['cao', 'Cão', 'Aparece quando tens um. Um toque chama-o, segurar dá ordens.'],
 ];
 const IPHONE = 'No iPhone, para ecrã inteiro: Partilhar e «Adicionar ao ecrã principal».';
 

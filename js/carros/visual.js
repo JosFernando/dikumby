@@ -104,7 +104,7 @@ export class Aspecto {
   }
   veste() {
     const n = this.n; if (n > 1 || n < 0) return; const b = carGeo(this.v.kind, n), u = b.userData; let q; if (this.mossas.length || this.fora.size || this.pecas.size || this.v.S.capota) q = this.propria(n, b); else q = u.par || (u.par = [troco(b, 0, n ? u.total : u.nOp), !n && u.total > u.nOp ? troco(b, u.nOp, u.total - u.nOp) : null]);
-    this.mesh.geometry = q[0]; this.vid.visible = !!q[1]; if (q[1]) this.vid.geometry = q[1]; for (const p of this.pecas.values()) p.monta(n);
+    this.mesh.geometry = q[0]; this.vid.visible = !!q[1]; if (q[1]) this.vid.geometry = q[1]; for (const p of this.pecas.values()) p.monta(n); this.bl?.acerta();
   }
   // Nomes que saem do corpo neste nível. No nível médio o vidro é chapa: só sai com a porta dele
   sem(n) { const t = this.v.kind, s = new Set(); if (this.v.S.capota) { if (this.semVidros) { s.add('v_fe').add('v_fd'); if (this.aberta) s.add('capota').add('v_vt'); } if (!this.aberta) s.add('capotaA'); } for (const L of [this.fora, this.pecas.keys()]) for (const k of L) { if (k[0] === 'v') { if (!n) s.add(k); } else { s.add(k); const v = vidroDe(t, k); if (v) s.add(v); } } return s; }
@@ -153,9 +153,11 @@ export class Aspecto {
   }
   // Tudo pelos ares (explosão)
   rebenta() { if (this.v.S.capota && !this.aberta) { this.pecas.get('capota')?.fim(); this.pecas.delete('capota'); this.fora.add('capota').add('v_vt'); this.vers++; this.sujo = true; } for (const n of ['capo', 'mala', 'pfe', 'pfd', 'pte', 'ptd', 'pcf', 'pct']) if (Math.random() < 0.75) this.larga(n, 2.6); for (const n of ['v_pb', 'v_vt', 'v_fe', 'v_fd', 'v_te', 'v_td']) this.parte(n); this.mat.userData.uPart.value.set(1, 1, 1, 1); this.mat.userData.uGasto.value.set(0.9, 0, 0, 3); }
-  anda(dt) { if (this.pecas.size) for (const [k, p] of this.pecas) { const r = p.anda(dt); if (r === 'fecha') { p.fim(); this.pecas.delete(k); this.vers++; this.sujo = true; if (!p.mudo) this.somPorta('carroFecha'); } else if (r === 'pronta') { p.fim(); this.pecas.delete(k); this.aberta = !!p.alvo; this.vers++; this.sujo = true; this.somCapota(true); } else if (r === 'cai') this.larga(k); } if (this.sujo) { this.sujo = false; this.veste(); } }
+  // A blindagem que se vê (carros/blindado.js), só nos carros que a têm. calada: vinha de fábrica, por dentro da chapa
+  blindagem() { const v = this.v, k = v.calada || v.S.police || !v.S.roof ? 0 : v.blinda | 0; if (this.nBl === k || (k && (this.n > 1 || this.n < 0 || !temGeo(v.kind, 0)))) return; this.nBl = k; this.bl?.fim(); this.bl = null; if (k) import('./blindado.js').then(m => { if (this.morto || this.nBl !== k) return; this.bl?.fim(); this.bl = new m.Blindado(this, k); }, () => { this.nBl = undefined; }); }
+  anda(dt) { if (this.v.blinda || this.bl) this.blindagem(); if (this.pecas.size) for (const [k, p] of this.pecas) { const r = p.anda(dt); if (r === 'fecha') { p.fim(); this.pecas.delete(k); this.vers++; this.sujo = true; if (!p.mudo) this.somPorta('carroFecha'); } else if (r === 'pronta') { p.fim(); this.pecas.delete(k); this.aberta = !!p.alvo; this.vers++; this.sujo = true; this.somCapota(true); } else if (r === 'cai') this.larga(k); } if (this.sujo) { this.sujo = false; this.veste(); } }
   arranja() { for (const p of this.pecas.values()) p.fim(); this.pecas.clear(); this.aberta = this.capAlvo; this.fora.clear(); this.mossas.length = 0; this.esf = {}; this.liberta(); this.vers++; const u = this.mat.userData; u.uPart.value.set(0, 0, 0, 0); u.uGasto.value.set(...this.novoG); u.uDirt.value = 0; this.feito |= 2; this.veste(); }
-  fim() { const D = this.g.desenho; if (D) for (let i = D.soltas.length - 1; i >= 0; i--) if (D.soltas[i].A === this) { D.soltas[i].fim(); D.soltas.splice(i, 1); } for (const p of this.pecas.values()) p.fim(); this.g.scene.remove(this.mesh); this.liberta(); if (LIVRES.length < 48) LIVRES.push(this.mat); else this.mat.dispose(); this.morto = true; }
+  fim() { const D = this.g.desenho; if (D) for (let i = D.soltas.length - 1; i >= 0; i--) if (D.soltas[i].A === this) { D.soltas[i].fim(); D.soltas.splice(i, 1); } for (const p of this.pecas.values()) p.fim(); this.bl?.fim(); this.bl = null; this.g.scene.remove(this.mesh); this.liberta(); if (LIVRES.length < 48) LIVRES.push(this.mat); else this.mat.dispose(); this.morto = true; }
 }
 
 // ---------- Desenho por fotograma ----------

@@ -4,13 +4,13 @@
 // Contas no espaço da raiz do corpo, sem escala: +X esquerda, +Y cima, +Z frente.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../util.js';
-import { ARMA } from './lista.js';
+import { comX } from './lista.js';
 import { monta } from './modelos.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), EX = V(1, 0, 0), EY = V(0, 1, 0), EZ = V(0, 0, 1), IDENT = Q();
 // Centro do punho fechado no osso da mão, e os ossos por onde se passa para lá chegar
 const PUNHO_D = V(0.025, -0.085, 0.01), PUNHO_V = V(0.009, -0.082, 0.012), /* na primeira pessoa vê-se por trás: o punho entra na palma */ PUNHO_E = V(-0.025, -0.085, 0.01), OMBRO = [0, 1, 2, 8], CAD_D = [0, 1, 2, 8, 9], CAD_E = [0, 1, 2, 5, 6], CINTO = V(0.17, 0.95, 0.12), QV = Q();
 // Primeira pessoa, a contar dos olhos (+X esquerda, +Y cima, +Z frente): [à anca, a correr, a recarregar], para curtas e compridas; olho: a altura da linha de mira de cada arma
-const ANCA = [[-0.1, -0.165, 0.37], [-0.118, -0.188, 0.235]], CORRE = [[-0.13, -0.235, 0.32], [-0.08, -0.25, 0.26]], CARREGA = [[-0.05, -0.17, 0.35], [-0.09, -0.19, 0.25]], OLHO = { bengo: 0.0855, cunene: 0.1035, marimbondo: 0.1125, pacaca: 0.0995, quissama: 0.135, namibe: 0.158 };
+const ANCA = [[-0.1, -0.165, 0.37], [-0.118, -0.188, 0.235]], CORRE = [[-0.13, -0.235, 0.32], [-0.08, -0.25, 0.26]], CARREGA = [[-0.05, -0.17, 0.35], [-0.09, -0.19, 0.25]], OLHO = { bengo: 0.0855, cunene: 0.1035, marimbondo: 0.1125, pacaca: 0.0995, quissama: 0.135, namibe: 0.158, keve: 0.0925, lucala: 0.0945, catumbela: 0.1105, cuando: 0.1235, cubango: 0.1245, moxico: 0.16 };
 // Movimentos em que as mãos têm mais que fazer do que segurar na arma
 const LARGA = /^(ergue|rola|transpoe|trepa|puxado|projecta|solta|agarra|empurrao|lanca|aterra)/;
 const p0 = V(), p1 = V(), p2 = V(), p3 = V(), p4 = V(), q0 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), qi = Q();
@@ -26,12 +26,12 @@ export class NaMao {
     // P, QL: sítio e rotação da arma na raiz; molas do recuo: para trás (z), para cima (u) e para o lado (l)
     this.P = V(); this.QL = Q(); this.z = this.vz = this.u = this.vu = this.l = this.vl = 0; this.sl = 0; this.bo = -1; this.R = null; this.vD = V(); this.vE = V(); this.wE = 1; this.volta = this.vaiV = 0; this.solta = 0;
   }
-  poe(id) {
-    if (id === this.id) return; const b = this.b; this.tira(); this.id = id; const a = ARMA[id]; if (!a || a.tipo === 'mao') return; this.a = a; this.m = monta(this.g, id); if (!this.m) { this.a = null; return; } this.I = this.m.info;
+  poe(id, x = 0) {
+    if (id === this.id && x === this.x) return; const b = this.b; this.tira(); this.id = id; this.x = x; const a = comX(id, x); if (!a || a.tipo === 'mao') return; this.a = a; this.m = monta(this.g, id, x); if (!this.m) { this.a = null; return; } this.I = this.m.info;
     // Rotação da arma dentro da mão: o cano segue os dedos, o topo segue o polegar, e o punho da arma enche a palma
     this.qMao = Q().setFromAxisAngle(EX, this.I.deP ? Math.PI / 2 + 0.25 : Math.PI / 2 - (this.I.ang || 0)); this.qMaoI = this.qMao.clone().invert(); this.k = this.kR = 0; this.R = null; this.bo = -1; this.sl = 0; this.z = this.vz = this.u = this.vu = this.l = this.vl = 0; this.volta = this.vaiV = 0; if (b) this.prende(b);
   }
-  tira() { this.larga(true); this.m?.removeFromParent(); this.m = this.a = this.I = null; this.id = null; this.R = null; }
+  tira() { this.larga(true); this.m?.removeFromParent(); this.m = this.a = this.I = null; this.id = null; this.x = 0; this.R = null; }
   prende(b) { this.larga(true); this.b = b; this.omOk = false; b.bones[10].add(this.m); this.m.position.copy(PUNHO_D); this.m.quaternion.copy(this.qMao); }
   // Mãos livres outra vez; de repente, quando o corpo muda ou a arma vai embora
   larga(ja) { const b = this.b; if (!b) return; if (this.on) { this.on = false; b.segura('E', null); b.segura('D', null); } if (ja) { b.bones[7].quaternion.identity(); b.bones[10].quaternion.identity(); } }
@@ -50,7 +50,7 @@ export class NaMao {
     let c = 0; if (I.recua) { this.sl = Math.max(0, this.sl - dt * 14); c = I.recua * Math.sin(Math.min(1, this.sl) * Math.PI * 0.5); } if (this.bo >= 0) { this.bo += dt; const u = (this.bo - 0.2) / Math.min(0.55, a.cad * 0.55); if (u > 1) this.bo = -1; else if (u > 0) c = I.bomba * Math.sin(u * Math.PI); }
     this.vai = c; const R = this.R; if (R) { R.t += dt; if (R.t >= R.d) this.para(); } if (this.volta < this.vaiV) this.volta = Math.min(this.vaiV, this.volta + dt * 14); const u = R ? R.t / R.d : 0;
     if (R && R.modo === 'pente' && u > 0.76 && u < 0.9) c = Math.max(c, (I.recua || 0.05) * Math.sin((u - 0.76) / 0.14 * Math.PI));
-    if (m.corre) { if (I.roda) { const ab = R?.modo === 'tambor' ? smooth(0.06, 0.16, u) * (1 - smooth(0.86, 0.95, u)) : 0; m.corre.position.set(I.roda[0] + ab * 0.036, I.roda[1] - ab * 0.012, I.roda[2]); m.corre.rotation.z = this.volta; } else { m.corre.position.z = -c; if (I.ferrolho) m.corre.rotation.z = c > 0.001 ? 0.5 * smooth(0, 0.02, c) : 0; } }
+    if (m.corre) { if (I.quebra) { /* os canos descaem para se meterem os cartuchos */ m.corre.rotation.x = R ? 0.64 * smooth(0.05, 0.18, u) * (1 - smooth(0.8, 0.9, u)) : 0; } else if (I.roda) { const ab = R?.modo === 'tambor' ? smooth(0.06, 0.16, u) * (1 - smooth(0.86, 0.95, u)) : 0; m.corre.position.set(I.roda[0] + ab * 0.036, I.roda[1] - ab * 0.012, I.roda[2]); m.corre.rotation.z = this.volta; } else { m.corre.position.z = -c; if (I.ferrolho) m.corre.rotation.z = c > 0.001 ? 0.5 * smooth(0, 0.02, c) : 0; } }
     if (m.pente && R?.modo === 'pente') { const an = a.longa ? 0.1 : I.ang, sai = smooth(0.12, 0.24, u), entra = smooth(0.5, 0.66, u), f = u < 0.38 ? sai : 1 - entra; m.pente.visible = u < 0.25 || u > 0.47; m.pente.position.set(0, -Math.cos(an) * 0.15 * f, -Math.sin(an) * 0.15 * f); }
   }
   // Onde está a mão esquerda enquanto se recarrega: pontos na arma ('a') ou no corpo ('c')
@@ -70,7 +70,7 @@ export class NaMao {
     if (pv) {
       // Na primeira pessoa a arma mede-se a partir dos olhos: à anca do lado direito, atravessada a correr, e com a mira mesmo à frente do olho a apontar
       const l = L ? 1 : 0, e = smooth(0, 1, this.kv = damp(this.kv, pv.mira && !R ? 1 : 0, L ? 11 : 14, dt)), A = ANCA[l], c = CORRE[l], f = 1 - e * 0.85; co = smooth(0, 1, this.kr) * (1 - k) * (1 - e); QV.setFromAxisAngle(EX, -pv.pit); yaw = lerp(0.045, L ? 0.85 : 0.35, co) * (1 - e) - pv.sy * 0.016 * f; pit = lerp(0, L ? 0.3 : 0.55, co) + pv.sx * 0.014 * f; rol = lerp(-0.05, L ? -0.35 : 0.1, co) * (1 - e); eixo(q1, -pit - this.u * (1 - e * 0.45), yaw + this.l * (1 - e * 0.6), rol); this.QL.copy(QV).multiply(q1);
-      p0.set(lerp(A[0], c[0], co) * (1 - e) + Math.sin(b.ph) * lerp(0.009, 0.02, co) * an * f, lerp(lerp(A[1], c[1], co), -(OLHO[a.id] ?? I.cano[1] + 0.03), e) - Math.cos(b.ph * 2) * lerp(0.006, 0.014, co) * an * f + Math.sin(b.fol || 0) * 0.0022 * f, lerp(lerp(A[2], c[2], co), L ? 0.3 : 0.41, e)); P.copy(p0).applyQuaternion(QV).add(pv.o);
+      p0.set(lerp(A[0], c[0], co) * (1 - e) + Math.sin(b.ph) * lerp(0.009, 0.02, co) * an * f, lerp(lerp(A[1], c[1], co), -(a.ponto && I.trilho ? I.trilho[0] + 0.0225 : OLHO[a.id] ?? I.cano[1] + 0.03), e) - Math.cos(b.ph * 2) * lerp(0.006, 0.014, co) * an * f + Math.sin(b.fol || 0) * 0.0022 * f, lerp(lerp(A[2], c[2], co), L ? 0.3 : 0.41, e)); P.copy(p0).applyQuaternion(QV).add(pv.o);
     } else if (L) {
       // Em baixo e atravessada; a correr, erguida ao peito
       const kr = this.kr; yaw = lerp(lerp(0.8, 1.0, kr), ya, k); pit = lerp(lerp(-0.52, 0.5, kr), pa, k); rol = lerp(lerp(-0.12, -0.3, kr), 0, k); eixo(this.QL, -pit - this.u, yaw + this.l * 0.6, rol); q1.copy(this.QL); p2.set(...I.coronha).applyQuaternion(q1); p2.multiplyScalar(-1).add(B); /* coronha no ombro */ p0.set(lerp(-0.17, -0.14, kr) + lado, O.y - lerp(0.37, 0.31, kr) + bal, O.z + lerp(0.16, 0.22, kr)); P.lerpVectors(p0, p2, k);

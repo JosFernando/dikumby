@@ -8,7 +8,7 @@ import { ACOES } from '../golpes.js';
 import { Tirar } from '../carros/tirada.js';
 import { el } from '../nucleo.js';
 import { clamp } from '../util.js';
-const { hypot, atan2, sin, cos, min, max, round, floor, abs, random } = Math, ZONAS = ['tronco', 'cabeca', 'pernas'], TIPOS = ['bala', 'chumbo', 'carro'], ARMAS = { cassetete: 1.5, chave: 1.4, catana: 2 }, EFEITOS = ['bateu', 'esquivado', 'bloqueado', 'contra', 'tonto', 'caiu'], RITMO = 130; // dano por segundo que uma só pessoa pode fazer
+const { hypot, atan2, sin, cos, min, max, round, floor, abs, random } = Math, ZONAS = ['tronco', 'cabeca', 'pernas'], TIPOS = ['bala', 'chumbo', 'carro'], ARMAS = { cassetete: 1.5, chave: 1.4, catana: 2, pau: 1.4 }, EFEITOS = ['bateu', 'esquivado', 'bloqueado', 'contra', 'tonto', 'caiu'], RITMO = 130; // dano por segundo que uma só pessoa pode fazer
 
 export default class Fogo {
   constructor(g) {

@@ -21,6 +21,7 @@ const CSS = `
 #vname.nao{visibility:hidden}
 #fcarro{position:absolute;right:24px;bottom:196px;display:flex;align-items:center;gap:14px;text-align:right;opacity:0;text-shadow:0 2px 6px rgba(14,20,24,.75)}
 #fcarro.on{animation:nome 4.8s both}
+body.nomecarro #vis{bottom:300px}
 @media (max-height:660px){body.nomecarro #presentes{opacity:0}}
 #fcarro img{width:62px;height:62px;filter:drop-shadow(0 2px 4px rgba(14,20,24,.6))}
 #fcarro span{display:block;font:700 17px/1.1 var(--ui)}
@@ -54,14 +55,14 @@ export default class Frota {
   // só quando é preciso: f frase e d destino (candongueiros), h saúde, s sujidade, g gasto, u afinação, n nitro, p pneus furados
   ficha(v) {
     if (!v?.asp || !existe(v.kind)) return null; const u = v.mat.userData, w = u.uGasto.value, h = v.dead ? 0 : Math.round(v.health), p = v.wheels.reduce((s, k, i) => s + (k.furo ? 1 << i : 0), 0), o = { t: v.kind, c: '#' + cor.set(v.color).getHexString(), m: v.matricula, x: arr(v.pos.x, 10), z: arr(v.pos.z, 10), y: arr(Math.atan2(v.fwd.x, v.fwd.z)), s: arr(u.uDirt.value), g: [arr(w.x), arr(w.y), arr(w.z), Math.round(w.w)] };
-    if (v.S.candongo) { o.f = v.frase; o.d = v.destino; } if (h < 100) o.h = h; if (v.tune !== 1) o.u = arr(v.tune); if (v.blinda) o.b = v.blinda; if (v.nitro < 0.95) o.n = arr(v.nitro); if (p) o.p = p; if (v.asp.capAlvo) o.k = 1; if (v.asp.cara) { o.r = v.asp.rosto; if (v.asp.feito) o.a = v.asp.feito; } return o;
+    if (v.S.candongo) { o.f = v.frase; o.d = v.destino; } if (h < 100) o.h = h; if (v.tune !== 1) o.u = arr(v.tune); if (v.blinda) o.b = v.blinda; if (v.calada) o.bc = 1; if (v.nitro < 0.95) o.n = arr(v.nitro); if (p) o.p = p; if (v.asp.capAlvo) o.k = 1; if (v.asp.cara) { o.r = v.asp.rosto; if (v.asp.feito) o.a = v.asp.feito; } return o;
   }
   // Faz um carro a partir de uma ficha. Não confia em nada do que lá vem. Não o regista como do jogador: serve também para os amigos
   deFicha(o, pos) {
     if (!o || typeof o !== 'object' || !existe(o.t)) return null; const x = num(pos?.x ?? o.x, -9000, 9000, NaN), z = num(pos?.z ?? o.z, -9000, 9000, NaN); if (Number.isNaN(x + z)) return null; const g = this.g, op = { matricula: placaValida(o.m) ? o.m : this.matricula(), capota: o.k === 1, rosto: Number.isInteger(o.r) && o.r > 0 ? o.r : 0, feito: o.a & 3 };
     if (Number.isInteger(o.f)) op.frase = clamp(o.f, 0, FRASES.length - 1); if (Number.isInteger(o.d)) op.destino = clamp(o.d, 0, DESTINOS.length - 1); if (Number.isFinite(o.s)) op.dirt = clamp(o.s, 0, 1); if (Array.isArray(o.g) && o.g.length === 4 && o.g.every(Number.isFinite)) op.gasto = [clamp(o.g[0], 0, 1), clamp(o.g[1], 0, 1), clamp(o.g[2], 0, 1), clamp(o.g[3], 0, 60)];
     const v = new Vehicle(g, o.t, typeof o.c === 'string' && /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : coresDe(o.t)[0], V().set(x, g.city.ground(x, z) + 0.04, z), num(pos?.yaw ?? o.y, -7, 7, 0), op); if (Number.isFinite(o.s)) v.mat.userData.uDirt.value = op.dirt;
-    v.health = Math.max(12, num(o.h, 0, 100, 100)); v.tune = num(o.u, 1, 1.6, 1); if (o.b) v.blinda = clamp(o.b | 0, 0, 3); v.nitro = num(o.n, 0, 1, 1); if (Number.isInteger(o.p)) v.wheels.forEach((k, i) => { if (o.p & 1 << i) { k.furo = 1; v.furos++; v.dents++; } }); v.ctl.hand = 1; return v;
+    v.health = Math.max(12, num(o.h, 0, 100, 100)); v.tune = num(o.u, 1, 1.6, 1); if (o.b) v.blinda = clamp(o.b | 0, 0, 4); if (o.bc === 1) v.calada = true; v.nitro = num(o.n, 0, 1, 1); if (Number.isInteger(o.p)) v.wheels.forEach((k, i) => { if (o.p & 1 << i) { k.furo = 1; v.furos++; v.dents++; } }); v.ctl.hand = 1; return v;
   }
   // e: { id, f ficha, v Vehicle ou null }
   regista(v, e = {}) { v.owned = v.keep = true; v.abandoned = false; v.meu = e; e.v = v; e.f = this.ficha(v); this.assinala(e); return e; }

@@ -49,7 +49,7 @@ export default class Lojas {
     }
     n.dica({ id: 'loja', grupo: 'Lojas', titulo: 'Tira e paga ao balcão', txt: 'Tira o que quiseres da estante ou do frigorífico e paga <b>ao balcão</b>.' });
     n.dica({ id: 'despensa', grupo: 'Lojas', titulo: 'Compras para casa', txt: 'Arruma-as na cozinha de casa: cozinhas sem pagar, até acabarem as doses.' });
-    n.dica({ id: 'comida', grupo: 'Lojas', titulo: 'O que levas para comer', txt: 'Está na mochila: <b>H</b>. Comer e beber dá vida e fôlego.', toque: 'Está na mochila: <b>Mais</b> e depois <b>Mochila</b>. Dá vida e fôlego.' });
+    n.dica({ id: 'comida', grupo: 'Lojas', titulo: 'O que levas para comer', txt: 'Está na mochila: <b>H</b>. Comer e beber dá vida e fôlego.', toque: 'Está na <b>mochila</b>, em cima à direita. Dá vida e fôlego.' });
     n.ouve('saiu', (id, s) => this.naRua(id, s)); n.ouve('devolveu', k => this.quites(k)); for (const q of ['morto', 'detido']) n.ouve(q, () => this.larga());
   }
   // De noite, com a porta fechada: arrombar (js/mod/roubos.js). fora: a que distância da parede está o sítio da porta
