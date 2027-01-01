@@ -141,9 +141,9 @@ export async function serve(m, e, o, alvo, yaw, { larg = 0.22, seg = 1.15 } = {}
 }
 export const traz = (m, e, o, de) => segura(m.g, e, o, de);
 // Senta uma pessoa num banco (a: { x, z }), a partir de onde está de pé, mesmo ao lado
-export async function sentaPessoa(m, e, a, yaw, alto = 0.44, seg = 0.85) {
-  e.face = false; e.st = 'idle'; e.wt = 1e9; e.ia = () => ({ tx: 0, tz: 0, sp: 0, yaw, k: 8 }); let t = 0; await m.espera(dt => (t += dt || 0) > 1.6 || abs(wrapAngle(e.yaw - yaw)) < 0.12); e.ia = null; e.yaw = yaw; const x0 = e.pos.x, z0 = e.pos.z; t = 0; e.gesto(POSE.mesa, 1e9);
-  await m.espera(dt => { t += dt || 0; const k = smooth(0, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); e.senta = max(0.01, (0.83 * (e.escala || 1) - alto) * k); return t >= seg || e.gone; });
+export async function sentaPessoa(m, e, a, yaw, alto = 0.44, seg = 1, pose = POSE.mesa) {
+  e.face = false; e.st = 'idle'; e.wt = 1e9; e.ia = () => ({ tx: 0, tz: 0, sp: 0, yaw, k: 8 }); let t = 0; await m.espera(dt => (t += dt || 0) > 1.6 || abs(wrapAngle(e.yaw - yaw)) < 0.12); e.ia = null; e.yaw = yaw; const x0 = e.pos.x, z0 = e.pos.z; let j = 0; t = 0; /* recua até ao banco e só no fim é que dobra os joelhos: senão via-se sentado no ar */
+  await m.espera(dt => { t += dt || 0; const k = smooth(0, 0.72, t / seg), h = smooth(0.42, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); if (h > 0 && !j) { j = 1; e.gesto(pose, 1e9); } e.senta = max(0.01, (0.83 * (e.escala || 1) - alto) * h); return t >= seg || e.gone; });
 }
 export async function levantaPessoa(m, e, a, seg = 0.7) { const x0 = e.pos.x, z0 = e.pos.z, s0 = e.senta || 0; let t = 0; e.gesto(0, 0); await m.espera(dt => { t += dt || 0; const k = smooth(0, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); e.senta = k < 1 ? max(0.01, s0 * (1 - k)) : 0; return t >= seg || e.gone; }); e.senta = 0; }
 

@@ -18,6 +18,7 @@ import { fogueira, gradeDaVala, P0, palco, poeGrade, VALA } from './fuga_sitios.
 import { Vigias } from './vigias.js';
 import { cil } from './guiao.js';
 import { abana, mergulha, prova } from './provador.js';
+import { Gerador, holofotes, lugares, ruaVazia } from './rua_de_tras.js';
 import { zona as bairroDe } from '../mapa.js';
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, NORTE = PI, SUL = 0, LESTE = PI / 2, OESTE = -PI / 2;
 const BON = 'Guarda Bonifácio', TOM = 'Guarda Tomás', BET = 'Tio Beto', TOR = 'Guarda da torre', CAC = 'Mestre Cacusso', AGE = 'Agente', RUA = { x: 1255, z: -598.5, yaw: 0 }, BEGE = '#e6e2d8';
@@ -90,20 +91,7 @@ async function cabo(m) {
 
 // ---------- 4. O holofote ----------
 const POSTO = { x: VALA.x, z: -677.35 }, Y = VALA.y, FAIXA = [-673.4, -669.5], noNicho = P => P.z > FAIXA[1] && abs(P.x - VALA.x) < VALA.w + 0.1, TRASEIRA = v => V(0, 0.5, -v.S.L / 2 - 0.05);
-// Os lugares de estacionar da rua de trás ficam guardados: senão nascia um furgão em cima do cabo
-function lugares(m, on) { m.vagas = on; const E = m.g.traffic.estac; if (E?.reserva) for (let x = 1219; x <= 1292; x += 3) for (const z of [-674.8, -685.2]) E.reserva(x, z, on); }
-// Enquanto se anda à volta da vala, a Rua do Polo Industrial fica vazia: nem carros, nem quem lá esteja parado a conversar
-function ruaVazia(m, on = true) { const g = m.g, T = g.traffic; if (m.vazia === undefined) { m.vazia = T.max; m.gente = g.densa ?? 1; m.noFim(() => { T.max = m.vazia; lugares(m, false); }); } T.max = on ? 0 : m.vazia; if (on !== !!m.vagas) lugares(m, on); g.density = on ? 0 : m.gente; if (!on) return; T.desocupa(1255, -680, 70); const perto = p => hypot(p.x - 1255, p.z + 676) < 62; for (const u of [...g.vehicles]) if (u !== m.d.v && u.ai && !u.keep && !u.owned && !u.remoto && u.driver !== 'player' && perto(u.pos)) { u.ai.larga?.(); u.remove(); } for (const e of [...g.peds.list]) if (!e.keep && !e.meu && !e.sala && !e.gone && perto(e.pos)) g.peds.remove(e); }
 function atras(m) { const g = m.g; calado(m); if (m.g.sky.hour < 21.95 || m.g.sky.hour > 23) m.hora(22); ruaVazia(m); const v = carrinha(m, POSTO.x, POSTO.z, NORTE); aoVolante(m, v); const f = poeGrade(g); f.emprestada = f.visible = true; m.noFim(() => poeGrade(g)); m.M.guards.length = 0; m.cuida(v, 'A carrinha do Tio Beto ficou em sucata'); return v; }
-// O gerador da Comarca trabalha, tosse, e enquanto tosse os holofotes apagam-se e ninguém ouve nada
-class Gerador {
-  constructor(m, W, bom = 5.6, mau = 3) { Object.assign(this, { m, g: m.g, W, bom, mau, t: bom, mal: false, s: 0 }); }
-  passo(dt) {
-    const g = this.g, A = g.audio, P = g.focus, v = clamp(1.15 - hypot(P.x - 1255, P.z + 650) / 90, 0.1, 1); this.t -= dt; this.s -= dt; if (this.t <= 0) { this.mal = !this.mal; this.t = this.mal ? this.mau : this.bom; this.s = 0; if (this.mal) g.vida.fala.diz({ x: 1251.5, y: Y + 3.2, z: -666.4 }, 'Cof! Cof! Cof!', 2.4, 0, 'gerador'); }
-    if (this.s <= 0) { if (this.mal) { this.s = 0.34 + random() * 0.25; A.burst?.(0.16, 210, 60, 0.42 * v); A.tone?.(74, 38, 0.2, 0.2 * v, 'sawtooth'); } else { this.s = 0.24; A.tone?.(58, 56, 0.27, 0.075 * v, 'sawtooth'); } } const on = !this.mal || this.t < 0.45 && ((this.t * 14) | 0) % 2 === 0; for (const F of this.W.F) F.on = on;
-  }
-}
-const holofotes = m => { const W = new Vigias(m, { enche: 0.85, vaza: 0.6, texto: 'Holofote em cima de ti' }), T = m.c.prisao.torres, h = Y + 9.1; W.farol([T[0][0], h, T[0][1] - 1.95], [[1233, -671.2, 0.3], [1258, -670.9, 0.3]], { raio: 2.5, vel: 4.6 }); W.farol([T[1][0], h, T[1][1] - 1.95], [[1278, -670.8, 0.2], [1243, -671.3, 0.3]], { raio: 2.5, vel: 4.2 }); return W; };
 const GATO = [['Ó da vala! Quem está aí?', 'Miau.', 'Ah. É só o gato.'], ['Outra vez esse gato?', 'Miau… miau.', 'Está gordo, o gato.'], ['Esse gato tem botas!', 'Béééé.', 'E agora trouxe uma cabra!']];
 async function holofote(m) {
   const { g, p } = m, v = m.d.v, W = holofotes(m), ger = new Gerador(m, W, 1e9), H = V(); let vezes = 0, apanhado = false, fim = false, onde = null;

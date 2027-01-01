@@ -193,7 +193,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 .so-toque,.toque .so-rato{display:none}.toque .so-toque{display:revert}
 /* Plano de câmara com escolhas ou teclas: ficam só as falas e o que há para carregar */
 .boleia #mostrador{visibility:hidden}
-.plano :is(#left,#right,#top,#arma,#gauge,#papo,#mostrador,#nomes,#baloes){visibility:hidden}
+.plano :is(#left,#right,#top,#arma,#gauge,#papo,#mostrador,#nomes,#baloes,#vis,#vname,.passo){visibility:hidden}
 /* Numa cena filmada, quem passa na rua cala-se */
 .cine #baloes{visibility:hidden}.cine .m-leg,.plano .m-leg{display:none}
 /* Reparar em coisas (js/cap1): um aro por cima de cada uma, que se enche enquanto se olha para lá */

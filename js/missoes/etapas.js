@@ -49,6 +49,15 @@ export const ETAPAS = {
     'O vidro': 'Passa a marmita à Lueji pelo postigo e ouve o plano.',
     'A ronda': 'Na rua de trás, conta as voltas do guarda até a noite cair.',
   },
+  c2m2: {
+    'Debaixo dos pneus': 'Na oficina, tira os pneus e a lona de cima do rolo de cabo.',
+    'Na caixa': 'Leva o cabo à caixa da carrinha e prende a ponta ao engate.',
+    'A prova': 'Engata o cabo ao motor velho e puxa-o com jeito até à risca branca.',
+    'Fita preta': 'Tapa com fita as luzes de trás da carrinha, uma por uma.',
+    'Ainda é cedo': 'Senta-te com o Tio Beto e o Dedé até a noite cair.',
+    'Às escuras': 'Vai até à Comarca, apaga os faróis e dá a volta sem fazer barulho.',
+    'Dez em ponto': 'Encosta de traseira à vala, fala com o guarda e espera pelas dez.',
+  },
   // ---------- O golpe e a fuga ----------
   golpe: {
     'O táxi do Dedé': 'Vai ter com o Dedé e vai com ele até à porta do banco.',
