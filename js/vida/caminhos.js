@@ -21,6 +21,8 @@ const CAP = [
 // Quem é «o» e quem é «a»
 export const artigo = nome => (/^(Tio|Kota (?!Domingas|Filó)|Mestre|Dedé|Nelo|Beto|Sô )/.test(nome) ? 'o' : 'a');
 const FAZ = {
+  c1m1: 'O dinheiro da kixikila desapareceu. Dorme no quintal, toma banho, come e vai ver o banco por dentro.', c1m2: 'Levanta a encomenda no porto, escolhe o carro da fuga e combina o plano.', c1m3: 'Entra no banco, à bruta ou à calada, e sai com o que é das vizinhas.', c1m4: 'Foge pela Marginal acima, larga o carro e decide o que se faz ao dinheiro.',
+  c2m1: 'Leva a marmita à Lueji, na Comarca, e olha bem para as grades.', c2m2: 'Vai buscar o cabo à oficina e deixa a grade preparada.', c2m3: 'Passa pelo holofote sem ninguém dar por ti e tira a Lueji de lá.', c2m4: 'Livra-te da grade, passa para o Mussulo e vê o sol nascer no mar.',
   golpe: 'O banco ficou com o dinheiro da kixikila. Entra, abre o cofre e sai com a caixa 17.', fuga: 'A Lueji foi presa por te ajudar. Leva-lhe calulu à visita e tira-a de lá à noite.',
   banda: 'Arranja um quarto no quintal do Sô Adão: a trabalhar, a trocar favores ou à socapa.', kumbu: 'Junta 10 000 Kz para entrar na kixikila. Escolhes tu como.', alguem: 'Há festa no quintal. Conhece alguém e ganha a sua confiança.',
   saida: 'O Falcato sai do tribunal. Não vai correr como pensas.', paredes: 'Recebe o dinheiro da renda, arranja casa e passa lá a primeira noite.', luzfoi: 'Falta a luz no posto do Rangel. Põe o gerador a trabalhar.', batida: 'Dança no Clube Maresia e faz três perguntas a quem trata das contas.',

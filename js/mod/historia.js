@@ -1,4 +1,4 @@
-// Quem toma nota dos nove capítulos de «Formar família» (js/vida/capitulos.js): vê o que já se fez, paga o que há a pagar e passa o recado da
+// Quem toma nota dos nove passos de «Formar família» (js/vida/capitulos.js): vê o que já se fez, paga o que há a pagar e passa o recado da
 // Mamã Joaquina. O que fica feito fica feito, mesmo que depois a vida dê voltas: um namoro que acaba não apaga capítulos.
 import { CAPS, TOTAL, migra, quantos, rotulo } from '../vida/capitulos.js';
 import { fmtKz } from '../util.js';
@@ -21,7 +21,7 @@ export default class Historia {
 
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 1.5; const g = this.g; if (g.state !== 'play') return;
-    /* quem já jogava antes de haver capítulos: o que está feito conta, sem prémios nem fila de avisos */ if (this.novo) { this.novo = 0; this.F = new Set(migra(CAPS.filter(c => c.ok(g)).map(c => c.id))); if (this.F.size && this.actual >= 0) { const i = this.actual; this.n.daqui(14, () => { if (this.livre()) g.avisos.poe({ k: 'fone', t: `${rotulo(i)}: ${CAPS[i].t}`, txt: 'A história chama-se «Formar família»' }); }); } g.save(); return; }
+    /* quem já jogava antes de haver capítulos: o que está feito conta, sem prémios nem fila de avisos */ if (this.novo) { this.novo = 0; this.F = new Set(migra(CAPS.filter(c => c.ok(g)).map(c => c.id))); if (this.F.size && this.actual >= 0) { const i = this.actual; this.n.daqui(14, () => { if (this.livre()) g.avisos.poe({ k: 'fone', t: `Formar família: ${CAPS[i].t}`, txt: 'Continuas onde ias. Está no telemóvel, em «O que fazer»' }); }); } g.save(); return; }
     const i = CAPS.findIndex((c, i) => !this.feito(i) && c.ok(g)); if (i < 0) { this.calma = 4; return; } if (!this.livre()) { this.calma = 4; return; } if ((this.calma -= 1.5) > 0) return; this.calma = 5; this.regista(i);
   }
   regista(i) {

@@ -1,4 +1,4 @@
-// Os oito jogadores comandados pelo jogo, nas cidades abertas. A agenda é a mesma para toda a gente (js/bots.js); aqui faz-se o caminho pelas
+// Os oito jogadores comandados pelo jogo, nas cidades abertas e nas salas partilhadas (nas privadas só entra quem tem o link). A agenda é a mesma para toda a gente (js/bots.js); aqui faz-se o caminho pelas
 // ruas, conduz-se, anda-se a pé e responde-se a quem estiver por perto. O estado de cada um entra pela porta por onde entram os outros jogadores
 // (Rede.recebe), e por isso têm corpo, carro, nome e ponto no mapa como toda a gente. Só o painel de quem gere diz quem são.
 // Não se fazem passar por pessoas: não aceitam amizade, kumbu nem conversa escrita, não ganham prémios e não contam nos números.
@@ -136,7 +136,7 @@ export default class Bots {
     /* quem anda sozinho pede uma visita: [lugar, visita, etapa, x, z], as três últimas. Todos os jogos marcam a mesma */ n.recebeDe('bv', (a, x) => { if (a.bot || !Array.isArray(x) || x.length > 15) return; for (let i = 0; i + 4 < x.length; i += 5) this.marca(x.slice(i, i + 5), a.id); });
     /* o mesmo, mas para já: [lugar, visita, etapa, x, z, segundo da etapa em que arranca, de onde vem] */ n.recebeDe('bj', (a, x) => { if (!a.bot && Array.isArray(x) && x.length === 8) this.marcaJa(x, a.id); });
   }
-  get on() { const R = this.g.rede; return !!(R?.on && R.ponte?.cidade && R.estadoT !== 'dorme' && this.g.state === 'play'); }
+  get on() { const R = this.g.rede; return !!(R?.on && (R.ponte?.cidade || R.ponte?.aberta) && R.estadoT !== 'dorme' && this.g.state === 'play'); }
   // ---------- Visitas ----------
   // A cidade é grande e quem chega pode andar muito tempo sem ver ninguém: quem está sozinho chama, sem dar por isso, o que andar mais perto
   chave1(i, k, j) { return `${i}:${k}:${j}`; }

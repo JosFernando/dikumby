@@ -6,6 +6,7 @@ import { FEITOS, metaDe, nomeDoFeito, titulos } from './feitos.js';
 import { loja, temPeca, pecasDe, LOJAS } from './roupas.js';
 import { acerta, le } from './aspecto.js';
 import { icone } from './estudio.js';
+import { TOTAL, assalto } from '../vida/capitulos.js';
 
 const $ = s => document.querySelector(s), km = v => (v < 1000 ? `${Math.round(v)} m` : `${(v / 1000).toFixed(1).replace('.', ',')} km`), botao = (cls, t, f, ic) => { const b = el('button', cls); b.type = 'button'; if (ic) b.append(icone(ic)); b.append(el('span', '', t)); b.onclick = f; return b; };
 const tela = n => { const c = el('canvas'); c.width = c.height = n; return c; };
@@ -16,7 +17,7 @@ function papel(P, h) {
   c.append(f, d); return c;
 }
 function numeros(P) {
-  const g = P.g, S = g.stats, c = P.c, M = g.missions, soma = o => Object.values(o || {}).reduce((a, b) => a + b, 0), G = el('dl', 'pf-num'); for (const [a, b] of [['A pé', km(c.pe)], ['Ao volante', km(c.roda)], ['No mar', km(c.barco)], ['A nado', km(c.nado)], ['Capítulos', `${g.n.m.historia?.feitos || 0} de 9`], ['Respeito', `${g.n.m.fama?.respeito ?? 0} de 100`], ['Suspeita', `${g.n.m.fama?.suspeita ?? 0} de 100`], ['Contactos', g.n.m.fama?.contactos.length || 0], ['Biscates', soma(S.bisc)], ['Búzios', `${M.found.size} de ${M.shells.length}`], ['Passageiros', S.taxi || 0], ['Fugas à polícia', S.escapes || 0], ['Bairros vistos', c.bairros.length], ['Trambolhões', c.queda], ['Kumbu gasto', fmtKz(S.gasto || 0)]]) { const d = el('div'); d.append(el('dd', '', String(b)), el('dt', '', a)); G.append(d); } return G;
+  const g = P.g, S = g.stats, c = P.c, M = g.missions, soma = o => Object.values(o || {}).reduce((a, b) => a + b, 0), G = el('dl', 'pf-num'); for (const [a, b] of [['A pé', km(c.pe)], ['Ao volante', km(c.roda)], ['No mar', km(c.barco)], ['A nado', km(c.nado)], (a => [a[0], `${a[1]} de ${a[2]}`])(assalto(g.n.m.missoes?.feitas)), ['Família', `${g.n.m.historia?.feitos || 0} de ${TOTAL}`], ['Respeito', `${g.n.m.fama?.respeito ?? 0} de 100`], ['Suspeita', `${g.n.m.fama?.suspeita ?? 0} de 100`], ['Contactos', g.n.m.fama?.contactos.length || 0], ['Biscates', soma(S.bisc)], ['Búzios', `${M.found.size} de ${M.shells.length}`], ['Passageiros', S.taxi || 0], ['Fugas à polícia', S.escapes || 0], ['Bairros vistos', c.bairros.length], ['Trambolhões', c.queda], ['Kumbu gasto', fmtKz(S.gasto || 0)]]) { const d = el('div'); d.append(el('dd', '', String(b)), el('dt', '', a)); G.append(d); } return G;
 }
 function conjuntos(P, h) {
   const G = el('div', 'pf-conj'); P.conj.forEach((av, i) => { const cx = el('div'), b = el('button', 'am'), a = av && le(av); b.type = 'button'; if (a) { const c = tela(8), v = acerta({ ...P.aspecto(), ...a, corpo: P.aspecto().corpo }); b.append(c, el('span', '', `Conjunto ${i + 1}`)); P.fotos.pede(v, 'corpo', c, { lado: 208 }); b.setAttribute('aria-pressed', av === P.av); b.onclick = () => { P.vesteConj(i); P.g.audio.ui?.(1); h.refaz(); }; } else { b.classList.add('vazio'); b.append(icone('mais'), el('span', '', 'Guardar o que visto')); b.onclick = () => { P.guardaConj(i); P.g.audio.ui?.(1); h.refaz(); }; }

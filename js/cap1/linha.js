@@ -1,10 +1,10 @@
 // Capítulo 1, «O Assalto»: só o que é preciso para pôr quem dá as missões no sítio e no mapa. Os passos de cada missão estão num
-// ficheiro à parte, que só se vai buscar quando quem joga chega ao pé (q.traz). Enquanto o capítulo não estiver todo feito não se
-// oferece a ninguém: PRONTO passa a verdadeiro quando as quatro missões estiverem prontas (nos ensaios: window.__cap1 = 1,
+// ficheiro à parte, que só se vai buscar quando quem joga chega ao pé (q.traz). Está aberto a toda a gente desde 1 de Janeiro
+// de 2027: é com isto que um jogo novo começa. Os ensaios continuam a servir para saltar direito a uma parte (window.__cap1 = 1,
 // ou a morada do jogo com ?ensaio=cap1, que começa logo ao fim da tarde, no quintal, ao pé de quem dá a missão; ?ensaio=cap1b começa na
 // segunda, de manhã, na rua da banda; ?ensaio=cap1c na terceira, na oficina do Tio Beto; ?ensaio=cap1d na quarta, à porta do banco).
 import { banda } from '../missoes/golpe.js';
-const PRONTO = false, CEDO = h => h >= 4.5 && h < 12;
+const PRONTO = true, CEDO = h => h >= 4.5 && h < 12;
 const W = typeof window === 'undefined' ? null : window, ENSAIO = /[?&]ensaio=cap1([bcd]?)(&|$)/.exec(globalThis.location?.search || '');
 // O quintal da banda de quem joga; a pessoa espera ao pé do fogareiro
 const noQuintal = (x, z, w) => (c, n) => { const q = n.m.quintal.meu; return { ...q.em(x, z), yaw: q.yaw + w }; };
@@ -16,7 +16,7 @@ const naRua = (c, n) => { const g = n.g, q = n.m.quintal.meu, a = q.em(2, 9); le
 
 const kumbu = {
   id: 'c1m1', t: 'O kumbu das vizinhas', quem: 'Mamã Joaquina', look: 'mama5', v: 0, exacto: true, at: noQuintal(-2.45, 0.42, 0.85), premio: 1500, salas: ['sede'], fim: 'Já sabes onde está',
-  antes: g => ['O dinheiro da kixikila desapareceu do banco.', 'É a poupança de três vizinhas. Preciso de ti.', CEDO(g.sky.hour) ? 'Come qualquer coisa e vamos ver isso.' : 'Hoje dormes aqui. Amanhã vamos ver isso.'], sim: 'Conta comigo, mamã', nao: 'Agora não posso',
+  /* quem já tinha jogado o assalto antigo volta ao princípio, que agora se conta passo a passo */ antes: g => g.n.m.missoes.feitas.golpe ? ['Lembras-te do dinheiro da kixikila?', 'Anda comigo a esse dia, do princípio ao fim.'] : ['O dinheiro da kixikila desapareceu do banco.', 'É a poupança de três vizinhas. Preciso de ti.', CEDO(g.sky.hour) ? 'Come qualquer coisa e vamos ver isso.' : 'Hoje dormes aqui. Amanhã vamos ver isso.'], sim: 'Conta comigo, mamã', nao: 'Agora não posso',
   traz: () => import('./m1_kumbu.js'),
 };
 const preparos = {
@@ -34,6 +34,7 @@ const banco = {
 const marginal = {
   id: 'c1m4', perdoa: 1, t: 'Marginal acima', quem: 'Dedé', look: 'dede', v: 0, exacto: true, at: () => ({ x: -329.4, z: 167.6, yaw: 0.9 }), premio: m => m.d.paga || 700, hora: [7.5, 14.5], cedo: 'De noite param toda a gente. Vamos de manhã.', fim: 'Capítulo 1 completo', noticia: ['Caixa do banco detida', 'A funcionária da caixa 3 está na Comarca. Diz que só conta dinheiro.'],
   antes: ['O saco está na mala e a polícia vem aí.', 'Marginal acima, e só paramos no Bungo.'], sim: 'Entra no carro', nao: 'Agora não', traz: () => import('./m4_marginal.js'),
+  /* enquanto o segundo capítulo não abre, o Dedé diz o que se passa e aponta para o quarto do Sô Adão */ depois: (g, H) => { if (!H.calcula().some(d => d.L.id === 'cap2')) g.n.daqui(9, () => g.n.m.telemovel?.mensagem({ de: 'Dedé', id: 'dede', cor: '#2f6f86', letra: 'D', txt: `Estou a ver como tirar a Lueji de lá. Dá-me uns dias.${g.n.m.historia?.passou('banda') ? '' : ' E tu? O Sô Adão tem um quarto livre.'}` })); },
 };
 
 // Quem dá as missões muda com a banda de quem joga
