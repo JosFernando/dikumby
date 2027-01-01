@@ -98,7 +98,7 @@ export class Guiao {
   marcaEm(a, r = 1.1, alt) { const q = a.pos || a, m = this.M.mark; m.position.set(q.x, q.y ?? this.chao(q.x, q.z), q.z); m.scale.set(r, alt || r * 1.7, r); m.visible = true; }
   // Chegar perto de alguém ou de alguma coisa que se mexe
   async perto(a, r = 4, txt, o = {}) { if (txt) this.obj(txt); const g = this.g; await this.espera(() => { const q = a.pos || a; if (a.gone) this.falha(o.perdeu || 'Perdeste-o de vista'); this.marcaEm(a, o.marca || 1.1); g.setRoute(q.x, q.z, true); return this.dist(a) < r && (!o.quando || o.quando()); }); this.semMarca(); }
-  async entra(v, txt) { this.obj(txt || 'Entra no carro'); const g = this.g; await this.espera(() => { this.marcaEm(v, 2.4, 3); g.setRoute(v.pos.x, v.pos.z, true); return this.p.car === v; }); this.semMarca(); this.obj(''); }
+  async entra(v, txt) { this.obj(txt || 'Entra no carro'); const g = this.g; await this.espera(() => { this.M.querCarro = v; this.marcaEm(v, 2.4, 3); g.setRoute(v.pos.x, v.pos.z, true); return this.p.car === v; }); this.M.querCarro = null; this.semMarca(); this.obj(''); }
   async sai(txt = 'Sai do veículo') { this.obj(txt); await this.espera(() => !this.p.car); this.obj(''); }
   // ---------- Fazer coisas com E ----------
   // a: pessoa, objecto ou { x, z, y }; seg > 0 demora, com barra; o: { r, gesto, tecla, carro, txt, quando, arranca() }

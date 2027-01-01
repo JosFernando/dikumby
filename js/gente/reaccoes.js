@@ -4,6 +4,8 @@ import * as F from './falas.js';
 import { G as FG } from '../physics.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), pick = a => a[(Math.random() * a.length) | 0], { hypot, atan2, sin, cos } = Math;
 
+// Quem entra numa missão com nome próprio não ralha por causa de um encontrão
+const daHistoria = (g, e) => !!e.nomeM && !!g.missions?.run;
 export class Reaccoes {
   constructor(G) {
     this.G = G; this.g = G.g; this.W = []; this.tb = 0; this.tiro = -99; this.test = null; this.crimeT = -99; const n = this.g.n, D = this.g.peds; D.ouve = (nome, e, x) => this[nome]?.(e, x);
@@ -15,9 +17,9 @@ export class Reaccoes {
   // Um balão, sem encher a rua de balões
   grita(e, L, seg = 2.4, folga = 0.7) { const T = this.g.time; if (T < this.tb || e.dc > 26 || e.gone) return false; if (!this.g.vida.fala.diz(e, this.G.conv.linha(L, e), seg)) return false; this.tb = T + (this.g.tel?.calado ? Math.max(folga, 4) : folga); return true; }
   // ---------- O que os peões avisam ----------
-  susto(e, v) { const G = this.G; if (v?.driver === 'player') { G.pes.muda(e, -0.3, 'quase'); if (Math.random() < 0.6) this.grita(e, F.REAGE.susto, 2.6); } else if (Math.random() < 0.3) this.grita(e, F.REAGE.susto); }
+  susto(e, v) { const G = this.G; if (daHistoria(this.g, e)) return; if (v?.driver === 'player') { G.pes.muda(e, -0.3, 'quase'); if (Math.random() < 0.6) this.grita(e, F.REAGE.susto, 2.6); } else if (Math.random() < 0.3) this.grita(e, F.REAGE.susto); }
   encontrao(e, vel) {
-    const G = this.G; if (e === G.conv.com || e.gr) return; const p = e.pes; if (vel < 4.2) { if (vel > 2 && !e.cesto && !e.senta && e.st === 'idle' && !e.roda && Math.random() < 0.3) this.grita(e, ['Com licença.', 'Força, passa.', 'Desculpa.', 'Vai, vai.'], 1.5); return; } if (p?.rel >= 0.8) { this.grita(e, F.REAGE.encontraoBom); return; } const q = G.pes.muda(e, -0.75, 'encontrao'); this.grita(e, q.idade === 'kota' ? F.REAGE.encontraoKota : F.REAGE.encontrao, 2.6, 0); if ((e.st === 'walk' || e.st === 'idle') && !e.senta && !e.officer && !e.ia) { if (e.st === 'walk') { e.st = 'idle'; e.t = 0; e.wt = 2.6; } e.face = true; if (!e.cesto || e.semCesto) e.gesto(POSE.discute, 2.4); this.g.n.daqui(2.5, () => { if (G.conv.com !== e) e.face = false; }); }
+    const G = this.G; if (e === G.conv.com || e.gr || daHistoria(this.g, e)) return; const p = e.pes; if (vel < 4.2) { if (vel > 2 && !e.cesto && !e.senta && e.st === 'idle' && !e.roda && Math.random() < 0.3) this.grita(e, ['Com licença.', 'Força, passa.', 'Desculpa.', 'Vai, vai.'], 1.5); return; } if (p?.rel >= 0.8) { this.grita(e, F.REAGE.encontraoBom); return; } const q = G.pes.muda(e, -0.75, 'encontrao'); this.grita(e, q.idade === 'kota' ? F.REAGE.encontraoKota : F.REAGE.encontrao, 2.6, 0); if ((e.st === 'walk' || e.st === 'idle') && !e.senta && !e.officer && !e.ia) { if (e.st === 'walk') { e.st = 'idle'; e.t = 0; e.wt = 2.6; } e.face = true; if (!e.cesto || e.semCesto) e.gesto(POSE.discute, 2.4); this.g.n.daqui(2.5, () => { if (G.conv.com !== e) e.face = false; }); }
     if (q.feitio === 'resmungao' && (q.lembra.encontrao || 0) > 2) G.briga(e);
   }
   caiu(e, autor) {

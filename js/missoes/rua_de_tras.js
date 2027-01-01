@@ -1,5 +1,8 @@
 // A rua de trás da Comarca, a Rua do Polo Industrial: vazia enquanto lá se trabalha, com o gerador que tosse e os dois holofotes.
 // É da história antiga (fuga.js) e das missões do capítulo 2.
+import * as THREE from 'three';
+import { R, G as FG } from '../physics.js';
+import { shade } from '../geo.js';
 import { VALA } from './fuga_sitios.js';
 import { Vigias } from './vigias.js';
 import { clamp } from '../util.js';
@@ -11,6 +14,13 @@ export function lugares(m, on) { m.vagas = on; const E = m.g.traffic.estac; if (
 export function ruaVazia(m, on = true) { const g = m.g, T = g.traffic; if (m.vazia === undefined) { m.vazia = T.max; m.gente = g.densa ?? 1; m.noFim(() => { T.max = m.vazia; lugares(m, false); }); } T.max = on ? 0 : m.vazia; if (on !== !!m.vagas) lugares(m, on); g.density = on ? 0 : m.gente; if (!on) return; T.desocupa(1255, -680, 70); const perto = p => hypot(p.x - 1255, p.z + 676) < 62; for (const u of [...g.vehicles]) if (u !== m.d.v && u.ai && !u.keep && !u.owned && !u.remoto && u.driver !== 'player' && perto(u.pos)) { u.ai.larga?.(); u.remove(); } for (const e of [...g.peds.list]) if (!e.keep && !e.meu && !e.sala && !e.gone && perto(e.pos)) g.peds.remove(e); if (!m.varre) { m.varre = 0.5; m.junto(m.espera(dt => { if ((m.varre -= dt || 0) > 0 || !m.vagas) return false; m.varre = 0.5; varre(m); return false; })); } }
 /* Quem vinha de longe ainda entrava na rua: desvia-se antes de se ver. Ninguém some à vista de quem joga */
 function varre(m) { const g = m.g, T = g.traffic, L = T.fluxo.L, P = g.focus, na = p => p.z < -662 && p.z > -700 && hypot(p.x - 1255, p.z + 680) < 110, some = p => na(p) && (hypot(p.x - P.x, p.z - P.z) > 46 || !T.visible(p.x, p.y, p.z)); for (let i = L.length - 1; i >= 0; i--) if (some(L[i].p)) T.fluxo.tira(i); for (const u of [...g.vehicles]) { const a = u.ai; if (a && u.driver === a && !u.keep && !u.owned && !u.remoto && (a.mode === 'traffic' || a.mode === 'panic') && some(u.pos)) { a.larga?.(); u.remove(); } } }
+// Duas pilhas de tubos de esgoto, de um metro, uma de cada lado do caminho para a vala: quem está entre elas não é visto das torres
+export const TUBOS = { x: VALA.x, z: -671.5, folga: 1.05, meio: 0.5, r: 0.45 };
+const PILHA = g => { const { r, meio } = TUBOS, h = r * (1 + Math.sqrt(3)); [[-r, r], [r, r], [0, h]].forEach(([x, y], k) => { const c = ['#a8a296', '#9b9488', '#b1ab9f'][k], z = k === 2 ? 0.05 : 0; g.m = new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z); g.lathe(0, 0, [[r - 0.07, -meio], [r, -meio], [r, meio], [r - 0.07, meio]], 26, shade(c, 0.9)); g.lathe(0, 0, [[r - 0.07, meio], [r - 0.07, -meio]], 26, shade(c, 0.34)); g.m = null; }); for (const s of [-1, 1]) g.box(s * (r * 2 + 0.07) - 0.07, 0, -0.3, s * (r * 2 + 0.07) + 0.07, 0.11, 0.3, shade('#8d6a43', 0.9), null, true); };
+export function tubos(m) {
+  if (m.tubos) return m.tubos; const W = m.g.phys.world, { x, z, folga, meio, r } = TUBOS, bloco = (px, h0, h1, hx) => { const k = W.createCollider(R.ColliderDesc.cuboid(hx, (h1 - h0) / 2, meio).setTranslation(px, Y + (h0 + h1) / 2, z).setCollisionGroups(FG.STATIC)); m.noFim(() => W.removeCollider(k, false)); };
+  return m.tubos = [-1, 1].map(s => { const px = x + s * (folga + r * 2); bloco(px, 0, r * 2, r * 2); bloco(px, r * 2, r * 3.7, r * 0.8); return m.coisa(PILHA, px, Y, z, { yaw: s < 0 ? Math.PI : 0 }); });
+}
 // O gerador da Comarca trabalha, tosse, e enquanto tosse os holofotes apagam-se e ninguém ouve nada
 export class Gerador {
   constructor(m, W, bom = 5.6, mau = 3) { Object.assign(this, { m, g: m.g, W, bom, mau, t: bom, mal: false, s: 0 }); }

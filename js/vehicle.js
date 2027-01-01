@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { R, G, DT } from './physics.js';
 import { SPECS, carGeo } from './carbody.js';
+import { GB, col } from './geo.js';
 import { clamp, lerp, damp, smooth, vnoise, ESPERA } from './util.js';
 import { waveHeight } from './water.js';
 import { BLINDAGEM } from './armas/lista.js';
@@ -164,15 +165,18 @@ export class Vehicle {
 }
 
 // Cabo de reboque: mola amortecida entre dois corpos, só puxa.
+// O cabo é um tubo de dezassete anéis; cada vértice sabe de que anel é e de que lado do meio fica
+let MOLDE = null; const moldeCabo = () => { if (MOLDE) return MOLDE; const g = new GB(); g.tube(Array.from({ length: 17 }, (_, i) => [0, 0, i]), 0.014, 6, col('#a5935f')); const G = g.build(), p = G.attributes.position, L = []; for (let i = 0; i < p.count; i++) L.push([clamp(Math.round(p.getZ(i)), 0, 16), p.getX(i), p.getY(i)]); return MOLDE = { G, L }; }, NOS = Array.from({ length: 17 }, () => new THREE.Vector3()), cT = new THREE.Vector3(), cL = new THREE.Vector3(), cC = new THREE.Vector3(), cN = new THREE.Vector3();
 export class Cable {
-  constructor(game, a, la, b, lb, len) { Object.assign(this, { game, a, la, b, lb, len, k: 26000, tension: 0 }); this.pa = V(); this.pb = V(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(17 * 3), 3)); this.line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xd8b25a })); this.line.frustumCulled = false; game.scene.add(this.line); if (a.wheels) a.cable = this; if (b.wheels) b.cable = this; }
+  constructor(game, a, la, b, lb, len) { Object.assign(this, { game, a, la, b, lb, len, k: 26000, tension: 0 }); this.pa = V(); this.pb = V(); this.line = new THREE.Mesh(moldeCabo().G.clone(), game.M.prop); this.line.frustumCulled = false; game.scene.add(this.line); if (a.wheels) a.cable = this; if (b.wheels) b.cable = this; }
   bodyOf(o) { return o.body; }
   point(o, l, out) { const b = this.bodyOf(o); if (!b) return out.copy(o.pos).add(l); const p = b.translation(), rq = b.rotation(); return out.copy(l).applyQuaternion(q.set(rq.x, rq.y, rq.z, rq.w)).add(t2.set(p.x, p.y, p.z)); }
-  force() { this.point(this.a, this.la, this.pa); this.point(this.b, this.lb, this.pb); const d = this.pb.distanceTo(this.pa); n.copy(this.pb).sub(this.pa).multiplyScalar(1 / (d || 1)); const va = this.velAt(this.a, this.pa, new THREE.Vector3()), vb = this.velAt(this.b, this.pb, new THREE.Vector3()), rel = vb.sub(va).dot(n), st = d - this.len; const mm = Math.min(this.a.S?.mass || 400, this.b.S?.mass || this.b.body.mass?.() || 80); this.tension = st > 0 ? clamp(st * mm * 22 + rel * mm * 5, 0, mm * 60) : 0; return this.tension; }
+  force() { if (this.a.removed || this.b.removed) return this.tension = 0; /* o que estava preso já não existe */ this.point(this.a, this.la, this.pa); this.point(this.b, this.lb, this.pb); const d = this.pb.distanceTo(this.pa); n.copy(this.pb).sub(this.pa).multiplyScalar(1 / (d || 1)); const va = this.velAt(this.a, this.pa, new THREE.Vector3()), vb = this.velAt(this.b, this.pb, new THREE.Vector3()), rel = vb.sub(va).dot(n), st = d - this.len; const mm = Math.min(this.a.S?.mass || 400, this.b.S?.mass || this.b.body.mass?.() || 80); this.tension = st > 0 ? clamp(st * mm * 22 + rel * mm * 5, 0, mm * 60) : 0; return this.tension; }
   velAt(o, p, out) { const b = o.body; if (!b || o.isPlayer) return out.set(0, 0, 0); const v = b.velocityAtPoint(p); return out.set(v.x, v.y, v.z); }
   apply(veh, F, Tq, com) { const T = this.force(); if (T <= 0) return; const s = veh === this.a ? 1 : -1, P = veh === this.a ? this.pa : this.pb; t2.copy(n).multiplyScalar(T * s); F.add(t2); Tq.add(t1.crossVectors(r.copy(P).sub(com), t2)); }
   // Para objectos que não são veículos
   stepLoose(dt) { for (const [o, s] of [[this.a, 1], [this.b, -1]]) { if (o.wheels || o.isPlayer || !o.body) continue; const T = this.force(); if (T > 0) { const P = s > 0 ? this.pa : this.pb; o.body.applyImpulseAtPoint({ x: n.x * T * s * dt, y: n.y * T * s * dt, z: n.z * T * s * dt }, P, true); } } }
-  render() { this.point(this.a, this.la, this.pa); this.point(this.b, this.lb, this.pb); const a = this.line.geometry.attributes.position, d = this.pa.distanceTo(this.pb), sag = Math.max(0, this.len - d) * 0.45; for (let i = 0; i <= 16; i++) { const t = i / 16; a.setXYZ(i, lerp(this.pa.x, this.pb.x, t), Math.max(lerp(this.pa.y, this.pb.y, t) - Math.sin(t * Math.PI) * sag, 0.06 + Math.min(this.pa.y, this.pb.y) - 1), lerp(this.pa.z, this.pb.z, t)); } a.needsUpdate = true; return d; }
+  render() { if (this.a.removed || this.b.removed) return; this.point(this.a, this.la, this.pa); this.point(this.b, this.lb, this.pb); const a = this.line.geometry.attributes.position, b = this.line.geometry.attributes.normal, d = this.pa.distanceTo(this.pb), sag = Math.max(0, this.len - d) * 0.45; for (let i = 0; i <= 16; i++) { const t = i / 16; NOS[i].set(lerp(this.pa.x, this.pb.x, t), Math.max(lerp(this.pa.y, this.pb.y, t) - Math.sin(t * Math.PI) * sag, (this.chao ?? Math.min(this.pa.y, this.pb.y) - 0.96) + 0.02), lerp(this.pa.z, this.pb.z, t)); }
+    const L = moldeCabo().L; let n = -1; for (let k = 0; k < L.length; k++) { const [i, x, y] = L[k]; if (i !== n) { n = i; cT.subVectors(NOS[Math.min(16, i + 1)], NOS[Math.max(0, i - 1)]); if (cT.lengthSq() < 1e-8) cT.set(0, 0, 1); cT.normalize(); cL.set(cT.z, 0, -cT.x); if (cL.lengthSq() < 1e-6) cL.set(1, 0, 0); cL.normalize(); cC.crossVectors(cT, cL); } cN.copy(cL).multiplyScalar(x).addScaledVector(cC, y); const o = NOS[i]; a.setXYZ(k, o.x + cN.x, o.y + cN.y, o.z + cN.z); cN.normalize(); b.setXYZ(k, cN.x, cN.y, cN.z); } a.needsUpdate = b.needsUpdate = true; return d; }
   release() { this.game.scene.remove(this.line); this.line.geometry.dispose(); if (this.a.cable === this) this.a.cable = null; if (this.b.cable === this) this.b.cable = null; this.dead = true; }
 }

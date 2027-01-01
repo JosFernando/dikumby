@@ -58,6 +58,13 @@ export const ETAPAS = {
     'Às escuras': 'Vai até à Comarca, apaga os faróis e dá a volta sem fazer barulho.',
     'Dez em ponto': 'Encosta de traseira à vala, fala com o guarda e espera pelas dez.',
   },
+  c2m3: {
+    'Sem barulho': 'Tira o rolo da caixa da carrinha, pousa-o no chão e pega no gancho.',
+    'A faixa de luz': 'Espera que as luzes passem: primeiro até aos tubos, depois até à vala.',
+    'Pela grade': 'Ajoelha-te e passa o gancho à Lueji por entre os varões.',
+    'Puxa com a tosse': 'Ao volante, acelera só quando o gerador tossir.',
+    'Corre, Lueji': 'Dá-lhe a mão, corre com ela para a carrinha e arranca.',
+  },
   // ---------- O golpe e a fuga ----------
   golpe: {
     'O táxi do Dedé': 'Vai ter com o Dedé e vai com ele até à porta do banco.',
