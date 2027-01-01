@@ -44,10 +44,10 @@ export function cama(k, x, z, yaw, n, { colcha = '#2f6f7d', madeira = '#6b4526',
   for (const s of n > 1 ? [-1, 1] : [1]) { const a = s * (L / 2 + 0.36); p.cx(a, 0.04, -0.8, 0.46, 0.44, 0.4, madeira, tr); p.cx(a, 0.27, -0.595, 0.4, 0.02, 0.012, shade(madeira, 0.6)); p.ci(a, 0.48, -0.82, 0.055, 0.02, '#8d7a55').ci(a, 0.5, -0.82, 0.014, 0.17, '#8d7a55').luz(a, 0.66, -0.82, 0.17, 0.15, 0.17, '#ffd9a0', 1.7).so(a, 0, -0.8, 0.46, 0.5, 0.4); }
   p.so(0, 0, 0, L + 0.1, 0.54, 2.12).as(-L / 2 + 0.14, 0.35, 0.52, -PI / 2).as(L / 2 - 0.14, 0.35, 0.52, PI / 2).as(0, 0.86, 0.52); Object.assign(p, { topo: 0.56, meia: 0.92, larg: L }); k.camas?.push(p); return p;
 }
-export function roupeiro(k, x, z, yaw, { larg = 1.8, cor = '#7a5536', n = 1 } = {}) {
+export function roupeiro(k, x, z, yaw, { larg = 1.8, cor = '#7a5536', n = 1, vazio } = {}) {
   const p = peca(k, x, z, yaw);
   if (!n) { // um varão entre dois ferros e a mala por baixo
-    for (const s of [-1, 1]) p.ci(s * larg * 0.42, 0, 0, 0.02, 1.7, '#7d8288'); p.cx(0, 1.68, 0, larg * 0.86, 0.03, 0.03, '#7d8288'); const R = ['#c8391f', '#e8e2d4', '#2f5a8f', '#d9a441', '#3f7d4a', '#1c1c1e', '#b86a8a']; for (let i = 0; i < 7; i++) p.cx((i - 3) * larg * 0.11, 0.92 - (i % 3) * 0.12, 0, 0.05, 0.74 + (i % 3) * 0.12, 0.42, R[i]); p.fo(0.1, 0, 0.05, 0.74, 0.24, 0.42, '#5a3b2a', 0.04).cx(0.1, 0.24, 0.05, 0.2, 0.04, 0.03, PRETO); p.so(0, 0, 0, larg * 0.9, 1.7, 0.4); return p;
+    for (const s of [-1, 1]) p.ci(s * larg * 0.42, 0, 0, 0.02, 1.7, '#7d8288'); p.cx(0, 1.68, 0, larg * 0.86, 0.03, 0.03, '#7d8288'); if (vazio) return p; const R = ['#c8391f', '#e8e2d4', '#2f5a8f', '#d9a441', '#3f7d4a', '#1c1c1e', '#b86a8a']; for (let i = 0; i < 7; i++) p.cx((i - 3) * larg * 0.11, 0.92 - (i % 3) * 0.12, 0, 0.05, 0.74 + (i % 3) * 0.12, 0.42, R[i]); p.fo(0.1, 0, 0.05, 0.74, 0.24, 0.42, '#5a3b2a', 0.04).cx(0.1, 0.24, 0.05, 0.2, 0.04, 0.03, PRETO); p.so(0, 0, 0, larg * 0.9, 1.7, 0.4); return p;
   }
   const m = Math.max(2, Math.round(larg / 0.55)), w = larg / m; p.cx(0, 0, 0, larg, 2.2, 0.58, shade(cor, 0.8), { tipo: 'madeira' }); for (let i = 0; i < m; i++) { const a = -larg / 2 + (i + 0.5) * w, esp = n > 1 && i === (m >> 1); p.cx(a, 0.08, 0.295, w - 0.025, 2.06, 0.022, esp ? '#8fa6ad' : cor, esp ? {} : { tipo: 'madeira' }); if (esp) p.cx(a - w * 0.2, 0.5, 0.3075, 0.03, 1.2, 0.002, '#d5e2e6'); p.cx(a + (i % 2 ? -1 : 1) * (w / 2 - 0.07), 0.95, 0.318, 0.018, 0.22, 0.02, '#c9b06a'); } p.so(0, 0, 0, larg, 2.2, 0.6); return p;
 }

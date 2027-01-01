@@ -74,6 +74,14 @@ export const ETAPAS = {
     'O nascer do sol': 'Espera pelo dia no mar e decide o que se faz à folha da caixa 17.',
     'A mesa do quintal': 'Leva a Lueji à mãe, senta-te com todos e come.',
   },
+  c3m1: {
+    'A chave': 'Combina a renda com o Sô Adão, recebe a chave e abre a tua porta.',
+    'Três meses de pó': 'Abre as portadas, varre o quarto e apanha o lixo com a pá.',
+    'A cama': 'Monta a cama peça a peça: armação, ripas, colchão e lençóis.',
+    'A roupa': 'Abre a mala em cima da cama e pendura a roupa no varão.',
+    'O banho': 'Toma um duche atrás da cortina e descansa até ao fim da tarde.',
+    'Os vizinhos': 'Cumprimenta quem mora ao lado e joga uma mão de dominó.',
+  },
   // ---------- O golpe e a fuga ----------
   golpe: {
     'O táxi do Dedé': 'Vai ter com o Dedé e vai com ele até à porta do banco.',

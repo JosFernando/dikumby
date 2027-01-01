@@ -10,6 +10,7 @@ import { aurora, muda } from './aurora.js';
 import { VIDA } from '../trilhos/linha.js';
 import { CAP1 } from '../cap1/linha.js';
 import { CAP2 } from '../cap2/linha.js';
+import { CAP3 } from '../cap3/linha.js';
 // Os dois últimos passos de «Formar família»: abrem quando a vida o permite (js/vida/capitulos.js)
 const CASAR = { id: 'casar', nome: 'Formar família', letra: '♥', cor: '#b3203f', principal: true, historia: true, solta: true, passa: muda, missoes: [casamento, aurora] };
-export const LINHAS = [CAP1, CAP2, GOLPE, VIDA, CASAR, LUZ, BANDA], ERGUE = [LUZ, BANDA, GOLPE, CASAR, VIDA];
+export const LINHAS = [CAP1, CAP2, CAP3, GOLPE, VIDA, CASAR, LUZ, BANDA], ERGUE = [LUZ, BANDA, GOLPE, CASAR, VIDA];

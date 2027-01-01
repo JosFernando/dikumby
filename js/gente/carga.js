@@ -72,7 +72,7 @@ export class Carga {
   // Tira a coisa dos braços de quem a segura, cara a cara
   recebe(e, o) { const f = this.pega(o, { yaw: atan2(e.pos.x - this.g.player.pos.x, e.pos.z - this.g.player.pos.z) }); this.q.cima = 1; return f; }
   // Pousa em ponto { x, y, z, yaw }: no chão, numa mesa, na areia
-  poe(p, { yaw } = {}) { const q = this.q, pl = this.g.player; if (!q) return () => true; const a = atan2(p.x - pl.pos.x, p.z - pl.pos.z), g0 = yaw ?? a; q.para.q.setFromAxisAngle(CIMA, g0); q.para.p.set(p.x, p.y, p.z); if (yaw === undefined) q.para.q.multiply(q.rel); this.alvo(q); this.fila = [this.chega(C, a, q.K.pe), { n: 'pousa', T: q.K.t[0] * 1.15 }, { n: 'solta', T: q.K.t[1] * 0.62 }]; this.segue(); return this.feito(); }
+  poe(p, { yaw, rumo } = {}) { const q = this.q, pl = this.g.player; if (!q) return () => true; const a = rumo ?? atan2(p.x - pl.pos.x, p.z - pl.pos.z), g0 = yaw ?? a; q.para.q.setFromAxisAngle(CIMA, g0); q.para.p.set(p.x, p.y, p.z); if (yaw === undefined) q.para.q.multiply(q.rel); this.alvo(q); this.fila = [this.chega(C, a, q.K.pe), { n: 'pousa', T: q.K.t[0] * 1.15 }, { n: 'solta', T: q.K.t[1] * 0.62 }]; this.segue(); return this.feito(); }
   // O centro de onde a coisa vai ficar, para os olhos e para as contas do corpo
   alvo(q) { C.copy(q.K.c).applyQuaternion(q.para.q).add(q.para.p); (q.centro ||= V()).copy(C); q.olho.copy(C); q.cima = smooth(0.1, 0.8, C.y - q.K.h - this.g.player.pos.y); }
   // Arruma no carro: abre a mala (se a tiver), põe lá dentro e fecha. A coisa fica presa ao carro
