@@ -2,7 +2,7 @@
 import RAPIER from '../vendor/rapier.js';
 export const R = RAPIER;
 const g = (m, f) => ((m << 16) | f) >>> 0;
-export const G = { STATIC: g(1, 0xffff), VEH: g(2, 0xffff), PROP: g(4, 0xffff), CHAR: g(8, 1 | 2 | 4), RAG: g(16, 1 | 2 | 4 | 16), /* carro a desempatar um cruzamento: só bate no que é fixo */ FANT: g(32, 1 | 4), RAY_WHEEL: g(0xffff, 1 | 2), RAY_CAM: g(0xffff, 1), RAY_ALL: g(0xffff, 1 | 2 | 4 | 16), RAY_STATIC: g(0xffff, 1) };
+export const G = { STATIC: g(1, 0xffff), VEH: g(2, 0xffff), PROP: g(4, 0xffff), CHAR: g(8, 1 | 2 | 4), RAG: g(16, 1 | 2 | 4 | 16), /* carro a desempatar um cruzamento: só bate no que é fixo */ FANT: g(32, 1 | 4), /* o vão da caixa aberta de uma pickup: só existe para os outros carros, que assim não lhe entram lá para dentro */ MIOLO: g(64, 2), RAY_WHEEL: g(0xffff, 1 | 2), RAY_CAM: g(0xffff, 1), RAY_ALL: g(0xffff, 1 | 2 | 4 | 16), RAY_STATIC: g(0xffff, 1) };
 /* o passo certo; as máquinas lentas andam a metade (passo()) */
 export const DT = 1 / 120;
 

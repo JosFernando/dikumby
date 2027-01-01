@@ -5,6 +5,7 @@ import { U } from '../materials.js';
 const $ = s => document.querySelector(s), { min } = Math;
 // [nome, o que mostra que já se sabe, quando serve, no computador, no telemóvel, também a meio de uma missão?]. A mais precisa primeiro
 const L = [
+  ['passos', 'Slash', c => c.passos, '<b>Traço</b> mostra os passos todos do que estás a fazer', 'Toca no objectivo, em cima: vês os passos todos', 1],
   ['setas', 'setas', c => c.setas, '<b>Ponto</b> esconde ou mostra as setas', 'Setas a mais? Toca no objectivo, em cima', 1],
   ['fazer', 'fone', c => c.pe || c.roda, '<b>B</b> o que há para fazer e «Ir já para lá»', '<b>Telemóvel</b>: o que há para fazer'],
   ['correr', 'corre', c => c.pe, '<b>Shift</b> correr', 'Manípulo até ao fim: corre'],
@@ -39,8 +40,8 @@ export default class Lembretes {
   // O que esta pessoa já mostrou saber: à segunda vez, a dica deixa de fazer falta
   viu(c) { const S = this.g.stats.sabe ||= {}; if ((S[c] || 0) < 2) S[c] = (S[c] || 0) + 1; }
   // Em cada passo do jogo: a tecla das setas e quem já corre
-  update(dt) { const g = this.g, I = g.input; if (I.hit.Period) { I.hit.Period = 0; if (!g.cut && !g.n.falando) g.rumo?.liga(); } if (!g.player.car && I.run && g.player.speed > 4) { this.c = (this.c || 0) + dt; if (this.c > 2) { this.c = 0; this.viu('corre'); } } }
-  contexto() { const g = this.g, p = g.player, v = p.car, m = g.n.m; return { g, v, pe: !v && p.st === 'foot' && !p.swim && !g.dentro, roda: !!v?.wheels && !p.alheio && !v.remoto && !v.leva && !v.voa, agua: !v && p.swim, noite: U.uNight.value > 0.6, setas: !!g.rumo && (g.rumo.on ? g.rumo.n > 0 : !!g.goal), malta: g.rede.on && g.rede.amigos.size > 0, cao: !!g.dogs?.meu, capota: !!m.capota?.meu?.() }; }
+  update(dt) { const g = this.g, I = g.input; if (I.hit.Slash) { I.hit.Slash = 0; if (!g.menuOpen && !g.cut && !g.n.falando) g.avisos.verPassos(); } if (I.hit.Period) { I.hit.Period = 0; if (!g.cut && !g.n.falando) g.rumo?.liga(); } if (!g.player.car && I.run && g.player.speed > 4) { this.c = (this.c || 0) + dt; if (this.c > 2) { this.c = 0; this.viu('corre'); } } }
+  contexto() { const g = this.g, p = g.player, v = p.car, m = g.n.m; return { g, v, pe: !v && p.st === 'foot' && !p.swim && !g.dentro, roda: !!v?.wheels && !p.alheio && !v.remoto && !v.leva && !v.voa, agua: !v && p.swim, noite: U.uNight.value > 0.6, passos: g.avisos.K > 1 && !g.avisos.ob.hidden, setas: !!g.rumo && (g.rumo.on ? g.rumo.n > 0 : !!g.goal), malta: g.rede.on && g.rede.amigos.size > 0, cao: !!g.dogs?.meu, capota: !!m.capota?.meu?.() }; }
   escolhe() {
     const g = this.g, c = this.contexto(), V = g.stats.lemb ||= {}, S = g.stats.sabe ||= {}, tel = !!g.tel, max = tel ? 2 : 3; let r = null, k = 1e9;
     for (const o of L) { const n = V[o[0]] || 0; if (!o[tel ? 4 : 3] || (g.missions.run && !o[5]) || n >= max + (o[0] === 'setas' ? 1 : 0) || n >= k || (S[o[1]] || 0) > 1 || !o[2](c)) continue; r = o; k = n; } return r;

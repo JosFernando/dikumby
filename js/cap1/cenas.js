@@ -15,7 +15,7 @@ import { col, shade } from '../geo.js';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../util.js';
 const { sin, cos, acos, atan2, hypot, min, max, PI, abs } = Math;
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const CIMA = V(0, 1, 0), F = V(), L = V(), A = V(), B = V(), C = V(), E = V(), N = V(), P = V(), D = V(), X = V(), M4 = new THREE.Matrix4(), QP = new THREE.Quaternion(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion();
+const CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0), F = V(), L = V(), A = V(), B = V(), C = V(), E = V(), N = V(), P = V(), D = V(), X = V(), M4 = new THREE.Matrix4(), QP = new THREE.Quaternion(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion();
 const eixos = b => { const y = b.root.rotation.y; F.set(sin(y), 0, cos(y)); L.set(cos(y), 0, -sin(y)); };
 
 // ---------- Câmara ----------
@@ -117,6 +117,16 @@ export class Boca {
     o.position.copy(C); /* a caneca de pé tem a asa virada para longe da boca; o pão fica ao comprido */ if (bebe) M4.makeBasis(X.copy(N).negate(), E, D.crossVectors(X, E)); else M4.makeBasis(X.crossVectors(N, E), N, E); QP.setFromRotationMatrix(M4); if (u <= 0.001) this.q0 ? o.quaternion.copy(this.q0) : (this.q0 = o.quaternion.clone()); else o.quaternion.copy(this.q0 || QP).slerp(QP, min(1, u * 5));
     A.copy(C).addScaledVector(L, -K.w); b.fecha?.((b.fechada || 0) | 2); mao(b, 'D', A, w, P.copy(L), D.crossVectors(L, E), 0.42, true); if (!this.b && t > 1.3) { this.b = 1; const a = this.g.audio; if (bebe) { a.ruido?.('o_bebe', 0.35); } else { for (const e of [0, 0.13, 0.24]) e || a.ruido?.('o_come', 0.3); this.mast = 1.9; } this.meio?.(); }
     if (t >= T) { o.position.copy(this.p0); if (this.q0) o.quaternion.copy(this.q0); this.o = this.q0 = null; maoLivre(b, 'D'); this.fim?.(); }
+  }
+}
+
+// ---------- De um sítio para outro ----------
+// Uma coisa que muda de sítio na mão de quem joga: a mão vai lá, agarra, leva e larga. passo(b, dt) depois da pose; feito quando acaba
+export class Muda {
+  constructor(o, a, { seg = 1.8, alto = 0.13, topo = 0.035, cai = 0, dobra = 0.3, lado = 'D', aoLargar } = {}) { Object.assign(this, { o, a, seg, alto, topo, cai, dobra, lado, aoLargar }); this.p0 = o.position.clone(); this.t = 0; }
+  passo(b, dt) {
+    if (this.feito) return; const { o, a, seg, p0 } = this, t = this.t += dt; eixos(b); const w = smooth(0, 0.42, t) * (1 - smooth(seg - 0.42, seg, t)), u = smooth(0.5, seg - 0.6, t), c = smooth(seg - 0.62, seg - 0.38, t) * this.cai, s = this.lado === 'D' ? 1 : -1; inclina(b, this.dobra * w); o.position.lerpVectors(p0, a, u); o.position.y += sin(PI * u) * this.alto; A.copy(o.position); A.y += this.topo; o.position.y -= c; b.fecha?.(this.lado === 'D' ? 2 : 1);
+    mao(b, this.lado, A, w, P.copy(BAIXO).addScaledVector(L, 0.25 * s).addScaledVector(F, 0.15), D.copy(F).addScaledVector(BAIXO, 0.45), 0.4, true); if (u >= 1 && !this.ja) { this.ja = 1; this.aoLargar?.(); } if (t >= seg) { this.feito = true; maoLivre(b, this.lado); }
   }
 }
 

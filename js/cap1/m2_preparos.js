@@ -12,7 +12,7 @@ import { rodaPerto } from '../carros/rodas.js';
 import { monta as arma } from '../armas/modelos.js';
 import { Vehicle } from '../vehicle.js';
 import { berma } from './linha.js';
-import { Fita, Planos, Sono, V, guiado, pede, sossego, vaiPara } from './cenas.js';
+import { Fita, Muda, Planos, Sono, V, guiado, pede, sossego, vaiPara } from './cenas.js';
 import { lerp, smooth } from '../util.js';
 const { sin, cos, atan2, hypot, PI, min, max, abs, floor } = Math, LESTE = PI / 2, OESTE = -PI / 2, SUL = 0;
 const DED = 'Dedé', KOT = 'Kota Fardo', BET = 'Tio Beto', AZUL = '#2b78bd';
@@ -82,14 +82,7 @@ export function oficina(m) {
 }
 export const beto = (m, x = 22.4, z = 158.9, yaw = OESTE) => { const K = cena(m); if (K.bt && !K.bt.gone) return K.bt; for (const e of [...m.g.peds.list]) if (e.nomeM === BET && !e.gone && hypot(e.pos.x - 28, e.pos.z - 163) < 40) m.some(e); return K.bt = m.pessoa('beto', x, z, yaw, { nome: BET }); };
 
-// Uma coisa que muda de sítio na mão de quem joga: a mão vai lá, agarra, leva e larga. passo(b, dt) depois da pose; feito quando acaba
-export class Muda {
-  constructor(o, a, { seg = 1.8, alto = 0.13, topo = 0.035, cai = 0, dobra = 0.3, lado = 'D', aoLargar } = {}) { Object.assign(this, { o, a, seg, alto, topo, cai, dobra, lado, aoLargar }); this.p0 = o.position.clone(); this.t = 0; }
-  passo(b, dt) {
-    if (this.feito) return; const { o, a, seg, p0 } = this, t = this.t += dt; eixos(b); const w = smooth(0, 0.42, t) * (1 - smooth(seg - 0.42, seg, t)), u = smooth(0.5, seg - 0.6, t), c = smooth(seg - 0.62, seg - 0.38, t) * this.cai, s = this.lado === 'D' ? 1 : -1; inclina(b, this.dobra * w); o.position.lerpVectors(p0, a, u); o.position.y += sin(PI * u) * this.alto; A.copy(o.position); A.y += this.topo; o.position.y -= c; b.fecha?.(this.lado === 'D' ? 2 : 1);
-    mao(b, this.lado, A, w, P.copy(BAIXO).addScaledVector(E, 0.25 * s).addScaledVector(F, 0.15), D.copy(F).addScaledVector(BAIXO, 0.45), 0.4, true); if (u >= 1 && !this.ja) { this.ja = 1; this.aoLargar?.(); } if (t >= seg) { this.feito = true; maoLivre(b, this.lado); }
-  }
-}
+export { Muda };
 
 // ---------- 1. A carrinha ----------
 // O que está na rua enquanto o Dedé lá espera: a carrinha dele, fechada

@@ -7,6 +7,7 @@ import { el, rico } from './nucleo.js';
 import { Anuncio } from './anuncio.js';
 import { tela } from './tela.js';
 import { Indica } from './indica.js';
+import { roteiro } from './roteiros.js';
 const $ = s => document.querySelector(s);
 export const agora = () => performance.now(), classe = (e, c, on) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); };
 // Que recado passa à frente de qual, e que desenho leva
@@ -68,11 +69,16 @@ export class Avisos {
   // ---------- Objectivo ----------
   // Uma linha com o que falta fazer agora e, por cima, em que parte da missão se vai. Ao cumprir um passo aparece um visto e entra o seguinte;
   // se só mudou um número, fica como está. Quando ninguém pede nada, entra o passo do guia (js/mod/caminho.js), se houver
-  // s: em que serviço se está, para quem não é missão («Boleia», «Candongueiro · viagem 2»)
+  // s: em que serviço se está, para quem não é missão («Boleia», «Candongueiro · viagem 2»). Por cima vai a parte em que se vai («3 de 8 · O carro
+  // da fuga»); o nome da missão viu-se na faixa do começo e está no painel dos passos
   objectivo(t, s) {
-    const e = this.ob, G = t ? null : this.fundo?.(); if (t !== undefined && (s !== undefined || !t || t !== this.obQ)) this.obR = t && s || ''; this.obQ = t || ''; t = G ? G.t : t || ''; const m = this.g.n.m.missoes?.m, N = m?.L ? m.q?.passos?.length || 0 : 0, p = G ? G.p : t && this.obR ? this.obR : t && N > 1 ? `${m.q.t} · ${(m.passo || 0) + 1} de ${N}` : '', mesmo = !!G === !!this.obG && (!G || p === this.obP); if (t === this.obA && p === this.obP && e.hidden === !t) return false; const so = t.replace(/\d+/g, '#'), igual = so === this.obS && !e.hidden, tinha = !!this.obA && !e.hidden && mesmo; /* o visto só aparece dentro da mesma coisa */ this.obG = G; this.obA = t; this.obS = so; this.obP = p; e.hidden = !t; e.textContent = ''; if (p) e.append(el('small', '', p)); e.append(el('span', '', t)); if (t) (this.ind ||= new Indica(this)).veste(e, t, !G && !this.obR && N > 1 ? m.passo || 0 : 0, !G && !this.obR && N > 1 ? N : 1); if (!t || igual) return false;
+    const e = this.ob, G = t ? null : this.fundo?.(); if (t !== undefined && (s !== undefined || !t || t !== this.obQ)) this.obR = t && s || ''; this.obQ = t || ''; t = G ? G.t : t || ''; const m = this.g.n.m.missoes?.m, N = m?.L ? m.q?.passos?.length || 0 : 0, V = this.g.missions?.run?.velha, r = !G && t && !(N > 1) ? roteiro(this.obR, t, V) : null, k = r ? r.i : m?.passo || 0, K = r ? r.L.length : G || this.obR ? 1 : N, p = G ? G.p : !t ? '' : this.obR ? r && K > 1 && !this.obR.includes(' · ') ? `${this.obR} · ${k + 1} de ${K}` : this.obR : r ? `${k + 1} de ${K} · ${r.L[k][0]}` : N > 1 ? `${k + 1} de ${N} · ${m.q.passos[k]?.nome || m.q.t}` : '', mesmo = !!G === !!this.obG && (!G || p === this.obP); if (t === this.obA && p === this.obP && e.hidden === !t) return false; const so = t.replace(/\d+/g, '#'), igual = so === this.obS && !e.hidden, tinha = !!this.obA && !e.hidden && mesmo; /* o visto só aparece dentro da mesma coisa */ this.obG = G; this.obA = t; this.obS = so; this.obP = p; e.hidden = !t; e.textContent = ''; if (p) e.append(el('small', '', p)); e.append(el('span', '', t)); this.K = G ? 0 : K; if (t) (this.ind ||= new Indica(this)).veste(e, t, G ? 0 : k, G ? 1 : K); classe(e, 'tem', t && !G && K > 1); this.tecla?.(); if (!t || igual) return false;
     e.classList.remove('novo'); if (tinha) { void e.offsetWidth; e.classList.add('novo'); this.obF = agora() + 1100; } return true;
   }
+  // No computador, a tecla que abre os passos fica escrita ao lado da parte em que se vai
+  tecla() { const s = this.K > 1 && this.ob.querySelector('small'); if (s) s.append(el('kbd', '', this.g.input.cm.diz('Slash'))); }
+  // A lista do que se tem em mãos, ponto por ponto. Só se carrega quando alguém a abre
+  verPassos() { this.g.n.m.lembretes?.viu('Slash'); return import('./passos.js').then(m => m.abre(this.g)).catch(e => this.g.n.erro('passos', e)); }
   // Quem está parado há muito a meio de uma missão volta a ver o que falta fazer
   lembra() { const e = this.ob; if (e.hidden) return; e.classList.remove('lembra'); void e.offsetWidth; e.classList.add('lembra'); }
 }

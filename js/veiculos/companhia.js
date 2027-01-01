@@ -17,17 +17,17 @@ export class Companhia {
   // Quem vai em v, já sentado
   em(v) { return this.L.filter(k => k.v === v && k.st === 'dentro'); }
   // O melhor lugar livre: ao lado de quem conduz, atrás à direita, atrás à esquerda. Nunca pela porta de quem vai ao volante
-  livre(v) {
+  livre(v, atrasSo) {
     if (!this.cabem(v)) return null; const g = this.g, n = carGeo(v.kind, 0).userData.lug.length, cheio = new Set(this.L.filter(k => k.v === v).map(k => k.i)), O = []; for (const o of v.asp?.gente || []) cheio.add(o[0]); for (const a of g.rede?.amigos?.values?.() || []) if (a.b?.sent?.v === v) cheio.add(a.b.sent.i);
-    for (let i = 1; i < n; i++) { const l = !cheio.has(i) && lugar(v, i); if (!l) continue; const tras = atras(v, i); if (!tras && l.z < lugar(v, 0).z - 0.4) continue; /* sem porta atrás ninguém vai para o banco de trás */ const s = !tras || abs(l.x) < 0.12 ? -1 : sign(l.x); O.push({ i, tras, s, z: beira(v, tras) || l.z, o: tras ? (s < 0 ? 1 : 2) : 0 }); }
-    O.sort((a, b) => a.o - b.o || a.i - b.i); return O.find(o => (v.S.candongo && o.tras) || ladoDaPorta(g, v, o.s, o.z) === o.s) || (O[0] ? { ...O[0], ja: true } : null);
+    for (let i = 1; i < n; i++) { const l = !cheio.has(i) && lugar(v, i); if (!l) continue; const tras = atras(v, i); if (!tras && l.z < lugar(v, 0).z - 0.4) continue; /* sem porta atrás ninguém vai para o banco de trás */ const s = !tras || v.S.candongo || abs(l.x) < 0.12 ? -1 : sign(l.x); O.push({ i, tras, s, z: beira(v, tras) || l.z, o: tras ? (s < 0 ? 1 : 2) : 0 }); }
+    if (atrasSo && O.some(o => o.tras)) O.splice(0, 1e3, ...O.filter(o => o.tras)); O.sort((a, b) => a.o - b.o || a.i - b.i); return O.find(o => (v.S.candongo && o.tras) || ladoDaPorta(g, v, o.s, o.z) === o.s) || (O[0] ? { ...O[0], ja: true } : null);
   }
 
   // ---------- Entrar ----------
   // A pessoa e dá a volta ao carro e entra. fim(k) quando está sentada, fim(null) se desistiu. o.max: segundos que espera; o.longe: metros;
   // o.corre: a que velocidade vai; o.fica: o carro é dela, não sai por quem joga estar longe
   vem(e, v, fim, o = {}) {
-    const q = this.livre(v), g = this.g; if (!q || !e || e.gone || e.st === 'rag') return null; const nome = nomePorta(q.s, q.tras), k = { ...q, v, e, fim, b: null, st: 'vem', t: 0, olha: null, gone: false, porta: v.asp?.tem?.(nome) ? nome : null, pes: g.n.m.gente.pes.de(e), max: 16, longe: 18, ...o };
+    const q = this.livre(v, o.atras), g = this.g; if (!q || !e || e.gone || e.st === 'rag') return null; const nome = nomePorta(q.s, q.tras), k = { ...q, v, e, fim, b: null, st: 'vem', t: 0, olha: null, gone: false, porta: v.asp?.tem?.(nome) ? nome : null, pes: g.n.m.gente.pes.de(e), max: 16, longe: 18, ...o };
     if (e.roda) g.peds.sai(e); e.lider = e.fita = e.cruz = null; e.keep = true; e.face = false; e.larga(); e.st = 'idle'; e.wt = 1e9; e.poseExtra = e.aposPose = null; guia(e); this.L.push(k); this.caminho(k); return k;
   }
   // Do lado de lá do carro passa-se pela frente ou por trás, conforme o que estiver mais à mão

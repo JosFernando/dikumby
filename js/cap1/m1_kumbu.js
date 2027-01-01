@@ -3,7 +3,7 @@
 // no céu com quem joga deitado. O banho é sempre de calções (ou calções e top). Pontos em coordenadas do quintal (js/mod/quintal.js).
 import * as THREE from 'three';
 import { GB, col, shade } from '../geo.js';
-import { fogareiro } from '../gente/moveis.js';
+import { BAL, BALDE, CAIXOTE, FOGO, ROLO, cenario } from './cozinha.js';
 import { mao, maoLivre } from '../gente/maos.js';
 import { gesto, inclina } from '../gente/gestos.js';
 import { noCorpo, POSE } from '../gente/poses.js';
@@ -20,10 +20,7 @@ const JOA = 'Mamã Joaquina', DED = 'Dedé', LUE = 'Lueji', ALT = 'Altifalante';
 const A = V(), B = V(), P = V(), D = V(), CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0), FRENTE = V(0, 0, 1);
 
 // ---------- As coisas do quintal ----------
-const E0 = col('#7d8489'), LATA = col('#aab1b5');
-const chaleira = (g, x, y, z) => { g.lathe(x, z, [[0.001, y], [0.095, y], [0.105, y + 0.03], [0.1, y + 0.1], [0.05, y + 0.14], [0.001, y + 0.145]], 14, LATA, [0, 0.5, 0, 0]); g.sphere(x, y + 0.155, z, 0.014, 0.014, 0.014, col('#23262b'), null, 7, 5); g.tube([[x + 0.09, y + 0.05, z], [x + 0.14, y + 0.08, z], [x + 0.17, y + 0.13, z]], 0.014, 6, LATA); g.tube([[x - 0.06, y + 0.12, z], [x - 0.05, y + 0.21, z], [x + 0.05, y + 0.21, z], [x + 0.06, y + 0.12, z]], 0.008, 5, col('#23262b')); };
-// Balde aberto, com asa. A água é outra malha, que sobe e desce
-const BALDE = g => { const c = col('#c8391f'), e = shade('#c8391f', 0.72); g.lathe(0, 0, [[0.001, 0], [0.108, 0], [0.152, 0.295], [0.157, 0.3], [0.143, 0.3], [0.1, 0.014]], 18, c); g.lathe(0, 0, [[0.1, 0.014], [0.001, 0.014]], 18, e); for (const s of [-1, 1]) g.box(s * 0.155 - 0.008, 0.262, -0.014, s * 0.155 + 0.008, 0.288, 0.014, e); g.tube([[-0.158, 0.275, 0], [-0.166, 0.215, 0.06], [-0.1, 0.19, 0.135], [0, 0.18, 0.158], [0.1, 0.19, 0.135], [0.166, 0.215, 0.06], [0.158, 0.275, 0]], 0.0045, 5, col('#c9ced1')); };
+// A água do balde é outra malha, que sobe e desce
 const AGUA = g => g.lathe(0, 0, [[1, 0], [0.7, 0.002], [0.001, 0]], 18, col('#7fb4c8'), [0, 0.6, 0, 0]);
 // Tabuleiro com a garrafa de chá e o prato; o pão e as canecas são malhas soltas
 const TAB = { w: 0.23, d: 0.17 }, TABULEIRO = g => { const c = col('#2f7f86'), e = shade('#2f7f86', 0.8); g.box(-TAB.w, 0, -TAB.d, TAB.w, 0.008, TAB.d, c, null, true); for (const s of [-1, 1]) { g.box(s * TAB.w - 0.007, 0.004, -TAB.d, s * TAB.w + 0.007, 0.026, TAB.d, e); g.box(-TAB.w, 0.004, s * TAB.d - 0.007, TAB.w, 0.026, s * TAB.d + 0.007, e); } g.lathe(-0.155, -0.075, [[0.001, 0.008], [0.046, 0.008], [0.048, 0.02], [0.048, 0.19], [0.03, 0.215], [0.03, 0.225], [0.001, 0.226]], 14, col('#c8391f'), [0, 0.4, 0, 0]); g.lathe(-0.155, -0.075, [[0.034, 0.215], [0.036, 0.262], [0.03, 0.27], [0.001, 0.271]], 14, col('#efe8d8')); g.lathe(-0.155, -0.075, [[0.0488, 0.07], [0.0488, 0.13]], 14, col('#efe8d8')); g.lathe(-0.02, 0.055, [[0.001, 0.011], [0.055, 0.011], [0.088, 0.024], [0.084, 0.027], [0.055, 0.016], [0.001, 0.016]], 16, col('#efece4'), [0, 0.4, 0, 0]); };
@@ -32,14 +29,10 @@ const PAO = g => { g.sphere(0, 0, 0, 0.036, 0.03, 0.1, col('#c98a43'), null, 14,
 const CANECA = cor => g => { const c = col(cor); g.lathe(0, 0, [[0.001, -0.044], [0.037, -0.044], [0.042, -0.036], [0.042, 0.042], [0.0435, 0.044], [0.038, 0.044], [0.037, -0.03]], 16, c, [0, 0.4, 0, 0]); g.lathe(0, 0, [[0.0375, 0.022], [0.001, 0.022]], 16, col('#8a4a1c')); g.tube([[0, 0.026, 0.04], [0, 0.022, 0.066], [0, -0.012, 0.066], [0, -0.022, 0.04]], 0.0055, 6, c); };
 const PAPEL = g => { g.box(-0.035, 0, -0.002, 0.035, 0.1, 0.002, col('#f7f4ea'), null, true); g.box(-0.024, 0.06, 0.002, 0.024, 0.085, 0.0026, col('#2b3f8f')); g.box(-0.024, 0.04, 0.002, 0.024, 0.046, 0.0026, col('#9a968a')); g.box(-0.024, 0.024, 0.002, 0.012, 0.03, 0.0026, col('#9a968a')); };
 const BILHETE = g => { g.box(-0.05, 0, -0.035, 0.05, 0.004, 0.035, col('#f7f4ea'), null, true); for (const z of [-0.018, 0, 0.018]) g.box(-0.036, 0.004, z - 0.002, z ? 0.03 : 0.014, 0.0046, z + 0.002, col('#2b3f8f')); };
-const FOGO = [-2.55, -0.16], CAIXOTE = [-1.98, -0.42], ROLO = [-1.28, -0.79], BAL = [3.98, -0.11], LEITO = [0.09, 0.55];
+const LEITO = [0.09, 0.55];
 
-// O que está no quintal enquanto a Mamã Joaquina lá estiver: fogareiro com a chaleira, caixote, luando enrolado e balde
-export function cenario(g) {
-  const q = g.n.m.quintal.meu, L = [], poe = (f, x, z) => { const b = new GB(); f(b); const m = new THREE.Mesh(b.build(), g.M.prop), a = q.em(x, z); m.position.set(a.x, q.y, a.z); m.rotation.y = q.yaw; m.castShadow = m.receiveShadow = true; g.scene.add(m); L.push(m); return m; }; g.n.m.quintal.t = 0;
-  poe(b => { fogareiro(b, 0, 0); chaleira(b, 0, 0.285, 0); }, ...FOGO); poe(b => { const c = '#a9814f'; b.box(-0.27, 0, -0.18, 0.27, 0.5, 0.18, shade(c, 0.6), null); for (const y of [0.02, 0.19, 0.36]) for (const s of [-1, 1]) { b.box(-0.275, y, s * 0.185 - 0.006, 0.275, y + 0.12, s * 0.185 + 0.006, col(c)); b.box(s * 0.275 - 0.006, y, -0.185, s * 0.275 + 0.006, y + 0.12, 0.185, shade(c, 0.9)); } b.box(-0.285, 0.49, -0.195, 0.285, 0.51, 0.195, shade(c, 1.12)); }, ...CAIXOTE);
-  const C = { rolo: poe(LUANDO.rolo, ...ROLO), balde: poe(BALDE, ...BAL), tira() { const f = g.fx.extra, i = f ? f.indexOf(fumo) : -1; if (i >= 0) f.splice(i, 1); for (const m of L) { m.removeFromParent(); m.geometry.dispose(); } } }, f0 = q.v(FOGO[0] + 0.17, 0.43, FOGO[1]); let r = 0; const fumo = (n, dt) => { if ((r += dt * 5) < 1) return; r = 0; if (hypot(f0.x - g.focus.x, f0.z - g.focus.z) > 26) return; n.add({ x: f0.x, y: f0.y, z: f0.z, vx: 0.03, vy: 0.32, vz: 0.02, l: 1.4, s0: 0.03, s1: 0.16, r: 0.92, g: 0.94, b: 0.95, a: 0.2, grav: -0.05, drag: 0.4 }); }; (g.fx.extra ||= []).push(fumo); return C;
-}
+export { cenario };
+
 
 // ---------- O que todos os passos usam ----------
 const cena = m => m.cap ||= (() => { const q = quintal(m); if (m.g.sky.weather !== 'limpo') m.tempo('limpo'); return { q, L: new Planos(m, q), S: new Sono(m), boca: new Boca(m.g), C: m.q.monta ||= cenario(m.g) }; })();

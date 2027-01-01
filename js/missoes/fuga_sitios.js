@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GB, col, shade } from '../geo.js';
 import { LISO } from '../pecas.js';
-const { PI, sin, cos, hypot } = Math, SUL = PI, LETRA = '"Lilita One","Arial Black",Impact,sans-serif', FINA = '"Arial Narrow",Arial,sans-serif';
+const { PI, sin, cos, hypot, abs } = Math, SUL = PI, LETRA = '"Lilita One","Arial Black",Impact,sans-serif', FINA = '"Arial Narrow",Arial,sans-serif';
 
 // ---------- A vala ----------
 // Meio da grade, à altura do chão. O nicho à frente dela tem paredes de metro e meio: quem lá está agachado, a luz não o apanha
@@ -35,12 +35,26 @@ export function parlatorio(n) {
   return n.interior({ id: 'parla', nome: 'Comarca da Terra Vermelha', legenda: 'Parlatório', tam: TP, vao: 1.3, semMissao: true, cores: { chao: '#6f6b62', parede: '#a3a897', tecto: '#8b8b84' }, pisos: { chao: 'liso', parede: 'bloco' }, luz: [0.25, 0.25, 0.25], corPorta: '#4f5a52', entra: () => n.tira('sair:parla'), constroi: (k, s) => constroi(n, k, s) });
 }
 const cartaz = (k, x, y, z, yaw, w, h, T, { fundo = '#d9d2bd', cor = '#23272b', forte = '#8c2018' } = {}) => k.quadro(x, y, z, yaw, w, h, (c, W, H) => { c.fillStyle = fundo; c.fillRect(0, 0, W, H); c.strokeStyle = forte; c.lineWidth = H * 0.025; c.strokeRect(H * 0.045, H * 0.045, W - H * 0.09, H - H * 0.09); c.textAlign = 'center'; c.textBaseline = 'middle'; T.forEach((t, i) => { c.fillStyle = i ? cor : forte; c.font = i ? `700 ${H * 0.5 / T.length}px ${FINA}` : `400 ${H * 0.62 / T.length}px ${LETRA}`; c.fillText(t, W / 2, H * (0.1 + 0.8 * (i + 0.52) / T.length), W * 0.88); }); }, { brilho: 0.06, px: 260 });
+// O vidro da cadeira 2: uma folha com riscos e dedadas. s.vidro.pinta(f) desenha por cima; f(c, px, L, A): c a tela, px os pontos por metro
+function vidro(s, x0, x1, y0, y1) {
+  const L = x1 - x0, A = y1 - y0, px = 380, tela = document.createElement('canvas'); tela.width = Math.round(L * px); tela.height = Math.round(A * px); const c = tela.getContext('2d'), t = new THREE.CanvasTexture(tela); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const base = () => { if (!c.arc) return; const w = tela.width, h = tela.height; c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(190,214,206,.07)'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(235,245,240,.07)'; for (const [a, b] of [[0.1, 0.2], [0.24, 0.27], [0.78, 0.86]]) { c.beginPath(); c.moveTo(w * a, h); c.lineTo(w * b, h); c.lineTo(w * (b + 0.32), 0); c.lineTo(w * (a + 0.32), 0); c.fill(); } c.strokeStyle = 'rgba(240,246,242,.2)'; c.lineWidth = 1; for (const [a, b, d, e] of [[0.06, 0.8, 0.13, 0.7], [0.88, 0.3, 0.93, 0.42], [0.3, 0.93, 0.46, 0.96], [0.7, 0.07, 0.83, 0.1]]) { c.beginPath(); c.moveTo(a * w, b * h); c.lineTo(d * w, e * h); c.stroke(); } /* os furos por onde passa a voz */ c.fillStyle = 'rgba(24,30,32,.62)'; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) if (abs(i) + abs(j) < 4) { c.beginPath(); c.arc(w * 0.5 + i * 11, h * 0.965 + j * 6 - 8, 2.4, 0, 7); c.fill(); } };
+  const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.PlaneGeometry(L, A), mat); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); o.renderOrder = 3; s.grupo.add(o); s.descarta.push(t, mat, o.geometry); base(); s.vidro = { o, x0, x1, y0, y1, pinta: f => { base(); if (c.arc) f?.(c, px, L, A); t.needsUpdate = true; } };
+}
+// A chapa do postigo, presa em cima: s.postigo(0) fechado, s.postigo(1) aberto para o lado de lá
+function postigo(g, k, s, x, y) {
+  const b = new GB(), c = col('#6d767c'); b.box(-0.178, -0.37, -0.008, 0.178, 0, 0.008, c, null, true); for (const z of [-0.012, 0.012]) { b.box(-0.05, -0.345, z - 0.006, 0.05, -0.325, z + 0.006, shade('#6d767c', 0.6), null, true); for (const a of [-0.15, 0.15]) b.sphere(a, -0.03, z, 0.009, 0.009, 0.006, shade('#6d767c', 1.3), null, 6, 4); } b.tube([[-0.18, 0.004, 0], [0.18, 0.004, 0]], 0.011, 7, shade('#6d767c', 0.7));
+  const o = k.malha(b.build(), g.M.prop, x, y - 0.004, 0); s.postigo = v => { o.rotation.x = v * 1.52; };
+}
 function constroi(n, k, s) {
   const g = n.g, [W, F, H] = TP, fe = '#4a5156', q = (x, y, z, w, h, d, c, o) => k.caixa(x, y, z, w, h, d, c, { solido: false, ...o });
   // Barra verde até meia altura, balcão de cimento e, por cima dele, a rede
   for (const a of [-1, 1]) { q(a * (W / 2 - 0.012), 0, 0, 0.02, 1.15, F, '#5d7466'); q(a * (W / 2 - 0.016), 1.15, 0, 0.03, 0.05, F, '#3f5248'); q(0, 0, a * (F / 2 - 0.012), W, 1.15, 0.02, '#5d7466'); q(0, 1.15, a * (F / 2 - 0.016), W, 0.05, 0.03, '#3f5248'); }
   k.caixa(0, 0, 0, W, 0.92, 0.42, '#8f8b82'); q(0, 0.92, 0, W, 0.06, 0.78, '#6b665c'); k.solido(0, 0.9, 0, W, 2.1, 0.14); q(0, 2.3, 0, W, H - 2.3, 0.2, '#a3a897'); q(0, 2.24, 0, W, 0.07, 0.26, fe); q(0, 0.98, 0, W, 0.05, 0.1, fe); for (let x = -W / 2; x <= W / 2 + 0.01; x += 1.8) q(Math.min(W / 2 - 0.03, Math.max(0.03 - W / 2, x)), 0.98, 0, 0.07, 1.3, 0.1, fe);
-  for (let i = 1; i < 11; i++) q(0, 0.98 + i * 0.118, 0.01, W, 0.0075, 0.0075, '#79828a'); for (let x = -W / 2 + 0.118; x < W / 2; x += 0.118) q(x, 0.98, -0.002, 0.0075, 1.28, 0.0075, '#79828a');
+  // A rede; na cadeira 2 há um vidro e, ao lado, o postigo por onde passa a comida
+  const fio = (a, b, y) => q((a + b) / 2, y, 0.01, b - a, 0.0075, 0.0075, '#79828a'), [V0, V1, Q1, QH] = [-2.68, -1.34, -0.92, 1.38];
+  for (let i = 1; i < 11; i++) { const y = 0.98 + i * 0.118; fio(-W / 2, V0, y); fio(y > QH + 0.02 ? V1 + 0.04 : Q1, W / 2, y); } for (let x = -W / 2 + 0.118; x < W / 2; x += 0.118) { if (x > V0 && x < V1 + 0.04) continue; const y = x < Q1 && x > V1 ? QH : 0.98; q(x, y, -0.002, 0.0075, 2.26 - y, 0.0075, '#79828a'); }
+  q(V1 + 0.02, 0.98, 0, 0.045, 1.28, 0.08, fe); q((V1 + Q1) / 2 + 0.02, QH, 0, Q1 - V1 - 0.03, 0.035, 0.07, fe); q((V0 + V1) / 2, 1.03, 0, V1 - V0, 0.02, 0.05, fe); vidro(s, V0, V1, 1.05, 2.24); postigo(g, k, s, (V1 + Q1) / 2 + 0.02, QH);
   for (const x of [-2.7, -0.9, 0.9, 2.7]) q(x, 0.98, 0.33, 0.035, 0.72, 0.62, '#6b7a70'); for (const [i, x] of [-3.6, -1.8, 0, 1.8, 3.6].entries()) { k.texto(String(i + 1), x, 2.52, 0.105, 0, 0.24, '#f2eee2', '#3f5248'); for (const z of [1.0, -0.95]) { const X = x + (i === 1 ? 0.25 : 0); k.cilindro(X, 0, z, 0.045, 0.42, fe, { lados: 8 }); k.cilindro(X, 0.4, z, 0.19, 0.06, '#6b4a2e', { lados: 14, solido: false }); if (z > 0 && i !== 1) k.assento(X, z, SUL, 0.46); } }
   // Porta das visitas (sul) e porta das celas (norte), relógio parado, avisos
   q(P0.porta[0], 0, F / 2 - 0.05, 1.05, 2.1, 0.07, '#4f5a52'); q(P0.porta[0] + 0.36, 1, F / 2 - 0.1, 0.06, 0.16, 0.05, '#b9a24a'); q(P0.porta[0], 1.5, F / 2 - 0.09, 0.4, 0.26, 0.02, '#20262a'); q(3.1, 0, -F / 2 + 0.05, 1.05, 2.1, 0.07, '#3f4a44'); for (let i = 0; i < 5; i++) q(2.78 + i * 0.16, 1.35, -F / 2 + 0.1, 0.03, 0.42, 0.03, fe); k.texto('CELAS', 3.1, 2.3, -F / 2 + 0.03, 0, 0.2, '#f2eee2', '#7a2a22');

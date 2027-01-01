@@ -61,17 +61,18 @@ export const quadro = g => { const o = malha(g, b => { b.box(-0.26, -0.36, -0.1,
 
 // ---------- A folha das visitas ----------
 // A assinatura é um rabisco com o nome de guerra por baixo; desenha-se à medida que a caneta anda. u: 0…1
-export function folha(m, x, y, z, yaw, nome) {
+const BANCO = { t: 'BANCO DA BAÍA · VISITAS', L: [['Entrega de papel', '08h10'], ['Limpeza dos vidros', '08h35'], ['Correio', '09h20'], ['', '10h05']] };
+export function folha(m, x, y, z, yaw, nome, casa = BANCO) {
   const c = document.createElement('canvas'), W = c.width = 420, H = c.height = 560, k = c.getContext('2d'), pts = []; const X0 = 58, X1 = 232, Y = 372; for (let i = 0; i <= 90; i++) { const u = i / 90, a = u * PI * 2 * 6.5; pts.push([lerp(X0, X1, u) - sin(a) * 9 * (1 - u * 0.3), Y - 13 - cos(a) * (15 + 9 * sin(u * 9)) * (1 - u * 0.55) + u * 6]); } for (let i = 0; i <= 14; i++) pts.push([X1 - i / 14 * 160, Y + 22 + sin(i * 0.5) * 3]);
   let feito = -1; const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 4; const pinta = u => {
-    const n = Math.round(u * (pts.length - 1)); if (n === feito || !k?.fillRect) return; feito = n; k.fillStyle = '#f6f2e6'; k.fillRect(0, 0, W, H); k.fillStyle = '#0e4256'; k.fillRect(0, 0, W, 74); k.fillStyle = '#f6f2e6'; k.font = '700 34px "Saira Condensed","Arial Narrow",sans-serif'; k.textAlign = 'left'; k.fillText('BANCO DA BAÍA · VISITAS', 26, 49); k.strokeStyle = '#a9b4b8'; k.lineWidth = 2; k.fillStyle = '#39434a'; k.font = '500 27px "Saira Condensed","Arial Narrow",sans-serif';
-    for (let i = 0; i < 6; i++) { const q = 144 + i * 76; k.beginPath(); k.moveTo(26, q + 14); k.lineTo(W - 26, q + 14); k.stroke(); } for (const [i, a, h] of [[0, 'Entrega de papel', '08h10'], [1, 'Limpeza dos vidros', '08h35'], [2, 'Correio', '09h20'], [3, '', '10h05']]) { if (a) k.fillText(a, 34, 144 + i * 76); k.fillText(h, 318, 144 + i * 76); }
+    const n = Math.round(u * (pts.length - 1)); if (n === feito || !k?.fillRect) return; feito = n; k.fillStyle = '#f6f2e6'; k.fillRect(0, 0, W, H); k.fillStyle = '#0e4256'; k.fillRect(0, 0, W, 74); k.fillStyle = '#f6f2e6'; k.font = '700 34px "Saira Condensed","Arial Narrow",sans-serif'; k.textAlign = 'left'; k.fillText(casa.t, 26, 49, W - 52); k.strokeStyle = '#a9b4b8'; k.lineWidth = 2; k.fillStyle = '#39434a'; k.font = '500 27px "Saira Condensed","Arial Narrow",sans-serif';
+    for (let i = 0; i < 6; i++) { const q = 144 + i * 76; k.beginPath(); k.moveTo(26, q + 14); k.lineTo(W - 26, q + 14); k.stroke(); } for (const [i, [a, h]] of casa.L.entries()) { if (a) k.fillText(a, 34, 144 + i * 76); k.fillText(h, 318, 144 + i * 76); }
     k.strokeStyle = '#1f3fa0'; k.lineWidth = 4; k.lineCap = k.lineJoin = 'round'; k.beginPath(); pts.slice(0, n + 1).forEach(([a, b], i) => i ? k.lineTo(a, b) : k.moveTo(a, b)); k.stroke(); if (u >= 1) { k.fillStyle = '#1f3fa0'; k.font = 'italic 600 26px "Saira Condensed","Arial Narrow",sans-serif'; k.fillText(nome, 96, Y + 58); } T.needsUpdate = true;
   }; pinta(0); const M = m.g.M.quadro(T), o = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), M); o.quaternion.setFromAxisAngle(CIMA, yaw + PI).multiply(QA.setFromAxisAngle(A.set(1, 0, 0), -PI / 2)); o.position.set(x, y, z); m.g.scene.add(o); m.noFim(() => { o.removeFromParent(); o.geometry.dispose(); T.dispose(); M.dispose(); });
   // Onde a ponta da caneta anda, no mundo
   return { o, pinta, em: (u, v) => { const i = min(pts.length - 1, u * (pts.length - 1)), a = pts[i | 0], b = pts[min(pts.length - 1, (i | 0) + 1)], f = i % 1; v.set((lerp(a[0], b[0], f) / W - 0.5) * 0.24, (0.5 - lerp(a[1], b[1], f) / H) * 0.32, 0.002); return o.localToWorld(v); } };
 }
-const CANETA = g => { g.tube([[0, 0.0, 0], [0, 0.014, 0]], [0.0012, 0.0036], 6, FERRO); g.tube([[0, 0.014, 0], [0, 0.135, 0]], 0.0042, 7, col('#1f3fa0')); g.box(0.003, 0.09, -0.001, 0.0065, 0.13, 0.001, FERRO); };
+export const CANETA = g => { g.tube([[0, 0.0, 0], [0, 0.014, 0]], [0.0012, 0.0036], 6, FERRO); g.tube([[0, 0.014, 0], [0, 0.135, 0]], 0.0042, 7, col('#1f3fa0')); g.box(0.003, 0.09, -0.001, 0.0065, 0.13, 0.001, FERRO); };
 // De pé, à secretária: a esquerda segura a folha e a direita escreve
 export async function assina(m, L, fl, pe, yaw, cam) {
   const g = m.g, cn = m.coisa(CANETA, 0, 0, 0); cn.visible = false; await guiado(m, async G => {

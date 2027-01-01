@@ -13,7 +13,7 @@ import { berma } from './linha.js';
 import { CARROS, Muda, SACO, SACO_A } from './m2_preparos.js';
 import { E, F, ROUPA, despe, eixos, embrulho, encomendaFardas, fardaDele, soUm, veste } from './m3_pecas.js';
 import { Armazem, LATA, MACO, MESA, PANO, PORTA, RISCO, TROUXA, puxa, saiPelaPorta } from './m4_pecas.js';
-import { cenario as cozinhaDe } from './m1_kumbu.js';
+import { cenario as cozinhaDe } from './cozinha.js';
 import { Boleia, Fita, Planos, Sono, V, guiado, pede, sentaPessoa, sossego, vaiPara } from './cenas.js';
 import { fmtKz, lerp, smooth } from '../util.js';
 const { sin, cos, atan2, hypot, PI, min, max, abs, round } = Math, DED = 'Dedé', LUE = 'Lueji', AGE = 'Agente', JOA = 'Mamã Joaquina', MOT = 'Motorista', OESTE = -PI / 2;

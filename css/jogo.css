@@ -75,7 +75,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 #top{position:absolute;left:22px;top:16px;max-width:min(440px,56vw);display:grid;gap:8px;justify-items:start}
 #top p{position:relative;background:rgba(14,20,24,.66);padding:7px 14px;border-radius:4px;font-weight:600;font-size:20px}
 /* O objectivo diz em que parte se vai; ao cumprir um passo aparece um visto e entra o seguinte */
-#obj small{display:block;font-size:.7em;line-height:1.15;font-weight:700;color:#ffd08a}#obj.novo span{display:inline-block;animation:objn .45s ease-out}
+#obj small{display:block;font-size:.7em;line-height:1.15;font-weight:700;color:#ffd08a}#obj small kbd{display:inline-block;margin-left:9px;padding:0 7px 1px;border-radius:3px;background:var(--salt);color:#12303c;font:800 13px/1.25 var(--ui);text-shadow:none}#obj.novo span{display:inline-block;animation:objn .45s ease-out}
 #obj>.ic{position:absolute;left:11px;top:50%;width:25px;height:25px;margin-top:-13px;color:#ff9a52}#top #obj{padding-left:46px}
 #obj .an{position:absolute;left:8px;right:8px;bottom:0;height:4px;display:flex;gap:3px}#obj .an[hidden]{display:none}#obj:has(.an:not([hidden])){padding-bottom:11px}#obj .an u{flex:1;border-radius:2px;background:rgba(247,241,227,.36);overflow:hidden}#obj .an s{display:block;height:100%;border-radius:2px;background:#ff9a52;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}
 #obj.volta::before{content:"Estás a afastar-te";display:block;font-size:.7em;line-height:1.15;font-weight:800;color:#ffb3a1}#obj.volta small{display:none}#obj.volta>.ic{color:#ff7a5c}#obj.lembra{animation:lembra .55s ease-in-out 3}@keyframes lembra{50%{transform:scale(1.045);background:rgba(191,78,20,.85)}}

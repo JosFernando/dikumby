@@ -54,7 +54,7 @@ export class Tel extends Avisos {
     H.zona = (b, s) => this.placa(b, s); H.rua = dt => this.rua(dt); H.objective = (t, s) => this.objectivo(t, s); H.prompt = (h, low) => this.aviso(h, low);
     // Ao lado do objectivo, enquanto está aberto e há um sítio para onde ir: ligar e desligar as setas
     const X = this.st = el('button', 'st'); X.type = 'button'; X.innerHTML = icone('setas'); X.append(el('span', '', 'Setas')); X.onclick = e => { e.stopPropagation(); g.rumo.liga(); this.obT = agora() + 4000; };
-    this.ob.onclick = () => { const c = this.ob.classList.toggle('curto'); this.obT = c ? 0 : agora() + 6000; };
+    /* recolhido, um toque volta a abri-lo; aberto, mostra os passos todos do que se está a fazer */ this.ob.onclick = () => { if (this.ob.classList.contains('curto')) { this.ob.classList.remove('curto'); this.obT = agora() + 6000; } else this.verPassos(); };
     /* o que aparece logo a seguir a um toque num destes é resposta, e a resposta vê-se sempre */ const RESPOSTA = '#hud [data-k],#hud button,#gaveta,#nmenu,.sheet,.entra,#touch [data-k=KeyF],#touch [data-k=KeyQ],#touch [data-k=KeyI]'; I.aoAjuda = () => { if (g.menuOpen || g.state !== 'play') return; this.gaveta(false); g.pause(true); const K = $('#keys'), f = K.querySelector('[data-close]'), o = f.onclick; $('#pause').hidden = true; K.hidden = false; /* aberta daqui, fechar volta logo ao jogo */ f.onclick = () => { f.onclick = o; if ($('#pause').hidden) g.resume(); else o(); }; }; I.aoMais = () => this.gaveta(!this.gav); I.aoTocar = (x, y) => this.toque(x, y); addEventListener('pointerdown', e => { const X = e.target; if (X?.closest?.(RESPOSTA)) this.tocou = agora(); if (this.gav && !X?.closest?.('#gaveta,[data-k=Mais]')) this.gaveta(false); const F = this.fr ??= $('#frases'); if (F && !F.hidden && !X?.closest?.('#frases,#falar')) g.rede.frases(false); }, true); addEventListener('resize', () => { this.rt = -1; });
     this.ajuda(); this.definicoes(); this.medidas(); this.saidas();
   }
@@ -137,6 +137,7 @@ export class Tel extends Avisos {
 
   // ---------- Objectivo e placa da rua ----------
   // O objectivo lê-se inteiro uns segundos e recolhe-se num alvo pequeno; um toque volta a abri-lo. Quando muda só a conta («2 de 5»), espreita
+  tecla() {}
   lembra() { if (this.ob.hidden) return; super.lembra(); this.ob.classList.remove('curto'); this.obT = agora() + 4500; }
   objectivo(t, s) {
     const era = this.obA, novo = super.objectivo(t, s), T = agora(); t = this.obA; if (this.obA === era && this.ob.querySelector('.ic')) return novo; if (novo && this.obG) { /* o guia lê-se uma vez; quando volta depois de um serviço, vem já recolhido */ const V = this.obV ||= {}, ja = V[t]; V[t] = 1; if (ja) { this.ob.classList.add('curto'); this.obN = T; return true; } } if (novo) { this.ob.classList.remove('curto'); this.obT = T + clamp(2600 + t.length * 60, 4000, 8500); return true; }
@@ -162,7 +163,7 @@ export class Tel extends Avisos {
   ve() {
     const g = this.g, p = g.player, R = this.R, v = p.car, T = g.time, S = this.est, V = (c, on) => { on = !!on; if (!!S[c] === on) return false; S[c] = on; R.classList.toggle(c, on); return on; };
     const q = !v && p.st === 'foot' && !p.agarrado ? p.nearestCar() : null, c = q && !q.exposto && q.speed < 9 && (!q.chamado || q.chamado.convite) ? q : null; if (c) { const k = c.S.kind, mar = c.boat && !c.voa; veste(this.entra, mar ? 'entra' : 'carro', c.chamado ? c.chamado.convite : c.remoto ? 'Apanhar boleia' : k === 'heli' || k === 'aviao' ? 'Entrar no aparelho' : mar ? 'Subir a bordo' : c.S.W < 1 ? 'Montar' : 'Entrar no carro'); } if (V('perto', c)) this.diz(this.entra, 3.5, 'entra');
-    const nada = !v && p.swim; if (V('nada', nada)) this.diz('.mao.pe [data-k=KeyZ]', 3.5, 'mergulha'); V('preso', g.cable); V('acto', !v && p.guia && g.n.act); if (S.lant !== !!g.n.m.apagao?.tocha) { S.lant = !!g.n.m.apagao?.tocha; this.lant.setAttribute('aria-pressed', S.lant); } this.vira.hidden = !(v && !p.alheio && v.podeEndireitar);
+    const nada = !v && p.swim; if (V('nada', nada)) this.diz('.mao.pe [data-k=KeyZ]', 3.5, 'mergulha'); V('preso', g.cable); V('acto', !v && p.guia && g.n.act && !g.n.m.futebol?.j); if (S.lant !== !!g.n.m.apagao?.tocha) { S.lant = !!g.n.m.apagao?.tocha; this.lant.setAttribute('aria-pressed', S.lant); } this.vira.hidden = !(v && !p.alheio && v.podeEndireitar);
     classe(this.B, 'volante', v); if (v && !v.voa) this.pedalRe(v); V('devagar', v && (v.speed < (S.devagar ? 7 : 3) || (v.health ?? 100) < 30));
     // Cabo: só com um alvo certo e parado à frente (ou atrás do carro), e não pisca quando se passa por ele
     const al = g.cable || g.n.dentro ? null : v ? v.boat || p.alheio || v.speed > 3 ? null : p.atras?.() : nada || p.st !== 'foot' || p.speed > 2.6 ? null : p.alvoCabo?.(9); if (al) { this.cb0 ??= T; this.cb1 = T; } else if (T - (this.cb1 ?? -9) > 1.2) this.cb0 = undefined; if (V('podecabo', this.cb0 !== undefined && this.cb1 - this.cb0 > 0.5)) this.diz(v ? '.mao.roda .so-cabo' : '.mao.pe .so-cabo', 3.5, 'cabo');
