@@ -74,6 +74,16 @@ export const ETAPAS = {
     'O nascer do sol': 'Espera pelo dia no mar e decide o que se faz à folha da caixa 17.',
     'A mesa do quintal': 'Leva a Lueji à mãe, senta-te com todos e come.',
   },
+  c3m2: {
+    'A escolha': 'Ouve as três propostas e vai ter com a pessoa com quem queres trabalhar.',
+    'O trabalho': 'Cada caminho tem o seu dia de trabalho. Escolhe primeiro.',
+    'Guardar o kumbu': 'Abre o cofre do quarto e guarda lá o que ganhaste hoje.',
+    'A caminho da obra': 'Leva a carrinha e o Sô Adão até à obra do Calemba.',
+    'Os blocos': 'Põe o capacete e descarrega os blocos e o saco de cimento.',
+    'A massa': 'Areia, cimento e água: faz a massa à mão e enche o balde.',
+    'O muro': 'Põe massa, assenta os blocos e acerta-os pelo cordel.',
+    'A jorna': 'Vê se o muro está direito, recebe a jorna e volta para casa.',
+  },
   c3m1: {
     'A chave': 'Combina a renda com o Sô Adão, recebe a chave e abre a tua porta.',
     'Três meses de pó': 'Abre as portadas, varre o quarto e apanha o lixo com a pá.',

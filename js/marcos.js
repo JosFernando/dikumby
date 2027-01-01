@@ -199,7 +199,7 @@ function benfica(c) {
   });
 }
 function miradouro(c) {
-  const [X, Z] = NOS.miradouro, n = c.nos.miradouro, y = n.y, r = c.r, zz = Z + 13, ym = c.height(X, zz) + 0.1; lajedoCirculo(c, X, Z, 14, y + 0.1); for (let k = 0; k < 11; k++) { const a = Math.PI * (0.06 + 0.88 * k / 11), b = Math.PI * (0.06 + 0.88 * (k + 1) / 11), R = 14.2, x = X + Math.cos(a) * R, z = Z + Math.sin(a) * R, u = X + Math.cos(b) * R, v = Z + Math.sin(b) * R; grade(c, x, z, u, v, { h: 1.15, y: y + 0.05, cor: '#6f5c49', passo: 0.5 }); }
+  const [X, Z] = NOS.miradouro, n = c.nos.miradouro, y = n.y, r = c.r, zz = Z + 13, ym = c.height(X, zz) + 0.1; lajedoCirculo(c, X, Z, 14, y + 0.1); /* o último lanço ficava em cima da estrada que chega do poente */ for (let k = 0; k < 10; k++) { const a = Math.PI * (0.06 + 0.88 * k / 11), b = Math.PI * (0.06 + 0.88 * (k + 1) / 11), R = 14.2, x = X + Math.cos(a) * R, z = Z + Math.sin(a) * R, u = X + Math.cos(b) * R, v = Z + Math.sin(b) * R; grade(c, x, z, u, v, { h: 1.15, y: y + 0.05, cor: '#6f5c49', passo: 0.5 }); }
   c.letreiro('MIRADOURO DA LUA', X - 17.5, y + 2, Z - 3, -1, 0.25, 5.6, { h: 0.9, fundo: '#a3532f', cor: '#fff3dc' }); { const D = c.dgb(X - 17, Z); for (const s of [-2.2, 2.2]) D.box(X - 17.4 - 0.08, y - 1, Z - 3 + s - 0.08, X - 17.4 + 0.08, y + 2.5, Z - 3 + s + 0.08, shade(MAD, 0.7), LISO); } roulotte(c, X + 9.5, y + 0.08, Z - 10, -0.8, 28, '#e0a530'); for (const [a, b] of [[-26, 6], [28, 4], [36, -18], [-38, -14]]) c.baobabs.push([X + a, c.height(X + a, Z + b) - 0.2, Z + b, r.range(0.8, 1.15)]); for (const s of [-6, 0, 6]) c.props.push(['bench', X + s, y + 0.15, Z + 10.8 - Math.abs(s) * 0.3, 0]); c.lamps.push([X, Z, 16, 1, 0.8, 0.5]); livre(c, X, Z, 24); c.miradouro = { x: X, z: zz, y: Math.max(y, ym) };
 }
 

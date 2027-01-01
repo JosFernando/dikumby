@@ -40,7 +40,7 @@ export class Terreno {
   dentro(X, Z, f = 0) { const [x, z] = this.local(X, Z); return abs(x) < 7 + f && z > -7.4 - f && z < 7.4 + f; }
   // A porta da rua, para a casa que lá se abre depois de pronta
   get porta() { const a = this.em(PORTA_X, CASA.z1 + 0.75, CASA.base), b = this.em(PORTA_X, CASA.z1, CASA.base); return { ...a, yaw: this.yaw, nx: this.S, nz: this.C, px: b.x, pz: b.z }; }
-  mostra(S) { const k = S ? [S.f, round((S.p || 0) * 100), S.tel, S.cor, S.luz, S.mat ? 1 : 0, S.meu ? 1 : 0, S.noite ? 1 : 0].join() : ''; if (k === this.chave) return; this.chave = k; const velha = this.M; this.M = null; if (S) { this.M = ergue(this, S); this.M.mostra(true); } velha?.tira(); }
+  mostra(S) { const k = S ? [S.f, round((S.p || 0) * 100), S.tel, S.cor, S.luz, S.mat ? 1 : 0, S.meu ? 1 : 0, S.noite ? 1 : 0, S.semCarro ? 1 : 0].join() : ''; if (k === this.chave) return; this.chave = k; const velha = this.M; this.M = null; if (S) { this.M = ergue(this, S); this.M.mostra(true); } velha?.tira(); }
 }
 
 // ---------- Blocos ----------
@@ -114,7 +114,7 @@ function carrinho(a, x, z, w) { const F = col('#3f6f9c'), P = col(PAU); a.m = ne
 // Betoneira, material e carrinho de mão
 function estaleiro(k, S, r) {
   const [bx, bz] = BETONEIRA, a = k.a; if (S.f < 3 || S.f === 4) { for (const s of [-1, 1]) k.tubo([[bx + s * 0.36, 0, bz - 0.3], [bx + s * 0.36, 0.75, bz], [bx + s * 0.36, 0, bz + 0.3]], 0.025, '#c8791f', 5); a.m = new THREE.Matrix4().makeRotationZ(0.5).setPosition(bx, 0.85, bz); a.lathe(0, 0, [[0.05, -0.42], [0.34, -0.3], [0.4, 0.05], [0.24, 0.42], [0.2, 0.42], [0.34, 0.04], [0.05, -0.3]], 14, col('#e08a2a')); a.m = null; k.solido(bx, 0, bz, 0.8, 1.2, 0.7); }
-  carrinho(a, 0.9, 5.6, 0.5); if (!S.mat) return; const q = 1 - S.p, [px, pz] = PILHA, B = (x, z, w, h, d, c) => k.caixa(px + x, 0, pz + z, w, h, d, c, { solido: h > 0.3 });
+  /* numa missão o carrinho de mão é outro, que se empurra */ if (!S.semCarro) carrinho(a, 0.9, 5.6, 0.5); if (!S.mat) return; const q = 1 - S.p, [px, pz] = PILHA, B = (x, z, w, h, d, c) => k.caixa(px + x, 0, pz + z, w, h, d, c, { solido: h > 0.3 });
   if (S.f === 0 || S.f === 4 || S.f === 1) { a.lathe(px - 1.9, pz + 1.0, [[1.0, -0.05], [0.92, 0], [0.55, 0.3 * q + 0.06], [0.2, 0.5 * q + 0.08], [0.001, 0.54 * q + 0.08]], 14, col('#d2b27c')); for (let i = 0; i < round(2 + 8 * q); i++) k.caixa(px + 1.1 + (i % 2) * 0.02, floor(i / 2) * 0.13, pz - 0.5 + (i % 2) * 0.72, 0.44, 0.125, 0.68, shade('#c9c3b2', 0.9 + r() * 0.12)); }
   if (S.f === 0) { a.lathe(px - 0.2, pz + 1.2, [[0.8, -0.05], [0.7, 0], [0.4, 0.26], [0.001, 0.4]], 12, col('#8f8b85')); for (let i = 0; i < 9; i++) k.tubo([[-6.4 + i * 0.05, 0.03 + (i % 3) * 0.02, -2], [-6.4 + i * 0.05, 0.03 + (i % 3) * 0.02, 3]], 0.01, '#6b4a38', 4); }
   if (S.f === 1) { const n = round(4 + 24 * q); for (let i = 0; i < n; i++) { const c = floor(i / 8), l = i % 8; k.caixa(px - 0.9 + (l % 4) * 0.45, c * 0.2, pz - 0.35 + floor(l / 4) * 0.2, 0.42, 0.195, 0.17, shade(BLOCO, 0.88 + r() * 0.16)); } k.solido(px - 0.2, 0, pz - 0.25, 1.8, 0.2 * Math.ceil(n / 8), 0.42); }

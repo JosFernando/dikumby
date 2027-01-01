@@ -43,12 +43,12 @@ const VP = GL + /* glsl */`
   /* r: que parte da folha (0 costas, 1 lábio por cima, 2 lábio por baixo, 3 face, 4 água à frente); u: 0 a 1 nessa parte */
   vec3 ond(float r,float u,float p){
     float H=cri(p), L=(4.7+4.4*sv(5.,42.,p))*sqrt(uOn.w/2.3), F=esp(p), K=lab(p)*(1.-F), T=K*min(4.1,L*.8), x, y;
-    if(r<.5){ x=-13.*pow(1.-u,1.5); y=H*exp(-pow(x/(5.6+2.4*sv(8.,40.,p)),2.)); }
+    if(r<.5){ x=-13.*pow(max(1.-u,0.),1.5); float q_=x/(5.6+2.4*sv(8.,40.,p)); y=H*exp(-q_*q_); }
     else if(r<1.5){ x=T*u; y=H*(1.+.36*K*sin(3.1416*min(1.,u*1.25)))-K*K*K*u*u*H*.93; }
     else if(r<2.5){ float w=1.-u; x=T*w-.22*K*u; y=H*(1.+.36*K*sin(3.1416*min(1.,w*1.25)))-K*K*K*w*w*H*.93-K*(.07+.2*u*(2.-u)); }
-    else if(r<3.5){ x=L*u-.22*K*(1.-u)-K*1.15*sin(3.1416*min(1.,u*1.75+.08))*(1.-u); y=(H-.34*K)*pow(1.-u,2.1); }
+    else if(r<3.5){ x=L*u-.22*K*(1.-u)-K*1.15*sin(3.1416*min(1.,u*1.75+.08))*(1.-u); y=(H-.34*K)*pow(max(1.-u,0.),2.1); }
     else { x=L+10.*u; y=0.; }
-    /* a espuma a rolar */ float X=r<2.5&&r>.5?mix(.0,2.2,r<1.5?u:1.-u):x; float mo=H*.86*exp(-pow((X-.6)/2.5,2.)); y=mix(y,mo,F); x=mix(x,X,F);
+    /* a espuma a rolar */ float X=r<2.5&&r>.5?mix(.0,2.2,r<1.5?u:1.-u):x; float mo=H*.86*exp(-(X-.6)*(X-.6)/6.25); y=mix(y,mo,F); x=mix(x,X,F);
     y-=.42*(r<.5?1.-u:0.)+.42*(r>3.5?u:0.);
     float am=F*.34*smoothstep(.1,.8,mo)+K*.05*(r>.5&&r<2.5?1.:0.); vec3 q=vec3(uOn.x+x,y,uOn.y+uOn.z*p); y+=bu(q)*am; q.x+=bu(q.zxy)*am*.8; q.y=y+${SEA.toFixed(2)}; return q; }`;
 const VB = /* glsl */`{ float r=position.x,u=position.y,p=position.z; vec3 a=ond(r,u,p); float du=u>.5?-.03:.03; vec3 b=ond(r,u+du,p)-a, c=ond(r,u,p+.35)-a; vec3 n=cross(c,b)*sign(du)*uOn.z; float l_=length(n); vNo=l_>1e-6?n/l_:vec3(0.,1.,0.); transformed=a-vec3(uOb.x,0.,uOb.y); vOn=vec4(r,u,p,(a.y-(${SEA.toFixed(2)}))/max(.2,cri(p))); vLa=lab(p); }`;

@@ -8,6 +8,9 @@ import { DuasRodas, S_MOTAS, poeCapacete, tiraCapacete } from '../veiculos/duasr
 import { Triciclo, S_TRES } from '../veiculos/triciclo.js';
 import { Heli, Aviao, S_HELI, S_AVIAO } from '../veiculos/voadores.js';
 import { Boat, BARCOS } from '../barco.js';
+import { modeloBarco } from '../veiculos/modbarcos.js';
+import { modeloHeli, modeloAviao } from '../veiculos/modar.js';
+import { vagar } from '../vagar.js';
 import { Paraquedas, PainelVoo, limites, olhos, nuvens, fronteira, sopro } from '../veiculos/ar.js';
 import { Sitios } from '../veiculos/sitios.js';
 import { Kupapatas } from '../veiculos/kupapata.js';
@@ -54,6 +57,7 @@ function sozinha(g, v) { const p = g.player.pos, d = Math.hypot(v.pos.x - p.x, v
 export default class {
   constructor(g) {
     this.g = g; const n = g.n; this.tipos = TIPOS; this.recorde = {}; this.cap = null; this.mundo = limites(g); this.pq = new Paraquedas(g); this.painel = new PainelVoo(g); this.sitios = new Sitios(g, this); this.kup = new Kupapatas(g, this); this.desafios = new Desafios(g, this); this.mar = new Mar(g, this); this.amigos = new Amigos(g, this);
+    /* os modelos fazem-se atrás do menu: feitos à passagem, cada um prendia a imagem de quem ia a conduzir perto da água */ vagar.poe(function* () { for (const k of ['catamara', 'motadagua', 'canoa', 'chata', 'patrulha', 'iate']) for (let i = 0; i < (k === 'chata' ? 4 : 1); i++) { modeloBarco(k, i); yield; } modeloHeli(); yield; modeloAviao(); });
     for (const k in MANUAL) if (k !== 'rapida') n.dica({ id: 't:' + k, titulo: MANUAL[k][0], txt: MANUAL[k][1], toque: MANUAL[k][2], grupo: 'Transportes', primeiro: true });
     n.ouve('entrouCarro', v => { if (v.S?.pista && !v.remoto) this.capacete(v.corCap || '#f4efe2'); if (!g.meusV?.has(v)) return; this.sitios.entrou(v); v.aoEntrar?.(); if (v.S.capacete && !v.remoto) this.capacete(v.color); this.explica(v); });
     n.ouve('vestiu', () => { this.cap = null; const v = g.player.car; if (v?.S.capacete) this.capacete(v.S.pista ? v.corCap || '#f4efe2' : v.color); });

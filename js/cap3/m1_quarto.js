@@ -12,20 +12,10 @@ import { em, passeia, todos } from '../missoes/luz_ajuda.js';
 import { fmtKz, lerp, smooth } from '../util.js';
 import { Apanha, Aperta, Atira, CHAVE_FENDAS, COLCHA, COLCHAO, COMP, Duas, Estende, LARG, LENCOL_CAMA, PA, Pendura, RIPAS_CHAO, Roda, Rola, Tampa, Varre, aoAlto, comPa, ALMOFADA } from './quarto_pecas.js';
 import { ALM, CAMA, MALA_FIM, MONTE, PARAF, SUJO, VARAO, ganchos } from './quarto_sala.js';
-import { agarra, casas, cena, conta, emObras, faz, noQuarto, poeira, pousa, qual, som } from './m1_comum.js';
+import { agarra, casas, cena, conta, emObras, faz, noQuarto, passaMao, poeira, pousa, qual, som } from './m1_comum.js';
 import { osVizinhos } from './m1_vizinhos.js';
 const { sin, cos, atan2, hypot, PI, min, max, abs } = Math, TU = 'Tu', OESTE = -PI / 2, LESTE = PI / 2, NORTE = PI, CIMA = V(0, 1, 0), BAIXO = V(0, -1, 0), A = V(), B = V(), F = V(), L1 = V();
 // ---------- 1. A chave ----------
-// Da mão de um para a mão do outro: quem dá estende-a virada para baixo, quem recebe põe a palma por baixo
-async function passaMao(m, e, o, { seg = 2.3 } = {}) {
-  const { p } = m, a = atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z), M = V((p.pos.x + e.pos.x) / 2, p.pos.y + 1.1, (p.pos.z + e.pos.z) / 2), P = V(), D = V(), C = V(), X = V(); let t = 0; e.face = false; e.yaw = a + PI; const onde = (b, y, l, f, h, v) => v.set(b.root.position.x, b.root.position.y + h, b.root.position.z).addScaledVector(F.set(sin(y), 0, cos(y)), f).addScaledVector(L1.set(cos(y), 0, -sin(y)), l);
-  await guiado(m, async G => {
-    G.cola(p.pos.x, p.pos.z, a, 0); G.yaw = a; const u = () => smooth(0.15, 0.8, t) * (1 - smooth(seg - 0.75, seg - 0.15, t)), passa = () => smooth(1.05, 1.3, t);
-    e.aposPose = b => { const w = u(), y = e.yaw; onde(b, y, -0.16, 0.2, 1.02, C); X.copy(M).addScaledVector(CIMA, 0.045).addScaledVector(F.set(sin(y), 0, cos(y)), -0.05); C.lerp(X, w); inclina(b, 0.06 * w); mao(b, 'D', C, max(0.25, w) * (1 - smooth(seg - 0.3, seg, t)), P.copy(BAIXO).addScaledVector(F, 0.3), D.copy(F).addScaledVector(BAIXO, 0.35), lerp(0.12, 0.6, passa()), true); if (passa() < 0.5) { o.visible = true; o.position.copy(C).addScaledVector(CIMA, -0.05).addScaledVector(F, 0.05); o.rotation.set(PI / 2, y, 0, 'YXZ'); } };
-    G.apos = (b, dt) => { t += dt; const w = u(); onde(b, a, -0.16, 0.2, 1.0, B); X.copy(M).addScaledVector(CIMA, -0.035).addScaledVector(F.set(sin(a), 0, cos(a)), -0.05); B.lerp(X, w); inclina(b, 0.05 * w); b.bones[4].rotateX(0.22 * w); mao(b, 'D', B, w, P.copy(CIMA).addScaledVector(F, 0.1), D.copy(F), lerp(0.85, 0.15, passa()), true); if (passa() >= 0.5) { o.position.copy(B).addScaledVector(CIMA, 0.03).addScaledVector(F, 0.05); o.rotation.set(PI / 2, a + PI, 0, 'YXZ'); if (!o.passou) { o.passou = 1; som(m, 'o_fecho', 0.4); } } };
-    await m.espera(() => t >= seg);
-  }); e.aposPose = null; if (e._b) maoLivre(e._b, 'D'); e.face = true;
-}
 async function aChave(m) {
   const K = cena(m), { q, L } = K, { g, p } = m, e = adao(m, q), C = casas(m), i = qual(m), px = PORTAS[i], no = (x, z) => { const a = q.em(x, z); return { x: a.x, y: q.y, z: a.z }; }, par = (x, z) => { const a = q.em(x, z); return [a.x, a.z]; }, tinha = m.d.tinha ??= C.tem('banda'), nome = NOME_PORTA[i]; emObras(m);
   m.junto(passeia(m, e, [par(1.7, 0.1), par(px - 0.8, 0.1)], 1.2, q.yaw + 0.9).then(() => { e.face = true; })); m.junto(m.fala(ADA, tinha ? 'Anda ver. Arranjei o telhado.' : 'Anda. É a do canto.'));

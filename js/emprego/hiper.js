@@ -39,7 +39,7 @@ async function repor(m, s, q, i, de) {
   const nome = COISA[q.id].n.toLowerCase(), a = noChao(s, 9.6 + (i % 2) * 1.1, -4.4), c = m.coisa(CAIXOTE, a.x, a.y, a.z, { yaw: 0.2 }); await m.pega(c, { texto: 'Pegar no caixote', txt: `Caixote ${i + 1} de ${de}: ${nome}`, r: 2 });
   const nx = sin(q.py), nz = cos(q.py), P = noChao(s, q.pe[0], q.pe[1]), pe = { ...P, yaw: q.py }; await m.poe({ x: P.x + nz * 0.62, y: ALTO, z: P.z - nx * 0.62, yaw: q.py }, { texto: 'Pousar o caixote', txt: `Leva o caixote ao corredor: ${nome}`, r: 2 });
   await m.usa(pe, 'Abrir o caixote', 0, { r: 1.5, txt: 'Põe-te em frente à prateleira vazia' }); const alvo = { x: s.O.x + q.p[0], y: ALTO + q.p[1], z: s.O.z + q.p[2] }, w = atan2(alvo.x - m.p.pos.x, alvo.z - m.p.pos.z); m.p.yaw = w; const M = q.M.filter(k => !k.visible);
-  const r = await ritmo(m, { vezes: max(1, M.length), texto: 'Arrumar', txt: 'Arruma quando estiver no verde: rótulo para a frente', vel: 2.1 + i * 0.12, largo: 0.24, cada: async (ok, v) => { m.p.yaw = w; gesto(m.g, 'pega', { seg: 0.9, alvo }); await m.dorme(0.55); if (v) M[ok - 1].visible = true; m.g.audio.golpe?.('corpo', v ? 0.1 : 0.3, alvo.x, alvo.y, alvo.z); } });
+  const r = await ritmo(m, { vezes: max(1, M.length), texto: 'Arrumar', txt: 'Arruma quando estiver no verde: rótulo para a frente', vel: 2.1 + i * 0.12, largo: 0.24, cada: async (ok, v) => { m.p.yaw = w; gesto(m.g, 'pega', { seg: 0.9, alvo }); await m.dorme(0.55); if (v && M[ok - 1]) M[ok - 1].visible = true; m.g.audio.golpe?.('corpo', v ? 0.1 : 0.3, alvo.x, alvo.y, alvo.z); } });
   nota(m, doRitmo(r), 1.5); m.tiraCoisa(c);
 }
 // As prateleiras deste turno: nos corredores, longe umas das outras, sem o que se vende ao balcão
@@ -89,7 +89,7 @@ function caixa(H) {
     ['Não chega', async m => {
       const s = await poe(m); await atende(m, s, H, m.F[1], 1, 4, async (e, soma, L) => {
         const id = m.F[1].L[2], v = round(COISA[id].p * 0.85 / 10) * 10, falta = round(v * 0.8 / 50) * 50, r = await m.conversa(e, m.F[1].nome, [`Xé… só tenho ${fmtKz(max(100, soma - falta))}. Contei mal.`], [{ t: `Tirar ${COISA[id].n.toLowerCase()} da conta`, v: 'tira' }, { t: `Pôr ${fmtKz(falta)} do meu bolso`, v: 'dou', ok: m.n.tem(falta) }, { t: 'Então fica tudo aqui', v: 'nao' }]);
-        if (r === 'dou' && m.n.paga(falta, 'Ajudar um cliente', true)) { m.fama({ r: 3 }); nota(m, 1); await m.fala(m.F[1].nome, 'Não me esqueço da tua cara. Obrigado!'); return soma; } if (r === 'nao') { m.fama({ r: -2 }); nota(m, 0.1); await m.fala(m.F[1].nome, 'Tudo?! Por tão pouco? Vou falar com a gerência.'); return soma; } nota(m, 0.9); const o = L[2]; o.visible = false; await m.fala(m.F[1].nome, 'Fica para a próxima. Obrigado pela paciência.'); return soma - v;
+        if (r === 'dou' && m.n.paga(falta, 'Ajudar um cliente', true)) { m.fama({ r: 3 }); nota(m, 1); await m.fala(m.F[1].nome, 'Não me esqueço da tua cara. Obrigado!'); return soma; } if (r === 'nao') { m.fama({ r: -2 }); nota(m, 0.1); await m.fala(m.F[1].nome, 'Tudo?! Por tão pouco? Vou falar com a gerência.'); return soma; } nota(m, 0.9); const o = L[2]; if (o) o.visible = false; await m.fala(m.F[1].nome, 'Fica para a próxima. Obrigado pela paciência.'); return soma - v;
       });
     }],
     ['A garrafa escondida', async m => {

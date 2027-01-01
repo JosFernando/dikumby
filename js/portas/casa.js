@@ -82,10 +82,12 @@ export class Vizinhos {
   }
   recebe(p, r) { const e = p.dono; if (e && !e.gone) troca(this.g, e, [[r.m || 'saco', -1]]); }
   // Marca no mapa onde se vai a seguir
-  aponta() { const R = this.R, g = this.g, r = RECADOS[R.k], C = this.M.C; if (R.t === 'compra') { const l = this.M.cantina(g.focus.x, g.focus.z); g.hud.toast(`Recado: compra ${COISA[r.id].a} e volta a ${trato(R.quem)}`); if (l) this.alvo(l.x, l.z, l.nome); return; } /* já com a compra na mão, volta-se a casa (ver traz) */ const vai = R.fase === 0 ? R.para : R.de, q = C.entrada(vai), w = R.fase === 0 ? R.w : R.quem; this.alvo(q.x + q.nx, q.z + q.nz, this.casaDe(w)); g.hud.toast(R.t === 'leva' || R.fase ? `Leva ${r.o} ${this.aQuem(w)}` : `Vai buscar ${r.o} ${this.aQuem(w)}`); }
+  // A porta de uma casa; se agora não tiver nenhuma à vista (deitada abaixo, em obras), serve o sítio dela
+  onde(i) { const C = this.M.C, o = C.casas[i], P = this.g.player.pos; return C.entrada(i) || { x: o?.x ?? P.x, z: o?.z ?? P.z, nx: 0, nz: 0 }; }
+  aponta() { const R = this.R, g = this.g, r = RECADOS[R.k], C = this.M.C; if (R.t === 'compra') { const l = this.M.cantina(g.focus.x, g.focus.z); g.hud.toast(`Recado: compra ${COISA[r.id].a} e volta a ${trato(R.quem)}`); if (l) this.alvo(l.x, l.z, l.nome); return; } /* já com a compra na mão, volta-se a casa (ver traz) */ const vai = R.fase === 0 ? R.para : R.de, q = this.onde(vai), w = R.fase === 0 ? R.w : R.quem; this.alvo(q.x + q.nx, q.z + q.nz, this.casaDe(w)); g.hud.toast(R.t === 'leva' || R.fase ? `Leva ${r.o} ${this.aQuem(w)}` : `Vai buscar ${r.o} ${this.aQuem(w)}`); }
   casaDe(p) { return `Casa ${p.f === 'f' ? 'da' : 'do'} ${trato(p)}`; }
   // Saiu de uma loja: se já leva o que foi buscar, o mapa aponta para casa de quem pediu
-  comprou() { const R = this.R; if (R?.t !== 'compra' || R.fase || !(this.n.m.lojas?.mochila[RECADOS[R.k].id] > 0)) return; const q = this.M.C.entrada(R.de); R.fase = 1; this.alvo(q.x + q.nx, q.z + q.nz, this.casaDe(R.quem)); this.g.hud.toast(`Já tens. Volta ${this.aQuem(R.quem)}`, 'bom'); }
+  comprou() { const R = this.R; if (R?.t !== 'compra' || R.fase || !(this.n.m.lojas?.mochila[RECADOS[R.k].id] > 0)) return; const q = this.onde(R.de); R.fase = 1; this.alvo(q.x + q.nx, q.z + q.nz, this.casaDe(R.quem)); this.g.hud.toast(`Já tens. Volta ${this.aQuem(R.quem)}`, 'bom'); }
   alvo(x, z, nome) { const g = this.g; this.n.marca('recado', { x, z, nome, cor: '#ffc46b', letra: 'R' }); g.userGoal(x, z); this.al = [x, z]; }
   acabaRecado() { const g = this.g, a = this.al; this.n.marca('recado'); this.R = null; this.al = null; if (a && g.goalUser && hypot(g.goalUser[0] - a[0], g.goalUser[1] - a[1]) < 3) g.userGoal(); }
   // Uma escolha a mais para quem está metido no recado: entregar, ir buscar, dar o que se comprou

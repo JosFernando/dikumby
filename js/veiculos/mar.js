@@ -71,9 +71,10 @@ export class Mar {
     const g = this.g, C = this.cat, b = C.boat = this.M.cria('catamara', { x: C.x, z: C.z, yaw: C.yaw }); if (!b) return; b.driver = 'mestre'; b.lock = 'Só entra a bordo quem tem bilhete'; b.longeDorme = true; b.carreira = true; b.step = dt => this.passo(b, dt); b.render = (a, dt) => { Boat.prototype.render.call(b, a, dt); this.senta(b, dt); }; this.trocaGente();
   }
   tiraBarco() { const C = this.cat, b = C.boat; C.boat = null; this.tiraGente(); if (b && !b.removed) b.remove(); }
-  tiraGente() { for (const b of this.cat.gente) b.dispose(); this.cat.gente = []; }
-  trocaGente() { const g = this.g, C = this.cat; this.tiraGente(); const n = Math.min(BANCOS.length, g.Q.peds > 14 ? 5 : 3); for (let i = 0; i <= n; i++) { const b = new Body(g, i ? pick(['p1', 'p3', 'p5', 'p7', 'p8', 'p10', 'mama1', 'mama2']) : 'p9', rnd(0.95, 1.03)); b.root.visible = false; C.gente.push(b); } }
-  senta(b, dt) { const C = this.cat, vis = b.dCam < 75, S = b.pendura; for (let i = 0; i < C.gente.length; i++) { const p = C.gente[i]; p.root.visible = vis; if (!vis) continue; if (!i) b.senta(p, dt, false); else { b.pendura = BANCOS[i - 1]; b.senta(p, dt, true); } } b.pendura = S; }
+  tiraGente() { this.falta = 0; for (const b of this.cat.gente) b.dispose(); this.cat.gente = []; }
+  trocaGente() { const g = this.g, C = this.cat; this.tiraGente(); this.falta = Math.min(BANCOS.length, g.Q.peds > 14 ? 5 : 3) + 1; }
+  /* só aparecem quando o barco está perto, um por imagem */ embarcaUm() { const g = this.g, C = this.cat, i = C.gente.length, b = new Body(g, i ? pick(['p1', 'p3', 'p5', 'p7', 'p8', 'p10', 'mama1', 'mama2']) : 'p9', rnd(0.95, 1.03)); b.root.visible = false; C.gente.push(b); this.falta--; }
+  senta(b, dt) { const C = this.cat, vis = b.dCam < 75; if (this.falta > 0 && b.dCam < 130 && (this.vez = (this.vez | 0) + 1) % 4 === 0) this.embarcaUm(); const S = b.pendura; for (let i = 0; i < C.gente.length; i++) { const p = C.gente[i]; p.root.visible = vis; if (!vis) continue; if (!i) b.senta(p, dt, false); else { b.pendura = BANCOS[i - 1]; b.senta(p, dt, true); } } b.pendura = S; }
   // As ondas são as da física; o caminho é imposto, para encostar sempre no mesmo sítio
   passo(b, dt) {
     const C = this.cat, B = b.body; if (b.pos.distanceToSquared(this.g.focus) > 56000) { b.pp.copy(b.pos); b.pq.copy(b.quat); b.pos.set(C.x, SEA - b.S.lin + 0.1, C.z); b.quat.setFromAxisAngle(t1.set(0, 1, 0), C.yaw); b.fwd.set(Math.sin(C.yaw), 0, Math.cos(C.yaw)); b.vel.copy(b.fwd).multiplyScalar(C.v); b.speed = b.fwdSpeed = C.v; B.setTranslation(b.pos, false); B.setRotation(b.quat, false); return; }

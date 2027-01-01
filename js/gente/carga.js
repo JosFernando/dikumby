@@ -76,10 +76,11 @@ export class Carga {
   // O centro de onde a coisa vai ficar, para os olhos e para as contas do corpo
   alvo(q) { C.copy(q.K.c).applyQuaternion(q.para.q).add(q.para.p); (q.centro ||= V()).copy(C); q.olho.copy(C); q.cima = smooth(0.1, 0.8, C.y - q.K.h - this.g.player.pos.y); }
   // Arruma no carro: abre a mala (se a tiver), põe lá dentro e fecha. A coisa fica presa ao carro
-  guarda(v, { fecha = true } = {}) { const q = this.q; if (!q) return () => true; const s = this.sitio(v); q.carro = v; q.sitio = s; this.noCarro(q, v, s); const f = [this.aoCarro(v, s)]; if (s.tipo === 'mala') f.push({ n: 'abre', T: 0.62 }); f.push({ n: 'arruma', T: s.tipo === 'mala' ? 0.85 : 0.72 }, { n: 'solta', T: 0.26, meio: 1 }); if (s.tipo === 'mala' && fecha) f.push({ n: 'fecha', T: 0.62 }); this.fila = f; this.segue(); return this.feito(); }
+  guarda(v, { fecha = true, lado, alto = 0 } = {}) { const q = this.q; if (!q) return () => true; const s = this.sitio(v); /* caixa aberta: a que distância do meio fica, e em cima de quê */ if (lado !== undefined) s.pe.x = s.p.x = lado; s.p.y += alto; q.carro = v; q.sitio = s; this.noCarro(q, v, s); const f = [this.aoCarro(v, s)]; if (s.tipo === 'mala') f.push({ n: 'abre', T: 0.62 }); f.push({ n: 'arruma', T: s.tipo === 'mala' ? 0.85 : 0.72 }, { n: 'solta', T: 0.26, meio: 1 }); if (s.tipo === 'mala' && fecha) f.push({ n: 'fecha', T: 0.62 }); this.fila = f; this.segue(); return this.feito(); }
   // Tira do carro o que lá estava arrumado
-  tira(v, o, { fecha = true } = {}) {
-    this.larga(); const s = this.sitio(v), q = this.novo(o, comoSePega(o, false), Q4()); o.updateWorldMatrix(true, false); o.matrixWorld.decompose(P, Q, W); this.g.scene.attach(o); q.carro = v; q.sitio = s; q.de.p.copy(P); q.de.q.copy(Q); if (s.tipo === 'mala') o.visible = false; C.copy(q.K.c).applyQuaternion(Q).add(P); q.centro = C.clone(); q.olho.copy(C); q.cima = 1; q.virado = true; this.prende();
+  // lado: a que distância do meio da caixa aberta está a coisa, para se ficar mesmo atrás dela
+  tira(v, o, { fecha = true, lado } = {}) {
+    this.larga(); const s = this.sitio(v); if (lado !== undefined) s.pe.x = lado; const q = this.novo(o, comoSePega(o, false), Q4()); o.updateWorldMatrix(true, false); o.matrixWorld.decompose(P, Q, W); this.g.scene.attach(o); q.carro = v; q.sitio = s; q.de.p.copy(P); q.de.q.copy(Q); if (s.tipo === 'mala') o.visible = false; C.copy(q.K.c).applyQuaternion(Q).add(P); q.centro = C.clone(); q.olho.copy(C); q.cima = 1; q.virado = true; this.prende();
     const f = [this.aoCarro(v, s)]; if (s.tipo === 'mala') f.push({ n: 'abre', T: 0.62 }); f.push({ n: 'baixa', T: 0.5, mostra: 1 }, { n: 'ergue', T: 0.8 }); if (s.tipo === 'mala' && fecha) f.push({ n: 'fecha', T: 0.62 }); this.fila = f; this.segue(); return this.feito();
   }
   // Com a coisa nos braços abre-se a mala um passo atrás, e só depois se chega à frente

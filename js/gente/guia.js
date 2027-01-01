@@ -35,7 +35,7 @@ export class Olho {
   usa(f, dono, dura = 0.7, livre = false) { const n = this.g.n, c = this.g.camera; if (n.vista && n.vista !== this.meu) return false; this.p0.copy(c.position); this.q0.copy(c.quaternion); this.f0 = c.fov; this.k = 0; this.dura = dura; this.f = f; this.dono = dono; this.d = 1; this.sai = 0; this.livre = livre; n.vista = this.meu; return true; }
   solta(dono) { const n = this.g.n, c = this.g.camera; if (n.vista !== this.meu || dono && this.dono !== dono) return; n.vista = null; this.p0.copy(c.position); this.q0.copy(c.quaternion); this.f0 = c.fov; this.sai = 0.45; }
   ve(c, dt) {
-    const g = this.g, P = this.P, A = this.A; if (g.paused) return; g.input.look?.(); this.k = min(1, this.k + dt / this.dura); const fov = this.f(P, A, dt) || 45, x = P.x - A.x, y = P.y - A.y, z = P.z - A.z, l = Math.sqrt(x * x + y * y + z * z) || 1, h = !this.livre && g.phys.cast(A.x, A.y, A.z, x / l, y / l, z / l, l + 0.25, FG.RAY_CAM), q = h ? clamp((h.timeOfImpact - 0.25) / l, 0.25, 1) : 1; this.d = q < this.d ? q : damp(this.d, q, 3, dt); P.set(A.x + x * this.d, A.y + y * this.d, A.z + z * this.d); const C = this.C; C.position.copy(P); C.up.set(0, 1, 0); C.lookAt(A); const w = smooth(0, 1, this.k); c.position.lerpVectors(this.p0, P, w); c.quaternion.slerpQuaternions(this.q0, C.quaternion, w); c.fov = lerp(this.f0, fov, w); c.updateProjectionMatrix();
+    const g = this.g, P = this.P, A = this.A; if (g.paused) return; g.input.look?.(); this.k = min(1, this.k + dt / this.dura); const fov = this.f(P, A, dt) || 45; if (!Number.isFinite(P.x + P.y + P.z + A.x + A.y + A.z)) return; const x = P.x - A.x, y = P.y - A.y, z = P.z - A.z, l = Math.sqrt(x * x + y * y + z * z) || 1, h = !this.livre && g.phys.cast(A.x, A.y, A.z, x / l, y / l, z / l, l + 0.25, FG.RAY_CAM), q = h ? clamp((h.timeOfImpact - 0.25) / l, 0.25, 1) : 1; this.d = q < this.d ? q : damp(this.d, q, 3, dt); P.set(A.x + x * this.d, A.y + y * this.d, A.z + z * this.d); const C = this.C; C.position.copy(P); C.up.set(0, 1, 0); C.lookAt(A); const w = smooth(0, 1, this.k); c.position.lerpVectors(this.p0, P, w); c.quaternion.slerpQuaternions(this.q0, C.quaternion, w); c.fov = lerp(this.f0, fov, w); c.updateProjectionMatrix();
   }
   // Depois da câmara do jogador: apaga o salto da saída
   depois(dt) { if (!(this.sai > 0)) return; this.sai -= dt; const c = this.g.camera, w = smooth(0, 1, clamp(this.sai / 0.45, 0, 1)); if (this.p0.distanceTo(c.position) > 12) { this.sai = 0; return; } c.position.lerp(this.p0, w); c.quaternion.slerp(this.q0, w); c.fov = lerp(c.fov, this.f0, w); c.updateProjectionMatrix(); }
@@ -44,7 +44,7 @@ export class Olho {
 // Notas que correm para um aro. teclas: uma letra por nota. update(dt) devolve 2 (mesmo no tempo), 1 (bem), 0 (falhou) ou null
 export class Ritmo {
   constructor(g, { teclas, bpm = 100, cada = 1, ini = 4, titulo = '' }) {
-    this.g = g; this.T = teclas; this.spb = 60 / bpm; this.cada = cada; this.ini = ini; this.b = 0; this.i = 0; this.pontos = 0; this.certos = 0; this.falhas = 0; this.seguidos = 0; this.fim = false; this.usa = [...new Set(teclas)]; const c = this.c = el('div', 'gente-ritmo'); if (titulo) c.append(el('strong', '', titulo)); const p = el('p'); this.aro = el('b'); p.append(this.aro); this.N = Array.from({ length: 6 }, () => { const n = el('i'); n.hidden = true; p.append(n); return n; }); this.p = el('span', '', ''); c.append(p, this.p); document.querySelector('#hud').append(c);
+    this.g = g; this.T = teclas; this.spb = 60 / bpm; this.cada = cada; this.ini = ini; this.b = 0; this.i = 0; this.pontos = 0; this.certos = 0; this.falhas = 0; this.seguidos = 0; this.fim = false; g.n.jogada = true; this.usa = [...new Set(teclas)]; const c = this.c = el('div', 'gente-ritmo'); if (titulo) c.append(el('strong', '', titulo)); const p = el('p'); this.aro = el('b'); p.append(this.aro); this.N = Array.from({ length: 6 }, () => { const n = el('i'); n.hidden = true; p.append(n); return n; }); this.p = el('span', '', ''); c.append(p, this.p); document.querySelector('#hud').append(c);
   }
   tempo(i) { return this.ini + i * this.cada; }
   update(dt, b) {
@@ -53,7 +53,7 @@ export class Ritmo {
     for (let j = 0; j < 6; j++) { const n = this.N[j], i = this.i + j, f = (this.tempo(i) - this.b) * this.spb; if (i >= this.T.length || f > 2.4) { n.hidden = true; continue; } n.hidden = false; if (n.t !== i) { n.t = i; n.textContent = this.usa.length > 1 ? this.T[i] : ''; } n.style.transform = `translateX(${(f * 150).toFixed(1)}px)`; } return r;
   }
   get nota() { return this.pontos / (this.T.length * 2); }
-  fecha() { this.c.remove(); this.fim = true; }
+  fecha() { this.c.remove(); this.fim = true; this.g.n.jogada = false; }
 }
 export const CSS = `.gente-ritmo{position:absolute;left:50%;bottom:92px;width:min(460px,78vw);margin-left:calc(min(460px,78vw)/-2);text-align:center;font:700 18px/1.2 var(--ui);color:var(--salt);text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .gente-ritmo strong{display:block;text-align:left}.gente-ritmo>span{position:absolute;right:0;top:0;color:var(--sun,#ffd24a)}

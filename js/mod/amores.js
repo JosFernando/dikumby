@@ -86,7 +86,7 @@ export default class Amores {
   // A primeira frase: quem ainda não se conhece mete-se connosco à sua maneira
   abre(a, e) { const p = a.p, c = this.G.conv; if (this.d?.a === a) return c.linha(['Diz.', 'Então, que fazemos?', 'Hum?'], e); if (a.z > this.abs) return c.linha(T.CONVITE.zanga, e); if (a.g && !p.sabe) return c.af(a.g.oi[p.vezes ? 1 : 0], e); return c.linha(T.OLA[min(3, a.fase)], e); }
   opcoes(a) {
-    const d = this.d, O = []; if (d?.a === a) { if (d.fase === 'conversa' || d.fase === 'la') return O; O.push({ t: d.prog ? 'Mudar de planos' : 'Vamos a um sítio?', v: S => this.sitioPara(S, a, k => d.muda(k)) }, { t: 'Até logo', v: S => { S.txt = this.l(a, T.NAMORO.adeus); S.fim = true; S.depois = async () => d.despacha(); } }); return O; }
+    const d = this.d, O = []; if (d?.a === a) { if (d.fase === 'conversa' || d.fase === 'la') return O; O.push({ t: d.prog ? 'Mudar de planos' : 'Vamos a um sítio?', v: S => this.sitioPara(S, a, k => d.muda(k)) }); if (this.podePedir(a)) O.push(this.passo(a)); /* o pedido de casamento também se fala a meio de um passeio: é quando a pessoa está mesmo ali */ const f = a.fase < 5 && this.g.n.m.familia?.opcoes(a); if (f) O.push(...f); O.push({ t: 'Até logo', v: S => { S.txt = this.l(a, T.NAMORO.adeus); S.fim = true; S.depois = async () => d.despacha(); } }); return O; }
     if (a.z > this.abs) return O; O.push({ t: T.CONVERSA[0], v: S => this.conversa(S, a) }); if (this.tenho().length && !a.hoje.dar) O.push({ t: 'Oferecer uma prenda', v: S => this.oferece(S, a) }); const f = this.g.n.m.familia?.opcoes(a); if (f) O.push(...f); const x = this.passo(a); if (x) O.push(x); return O;
   }
   // O passo seguinte, um só de cada vez: o número, o convite, o namoro

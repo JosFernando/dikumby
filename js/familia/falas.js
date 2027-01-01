@@ -6,10 +6,11 @@
 // ---------- Pedir a mão ----------
 export const PEDE = {
   diz: ['Quero pedir a tua mão', 'E se casássemos à moda da banda?'],
-  cedo: ['Gosto que penses nisso. Mas vamos devagar.', 'Ainda agora começámos! Dá-nos mais uns dias.', 'Pergunta-me outra vez quando me conheceres melhor.'],
+  cedo: ['Gosto que penses nisso. Mas temos saído pouco, não achas?', 'Primeiro leva-me a passear outra vez. Depois falamos.'],
+  estou: ['Estou! Que voz é essa? Passa-se alguma coisa?', 'Olha quem é! Diz lá.'], voz: ['Ai, és {uma querida|um querido}. Liga sempre!', 'Também gosto da tua. Até logo!'],
   sim: ['A sério?! Então faz-se como deve ser: com a minha família à mesa.', 'Ai, o meu coração! Mas olha que é preciso falar com o meu tio.'],
   lista: ['O costume pede quatro coisas: a carta, um pano para a minha mãe, três gasosas e o envelope.', 'O meu tio já tem a lista feita: carta, pano, três gasosas e envelope.'],
-  onde: ['A porta abre das nove da manhã às nove da noite. Vou lá estar.', 'Vai de dia, que à noite a minha mãe já dorme. Espero-te lá.'],
+  onde: ['Recebem das oito da manhã às nove e meia da noite. Vou lá estar.', 'Vai de dia, que à noite a minha mãe já dorme. Espero-te lá.'],
   falta: ['Ainda falta {falta}. Vê a lista na aplicação Família.', 'Falta {falta}. Sem isso o meu tio nem abre a boca!'],
   tudo: ['Já tens tudo! Vai lá a casa, que eles estão à espera.', 'Está tudo? Então respira fundo e bate à porta.'],
 };
@@ -24,8 +25,9 @@ export const PROMETE = [
   ['Ouvir', 'Prometo ouvir primeiro e falar depois.', 'Isso é mais difícil do que parece. Boa sorte!'],
   ['Cuidar', 'Prometo cuidar <dela|dele> na saúde, na doença e na falta de luz.', 'Na falta de luz! Essa é nova. E é verdade.'],
 ];
-export const LOJA = { carta: ['Uma carta de pedido? Que bonito! Como é que começa?', 'E o que é que prometes?', 'Está pronta, com envelope e tudo. Felicidades!'], pano: ['É para a mãe? Então leva o melhor da casa.', 'Pano de pedido escolhe-se com calma. Este é o tal.'] };
+export const LOJA = { ola: ['É para um pedido? Aqui trata-se de tudo.', 'Cheira-me a casamento! O que é que falta?'], mais: ['Mais alguma coisa da lista?', 'Está quase. O que falta?'], carta: ['Uma carta de pedido? Que bonito! Como é que começa?', 'E o que é que prometes?', 'Está pronta, com envelope e tudo. Felicidades!'], pano: ['É para a mãe? Então leva o melhor da casa.', 'Pano de pedido escolhe-se com calma. Este é o tal.'] };
 export const PORTA = {
+  missao: ['Vejo que estás a meio de um serviço. Acaba isso e volta, com calma.'],
   vim: 'Vim fazer o pedido', falo: 'Vim falar do pedido', entra: ['Então entra! Já estávamos à tua espera.', 'Entra, entra. Está tudo à mesa.'],
   falta: ['Ainda falta {falta}. O costume é o costume.', 'Com {falta} por trazer, o mais velho não começa.'], tarde: ['A esta hora não se faz pedido. Vem de dia.'],
   sogros: ['{Minha filha|Meu filho}! Entra, a casa é tua.', '{nome}! Já almoçaste?', 'Estava a falar de ti. Bem, claro!'], primeira: ['Ah, és tu! <nome> não fala de outra coisa.', 'Então é esta a cara! Chega à luz.'],

@@ -33,7 +33,7 @@ export class Preparo {
   pede(o) { const m = o.material, ge = o.geometry; if (this.pode && ge) this.pronto(m, o, ge); }
   // Depois de cada imagem: começa os que esperam vez e vê quais já acabaram
   anda() {
-    const { r } = this, agora = performance.now(); for (const t of this.folhas) { this.folhas.delete(t); if (!r.properties.get(t).__webglTexture) { r.initTexture(t); break; } } if (!this.fila.size) return; let n = 0;
+    const { r } = this, agora = performance.now(); /* o three.js deita fora o programa quando a última coisa que o usava se vai embora, e fazê-lo outra vez prende a imagem: os que já existem ficam */ for (const p of r.info.programs) if (!p.fica) { p.fica = true; p.usedTimes++; } for (const t of this.folhas) { this.folhas.delete(t); if (!r.properties.get(t).__webglTexture) { r.initTexture(t); break; } } if (!this.fila.size) return; let n = 0;
     for (const q of this.fila.values()) if (q.t) { n++; const L = [...(r.properties.get(q.m).programs?.values() || [])]; if (L.every(p => p.isReady()) || agora - q.t > 9000) { for (const p of L) { p.getUniforms(); p.getAttributes(); } this.sei.add(q.k); this.fila.delete(q.k); this.feitos++; n--; break; /* um por imagem */ } }
     while (this.vem.length && n < this.juntos) { const q = this.vem.shift(), { o, m } = q, filhos = o.children, mat = o.material, antes = r.getRenderTarget(); n++; q.t = agora; o.children = []; o.material = m; try { r.setRenderTarget(q.alvo); r.compile(o, this.camera, this.cena); } catch (e) { console.error(e); q.t = -1e9; } finally { o.children = filhos; o.material = mat; r.setRenderTarget(antes); } if (performance.now() - agora > 5) break; }
   }

@@ -85,7 +85,7 @@ export class Input {
     if (T.pedais && D) this.throttle = 0;
     this.hand = k.Space || b.Space ? 1 : 0; this.run = !!(k.ShiftLeft || k.ShiftRight || b.ShiftLeft || (T.on && !T.carro && (T.f ?? Math.hypot(T.x, T.y)) > (this.emLuta ? 1.3 : 0.93))); this.horn = !!(k.KeyH || b.KeyH); this.jump = !!this.hit.Space; this.aim = !!(this.mouseB[2] || k.M2 || b.M2 || lt > 0.4); this.fogo = !!(this.mouseB[0] || k.M0 || b.M0);
   }
-  look() { const o = [this.mx * 0.0023 * this.sens, this.my * 0.0023 * this.sens * (this.invY ? -1 : 1)]; this.mx = this.my = 0; return o; }
+  look() { const o = [this.mx * 0.0023 * this.sens, this.my * 0.0023 * this.sens * (this.invY ? -1 : 1)]; this.mx = this.my = 0; if (!Number.isFinite(o[0] + o[1])) { o[0] = o[1] = 0; if (!Number.isFinite(this.sens)) this.sens = 1; } if (!(this.zoom > 0.3 && this.zoom < 4)) this.zoom = 1; return o; }
   // Select e Start do comando funcionam mesmo em pausa
   menuPad(n) { const gp = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.mapping === 'standard'); if (!gp) return; if (n?.pilha.length) { const L = [[12, 'ArrowUp'], [13, 'ArrowDown'], [14, 'ArrowLeft'], [15, 'ArrowRight'], [1, 'Escape']]; for (const [i, code] of L) { const d = gp.buttons[i].pressed; if (d && !this.pb['m' + i]) dispatchEvent(new KeyboardEvent('keydown', { code })); this.pb['m' + i] = d; } const a = gp.buttons[0].pressed; if (a && !this.pb.m0) document.activeElement?.click?.(); this.pb.m0 = a; } for (const [i, code] of [[8, 'KeyM'], [9, 'KeyP']]) { const d = gp.buttons[i].pressed; if (d && !this.pb[i]) dispatchEvent(new KeyboardEvent('keydown', { code })); this.pb[i] = d; } }
   // parado: há um painel aberto ou o jogo está em pausa; o que o rato andou por cima dele não é para a câmara

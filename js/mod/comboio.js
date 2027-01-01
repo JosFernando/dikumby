@@ -10,6 +10,7 @@ import { formas, vara, lampada, BANCOS, JANELA, PORTAS, CHAO, LADO, MEIA } from 
 import { ESTACOES, PASSAGENS, naLinha, desvio, perto } from '../linha/traco.js';
 import { CARRO, estado, fechada, proximo } from '../linha/horario.js';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../util.js';
+import { vagar } from '../vagar.js';
 export { constroi } from '../linha/obra.js';
 const { hypot, abs, min, max, sqrt, sin, cos, atan2, sign, floor, PI } = Math, V = () => new THREE.Vector3(), t1 = V(), t2 = V(), t3 = V(), a = {}, b = {}, M0 = new THREE.Matrix4();
 const LONGE = { movel: 280, baixa: 360, media: 480, alta: 620, ultra: 700 }, PRECO = 100, COR = '#1f4f8c', VISTAS = ['Dentro da carruagem', 'Da janela', 'Por fora'];
@@ -19,7 +20,7 @@ const ladoDe = (e, dir) => e.id === 'textang' ? dir : e.lado;
 
 export default class Comboio {
   constructor(g) {
-    this.g = g; const n = this.n = g.n; g.comboio = this; this.L = [0, 1].map(k => ({ k, e: estado(k, 0), d: 1e9, C: [0, 1, 2].map(i => ({ i, si: i === 2 ? -1 : 1, de: (1 - i) * CARRO, M: new THREE.Matrix4(), I: new THREE.Matrix4(), p: V(), q: new THREE.Quaternion(), yaw: 0, o: null, rb: null })) }));
+    this.g = g; const n = this.n = g.n; g.comboio = this; vagar.poe(function* () { formas(); }); /* as carruagens fazem-se antes, e não de repente quando se passa ao pé da linha */ this.L = [0, 1].map(k => ({ k, e: estado(k, 0), d: 1e9, C: [0, 1, 2].map(i => ({ i, si: i === 2 ? -1 : 1, de: (1 - i) * CARRO, M: new THREE.Matrix4(), I: new THREE.Matrix4(), p: V(), q: new THREE.Quaternion(), yaw: 0, o: null, rb: null })) }));
     this.X = PASSAGENS.map(P => ({ P, f: 0, o: null })); this.fech = []; this.v = null; this.viagens = 0; this.modo = 0; this.passag = []; this.tp = 0; this.tl = 0; this.te = 0; this.W = []; 
     for (const e of ESTACOES) { const c = this.cais(e, 0, e.id === 'textang' ? 1 : e.lado); n.marca('est:' + e.id, { x: c.x, z: c.z, letra: 'Cb', cor: COR, longe: 420, nome: `Estação ${DE[e.id][0]} ${e.nome}` }); for (const s of e.id === 'textang' ? [1, -1] : [e.lado]) { const q = this.cais(e, 0, s); n.lugar({ id: `est:${e.id}:${s}`, x: q.x, y: q.y, z: q.z, r: 12, texto: () => this.aviso(e, s), quando: () => !n.act && this.on, faz: () => this.horario(e) }); } }
     n.dica({ id: 'comboio', grupo: 'Andar na cidade', titulo: 'O comboio', txt: 'Liga o Bungo a Viana, com paragem na Textang e na Filda. Quando as portas abrirem, entra e senta-te à janela.', quando: () => !this.v && ESTACOES.some(e => hypot(e.x - g.player.pos.x, e.z - g.player.pos.z) < 26) });

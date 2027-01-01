@@ -15,7 +15,9 @@ import { familia, pessoa, trato } from '../portas/gente.js';
 import { aberta } from '../portas/ramos.js';
 import { LISTA } from '../mod/casas.js';
 import { fmtKz, rng } from '../util.js';
-const { hypot, min, sin, cos, PI, random } = Math, ENVELOPE = 5000, CARTA = 500, PANO = 2500, pausa = ms => new Promise(r => setTimeout(r, ms)), entre = (h, a, b) => h >= a && h < b;
+// As lojas onde se trata de tudo o que o pedido leva
+const TRATA = ['fotos', 'livros', 'roupa'];
+const { hypot, min, sin, cos, PI, random } = Math, ENVELOPE = 5000, CARTA = 500, PANO = 2500, GASOSA = 200, pausa = ms => new Promise(r => setTimeout(r, ms)), entre = (h, a, b) => h >= a && h < b;
 export const baralha = L => L.map(o => [random(), o]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
 const soma = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 
@@ -40,32 +42,43 @@ export class Pedido {
   // ---------- O que é preciso levar ----------
   lista() {
     const n = this.n, M = this.M, k = n.m.lojas?.mochila?.gasosa || 0; return [
-      { k: 'carta', t: 'Carta do pedido', falta: 'a carta', ok: !!M.s.carta, d: `Mandam-se escrever nas lojas de fotos e de livros · ${fmtKz(CARTA)}` }, { k: 'pano', t: 'Pano para a mãe', falta: 'o pano', ok: (n.m.amores?.saco.pano || 0) > 0, d: `Nas lojas de roupa e nas bancas de flores · ${fmtKz(PANO)}` },
-      { k: 'gasosa', t: 'Três gasosas', falta: k === 2 ? 'uma gasosa' : k === 1 ? 'duas gasosas' : 'as três gasosas', ok: k >= 3, d: k && k < 3 ? `Em qualquer cantina · já tens ${k}` : 'Em qualquer cantina' }, { k: 'kz', t: `Envelope com ${fmtKz(ENVELOPE)}`, falta: 'kumbu para o envelope', ok: n.tem(ENVELOPE), d: 'Leva-se na mão, não se manda pelo telemóvel' }];
+      { k: 'carta', t: 'Carta do pedido', falta: 'a carta', ok: !!M.s.carta, d: `Nas lojas de fotos, de livros e de roupa · ${fmtKz(CARTA)}` }, { k: 'pano', t: 'Pano para a mãe', falta: 'o pano', ok: (n.m.amores?.saco.pano || 0) > 0, d: `Nas mesmas lojas e nas bancas de flores · ${fmtKz(PANO)}` },
+      { k: 'gasosa', t: 'Três gasosas', falta: k === 2 ? 'uma gasosa' : k === 1 ? 'duas gasosas' : 'as três gasosas', ok: k >= 3, d: k && k < 3 ? `Numa cantina ou nas mesmas lojas · já tens ${k}` : 'Numa cantina ou nas mesmas lojas' }, { k: 'kz', t: `Envelope com ${fmtKz(ENVELOPE)}`, falta: 'kumbu para o envelope', ok: n.tem(ENVELOPE), d: 'Leva-se na mão, não se manda pelo telemóvel' }];
   }
   falta() { const L = this.lista().filter(i => !i.ok).map(i => i.falta); return L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1] : L[0] || ''; }
   // O sítio mais perto onde se arranja o que falta
-  onde(k) { const g = this.g, P = g.focus, S = this.n.m.portas?.L || [], tipos = { carta: ['fotos', 'livros'], pano: ['roupa'], gasosa: ['cantina'] }[k]; if (!tipos) return null; const L = S.filter(l => tipos.includes(l.t)), A = L.filter(l => aberta(l, g.sky.hour)); let b = null, m = 1e9; for (const l of A.length ? A : L) { const d = hypot(l.x - P.x, l.z - P.z); if (d < m) { m = d; b = l; } } return b && { x: b.x, z: b.z }; }
+  onde(k) { const g = this.g, P = g.focus, S = this.n.m.portas?.L || [], tipos = { carta: TRATA, pano: TRATA, gasosa: [...TRATA, 'cantina'] }[k]; if (!tipos) return null; const L = S.filter(l => tipos.includes(l.t)), A = L.filter(l => aberta(l, g.sky.hour)); let b = null, m = 1e9; for (const l of A.length ? A : L) { const d = hypot(l.x - P.x, l.z - P.z); if (d < m) { m = d; b = l; } } return b && { x: b.x, z: b.z }; }
   get aberto() { const M = this.M; return M.a?.fase === 3 && M.s.ped; }
   // Ao balcão das lojas (js/portas/servicos.js)
   balcao(k, s, l) {
-    const n = this.n, M = this.M, q = { fotos: 'carta', livros: 'carta', roupa: 'pano' }[l.t]; if (!q) return; const [x, z] = s.ao;
-    k.lugar({ id: 'pedido:' + l.id, x, z, r: 1.6, tecla: 'T', texto: () => (q === 'carta' ? `Mandar escrever a carta · ${fmtKz(n.preco('servico', CARTA))}` : `Pano para o pedido · ${fmtKz(n.preco('roupa', PANO))}`), quando: () => !!this.aberto && (q === 'carta' ? !M.s.carta : !(n.m.amores.saco.pano > 0)), faz: () => (q === 'carta' ? this.carta(s) : this.pano(s)).catch(e => n.erro('familia', e)) });
+    const n = this.n; if (!TRATA.includes(l.t)) return; const [x, z] = s.ao;
+    k.lugar({ id: 'pedido:' + l.id, x, z, r: 2.1, tecla: 'T', texto: 'Tratar das coisas do pedido', quando: () => !!this.aberto && this.lista().some(i => !i.ok && i.k !== 'kz'), faz: () => this.trata(s).catch(e => n.erro('familia', e)) });
   }
+  // Um balcão só chega para a lista toda: a carta, o pano e as gasosas, uma coisa de cada vez
+  async trata(s) {
+    const { n, M } = this, w = trato(s.p); for (let k = 0; k < 6; k++) {
+      const L = this.lista().filter(i => !i.ok && i.k !== 'kz').map(i => i.k), g3 = 3 - (n.m.lojas?.mochila?.gasosa || 0), O = []; if (!L.length || !this.aberto) return;
+      if (L.includes('carta')) O.push({ t: `A carta · ${fmtKz(n.preco('servico', CARTA))}`, v: 'carta', ok: n.tem(n.preco('servico', CARTA)) }); if (L.includes('pano')) O.push({ t: `O pano para a mãe · ${fmtKz(n.preco('roupa', PANO))}`, v: 'pano', ok: n.tem(n.preco('roupa', PANO)) });
+      if (L.includes('gasosa')) O.push({ t: `${['', 'Uma gasosa', 'Duas gasosas', 'Três gasosas'][g3]} · ${fmtKz(n.preco('comida', GASOSA) * g3)}`, v: 'gasosa', ok: n.tem(n.preco('comida', GASOSA) * g3) });
+      const v = await n.conversa(w, [M.txt(tira(k ? T.LOJA.mais : T.LOJA.ola), s.p)], [...O, { t: 'Por agora é tudo', v: '' }], { corpo: s.e, seg: 40 }); if (!v) return; const antes = L.length; await this[v](s, g3); if (this.lista().filter(i => !i.ok && i.k !== 'kz').length === antes) return;
+    }
+  }
+  async gasosa(s, q = 3) { const { n, g } = this, kz = n.preco('comida', GASOSA) * q, mo = n.m.lojas.mochila; if (!n.paga(kz, null, true)) return; mo.gasosa = min(99, (mo.gasosa || 0) + q); if (s.e) troca(g, s.e, [['notas', 1]]); g.audio.ui?.(1); g.save(); this.conta('As gasosas vão na mochila'); await n.espera(0.5); }
   async carta(s) {
     const { n, M, g } = this, p = s.p, w = trato(p), kz = n.preco('servico', CARTA), af = t => M.txt(t, p); if (!n.tem(kz)) { g.hud.toast(`A carta custa ${fmtKz(kz)}`, 'alerta'); return; }
     const a = await n.conversa(w, [af(T.LOJA.carta[0])], [...T.ABRE.map((x, i) => ({ t: x[0], v: i })), { t: 'Fica para depois', v: -1 }], { corpo: s.e, seg: 30 }); if (!(a >= 0)) return; const b = await n.conversa(w, [`«${af(T.ABRE[a][1])}»`, af(T.LOJA.carta[1])], T.PROMETE.map((x, i) => ({ t: x[0], v: i })), { corpo: s.e, seg: 30 }); if (!(b >= 0) || !n.paga(kz, null, true)) return;
     M.s.carta = [a, b]; if (s.e) troca(g, s.e, [['notas', 1], ['panfleto', -1]]); g.audio.success?.(); g.save(); await n.conversa(w, [`«${af(T.PROMETE[b][1])}»`, af(T.LOJA.carta[2])], null, { corpo: s.e }); this.conta('A carta já está contigo');
   }
   async pano(s) { const { n, M, g } = this, p = s.p, kz = n.preco('roupa', PANO); if (!n.paga(kz, null, true)) return; n.m.amores.saco.pano = min(3, n.m.amores.saco.pano + 1); if (s.e) troca(g, s.e, [['notas', 1], [PRENDAS.pano[2], -1]]); g.save(); await n.conversa(trato(p), T.LOJA.pano.map(t => M.txt(t, p)), null, { corpo: s.e }); this.conta('O pano já está contigo'); }
-  conta(t) { const f = this.falta(); this.g.hud.toast(f ? `${t}. Falta ${f}` : `${t}. Tens tudo!`, 'bom'); }
+  conta(t) { const f = this.falta(); this.g.hud.toast(f ? `${t}. ${this.verbo(f)} ${f}` : `${t}. Tens tudo!`, 'bom'); }
+  verbo(f) { return /^(as|duas) | e |,/.test(f) ? 'Faltam' : 'Falta'; }
 
   // ---------- À porta da família ----------
   primeira(p) { const M = this.M; return M.txt(tira(M.s.visto ? T.PORTA.sogros : T.PORTA.primeira), p); }
   aPorta(P) {
     const { g, M } = this, { F, p } = P, a = M.a, h = g.sky.hour, o = [], entra = (S, L, k) => { P.entra = true; P.pedido = k; S.txt = M.txt(tira(L), p); S.fim = true; }; M.s.visto = 1; if (!a) return o;
-    if (M.s.malas) o.push({ t: M.ele(T.PAZ.pede), v: S => entra(S, T.PAZ.mae, 'paz') }); else if (this.aberto) { const f = this.falta(); o.push(f ? { t: T.PORTA.falo, v: S => { S.txt = M.txt(tira(T.PORTA.falta).replace('{falta}', f), p); } } : { t: T.PORTA.vim, v: S => { if (!entre(h, 8, 21.6)) { S.txt = M.txt(T.PORTA.tarde, p); return; } entra(S, T.PORTA.entra, 'pedido'); } }); }
-    if (g.missions.run) return []; o.push({ t: 'Posso entrar um bocado?', v: S => entra(S, T.PORTA.sogros) }, this.n.m.portas.V.agua(F, p, P.e)); return o;
+    if (M.s.malas) o.push({ t: M.ele(T.PAZ.pede), v: S => entra(S, T.PAZ.mae, 'paz') }); else if (this.aberto) { const f = this.falta(); o.push(f ? { t: T.PORTA.falo, v: S => { S.txt = M.txt(tira(T.PORTA.falta).replace('falta {falta}', `${this.verbo(f).toLowerCase()} ${f}`).replace('{falta}', f), p); } } : { t: T.PORTA.vim, v: S => { if (!entre(h, 8, 21.6)) { S.txt = M.txt(T.PORTA.tarde, p); return; } entra(S, T.PORTA.entra, 'pedido'); } }); }
+    if (g.missions.run) return this.aberto || M.s.malas ? [{ t: this.aberto ? T.PORTA.vim : M.ele(T.PAZ.pede), v: S => { S.txt = M.txt(tira(T.PORTA.missao), p); } }] : []; o.push({ t: 'Posso entrar um bocado?', v: S => entra(S, T.PORTA.sogros) }, this.n.m.portas.V.agua(F, p, P.e)); return o;
   }
   dentro(F, s, k) { if (k === 'pedido') this.cerimonia(F, s).catch(e => this.n.erro('familia', e)); else if (k === 'paz') this.paz(F, s).catch(e => this.n.erro('familia', e)); else this.g.n.avisa('sogros', F.i); }
   // A pessoa que namora connosco está lá dentro

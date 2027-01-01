@@ -20,7 +20,7 @@ const num = (x, a, b, d) => (Number.isFinite(x) ? clamp(x, a, b) : d);
 export default class Familia {
   constructor(g) {
     const n = g.n; this.g = g; this.n = n; this.t = 0; this.zera(); this.pedido = new Pedido(this); this.lar = new Lar(this); this.filhos = new Filhos(this); this.pais = new Pais(this); n.estilo('familia', CSS);
-    const D = (id, titulo, txt, quando) => n.dica({ id: 'familia:' + id, grupo: 'Família', titulo, txt, quando }); D('pedir', 'O passo seguinte', 'Quando quiserem casar, fala disso na conversa. O caminho está na aplicação <b>Família</b>.'); D('casa', 'Casa a dois', 'Comam à mesma mesa, dancem e conversem: é isso que mantém a casa feliz.'); D('filhos', 'Filhos', 'Só andam em casa e na escola. Brinca, ajuda nos trabalhos e conta-lhes uma história à noite.');
+    const D = (id, titulo, txt, quando) => n.dica({ id: 'familia:' + id, grupo: 'Família', titulo, txt, quando }); D('pedir', 'O passo seguinte', 'Para pedir a mão, fala disso num encontro ou liga na aplicação <b>Família</b>. A lista está lá.'); D('casa', 'Casa a dois', 'Comam à mesma mesa, dancem e conversem: é isso que mantém a casa feliz.'); D('filhos', 'Filhos', 'Só andam em casa e na escola. Brinca, ajuda nos trabalhos e conta-lhes uma história à noite.');
     n.app({ id: 'familia', nome: 'Família', cor: '#b3203f', letra: 'F', ordem: 9, icone: CORACAO, abre: (c, h) => this.app(c, h) });
     n.ouve('casa', id => this.temCasa(id)); n.ouve('semCasa', id => this.semCasa(id)); n.ouve('dormiu', (id, h) => { if (h > 4 && g.comum?.on && g.time - this.tl > 300) this.passaDia(); }); n.ouve('comeca', () => { this.s.dg = this.G.d; this.tl = g.time; this.acerta(); });
   }
@@ -54,11 +54,24 @@ export default class Familia {
   // ---------- Na conversa de rua ----------
   opcoes(a) {
     const S0 = this.s, P = this.pedido; if (a !== this.a || a.so) return null;
-    if (a.fase === 3 && !S0.ped) return [{ t: this.l(T.PEDE.diz), v: S => { if (a.af < 70 || a.enc < 3) { S.txt = this.l(T.PEDE.cedo); return; } S0.ped = 1; P.casa(a); this.mapa(); S.txt = [this.l(T.PEDE.sim), this.l(T.PEDE.lista), this.l(T.PEDE.onde)]; this.g.save(); this.n.daqui(1.5, () => this.g.hud.toast('A lista do pedido está no telemóvel, em Família', 'bom')); } }];
-    if (a.fase === 3) return [{ t: 'Como está a nossa lista?', v: S => { const f = P.falta(); S.txt = this.l(f ? T.PEDE.falta : T.PEDE.tudo).replace('{falta}', f); } }];
+    if (a.fase === 3 && !S0.ped) return [{ t: this.dizMao(), v: S => { S.txt = this.pedeMao(a); } }];
+    if (a.fase === 3) return [{ t: 'Como está a nossa lista?', v: S => { S.txt = this.lista(a); } }]; void P;
     if (a.fase === 4) return [{ t: T.JUNTOS.diz, v: S => { const id = this.livre1(); S.txt = this.l(id ? T.JUNTOS.malas : T.JUNTOS.sem); S.fim = true; S.depois = () => this.combina(id); } }];
     return this.juntos ? [{ t: 'Vamos para casa', v: S => { S.txt = this.l(['Bora. Estou a sonhar com o sofá.', 'Vamos. Hoje há sobras!']); S.fim = true; S.depois = () => { if (this.n.m.amores.sai(a, null, 'ja', S.e)) this.leva(this.s.casa); }; } }] : null;
   }
+  // ---------- Falar do pedido: cara a cara, no fim de um encontro, por chamada ou por mensagem ----------
+  // Quem já namora pode falar disso. Só não dá se a relação esfriou, e aí diz-se quanto falta
+  pronto(a = this.a) { return !!a && a.af >= 50; }
+  dizMao() { return this.l(T.PEDE.diz); }
+  pedeMao(a) { const S = this.s; if (!this.pronto(a)) return [this.l(T.PEDE.cedo)]; S.ped = 1; this.pedido.casa(a); this.mapa(); this.g.save(); this.n.daqui(1.5, () => this.g.hud.toast('A lista do pedido está no telemóvel, em Família', 'bom')); return [this.l(T.PEDE.sim), this.l(T.PEDE.lista), this.l(T.PEDE.onde)]; }
+  lista(a = this.a) { const f = this.pedido.falta(); return [this.l(f ? T.PEDE.falta : T.PEDE.tudo, a.p).replace(/falta \{falta\}/i, x => { const v = this.pedido.verbo(f); return `${x[0] === 'f' ? v.toLowerCase() : v} ${f}`; })]; }
+  // A chamada: pede-se logo ali, sem ter de encontrar a pessoa na rua
+  async liga() {
+    const { n, g } = this, a = this.a; if (!a || a.fase !== 3 || this.s.ped || n.falando) return; if (this.lig) return; this.lig = true;
+    try { const q = trato(a.p), v = await n.conversa(q, [this.l(T.PEDE.estou, a.p)], [{ t: this.dizMao(), v: 1 }, { t: 'Era só para ouvir a tua voz', v: 2 }], { livre: true, seg: 40 }); if (!v || this.a !== a) return; await n.conversa(q, v === 1 ? this.pedeMao(a) : [this.l(T.PEDE.voz, a.p)], null, { livre: true }); void g; } finally { this.lig = false; }
+  }
+  // Onde a Kota Domingas espera quem já tem o sim da família
+  get papeis() { const H = this.n.m.missoes, d = H?.disp?.find(d => d.q.id === 'casamento'), q = d && H.onde(d.q); return q ? { x: q.x, z: q.z } : null; }
   // Uma casa nossa onde se possa entrar
   livre1() { const C = this.casas; if (!C) return null; const L = C.proprias.filter(id => !C.c[id].fora); return L.includes(C.morada) ? C.morada : L[0] || null; }
   leva(id) { const F = this.casas?.F[id]; if (F) { this.g.userGoal(F.x, F.z); this.g.hud.toast(`Caminho marcado: ${LISTA[id].curto}`); } }
@@ -96,13 +109,19 @@ export default class Familia {
   passo() {
     const A = this.n.m.amores, S = this.s, a = this.a, C = this.casas, casa = id => { const F = C?.F[id]; return F && { x: F.x, z: F.z }; };
     if (!a) { const b = [...A.L.values()].filter(x => !x.so && (x.num || x.af > 0)).sort((x, y) => y.af - x.af)[0], n = b?.p.sabe ? b.p.nome : 'alguém'; if (!b?.num) return { t: b ? 'Trocar números' : 'Conhecer alguém', d: 'O coração no mapa é de quem gosta de conversar. Ouve, e pede o número.', onde: A.proximo() }; if (b.enc < 2 || b.af < 50) return { t: `Sair com ${n}`, d: `Combina pelo telemóvel. ${b.enc ? 'Mais um encontro ou dois' : 'Dois encontros'} e já se conhecem bem.`, fio: b }; return { t: `Namorar com ${n}`, d: 'Pergunta na conversa, no fim de um encontro.', fio: b }; }
-    const n = a.p.nome, q = this.pedido; if (a.fase === 3) { if (!S.ped) return a.af < 70 || a.enc < 3 ? { t: 'Sair mais vezes', d: `${n} quer conhecer-te melhor antes de falar em casamento.`, fio: a } : { t: 'Pedir a mão', d: 'Fala disso na conversa, cara a cara.', fio: a }; const f = q.lista().find(i => !i.ok); return f ? { t: `Falta: ${f.t.toLowerCase()}`, d: f.d, onde: q.onde(f.k) } : { t: 'Ir fazer o pedido', d: 'Está tudo pronto. Bate à porta da família, das 8h às 21h30.', onde: q.casa() }; }
+    const n = a.p.nome, q = this.pedido; if (a.fase === 3) { if (!S.ped) return this.pronto(a) ? { t: 'Pedir a mão', d: `Liga a ${n}, ou fala disso num encontro.`, fio: a, mao: 1 } : { t: 'Sair mais vezes', d: `As coisas esfriaram. Carinho: ${round(a.af)} de 50. Uma prenda ou um encontro resolvem.`, fio: a }; const f = q.lista().find(i => !i.ok); return f ? { t: `Falta: ${f.t.toLowerCase()}`, d: f.d, onde: q.onde(f.k) } : { t: 'Ir fazer o pedido', d: 'Está tudo pronto. Bate à porta da família, das 8h às 21h30.', onde: q.casa() }; }
+    if (!S.cas && a.fase >= 4 && !S.malas) return { t: 'Casar', d: 'A família já disse que sim. A Kota Domingas trata dos papéis na Mutamba, das 8h às 17h.', onde: this.papeis };
+    return this.passoCasa(n); }
+  // Depois do sim: a casa, a mala e os filhos
+  passoCasa(n = this.a?.p.nome) {
+    const S = this.s, C = this.casas, q = this.pedido, casa = id => { const F = C?.F[id]; return F && { x: F.x, z: F.z }; };
     if (S.malas) return { t: `Buscar ${n}`, d: 'Está em casa da mãe. Vai lá e fala com o coração.', onde: q.casa() }; if (!S.casa) { const id = this.livre1(); return id ? { t: 'Receber a mala', d: `${n} vai ter contigo a casa.`, onde: casa(id) } : { t: 'Arranjar casa', d: 'Há quatro casas com uma chave verde no mapa. O quarto no Rangel é o mais barato.', onde: casa(Object.keys(C?.F || {}).sort((x, y) => LISTA[x].renda - LISTA[y].renda)[0]) }; }
     return { ...this.filhos.passo(), onde: casa(S.casa) };
   }
   app(c, h) {
-    const F = this.n.m.telemovel, A = this.n.m.amores, S = this.s, a = this.a, p = this.passo(); const d = el('div', 'fam-passo'); d.append(el('b', '', p.t), el('small', '', p.d)); c.append(d); if (p.onde) c.append(F.linha({ t: 'Levar-me lá', classe: 'curto' }, () => F.leva(p.onde, p.t))); else if (p.fio) c.append(F.linha({ t: 'Escrever', d: p.fio.p.nome, classe: 'curto' }, () => F.verFio('am:' + p.fio.id)));
+    const F = this.n.m.telemovel, A = this.n.m.amores, S = this.s, a = this.a, p = this.passo(); const d = el('div', 'fam-passo'); d.append(el('b', '', p.t), el('small', '', p.d)); c.append(d); if (p.mao) c.append(F.linha({ t: 'Falar do pedido agora', d: `Ligar a ${a.p.nome}`, classe: 'curto' }, () => { F.fecha(); this.n.daqui(0.5, () => this.liga().catch(e => this.n.erro('familia', e))); })); if (p.onde) c.append(F.linha({ t: 'Levar-me lá', classe: 'curto' }, () => F.leva(p.onde, p.t))); else if (p.fio) c.append(F.linha({ t: 'Escrever', d: p.fio.p.nome, classe: 'curto' }, () => F.verFio('am:' + p.fio.id)));
     if (a?.fase === 3 && S.ped) { c.append(el('h3', '', 'A lista do pedido')); for (const i of this.pedido.lista()) c.append(F.linha({ t: i.t, d: i.d, v: i.ok ? '✓' : '', classe: 'curto' + (i.ok ? ' feito' : '') }, !i.ok && this.pedido.onde(i.k) ? () => F.leva(this.pedido.onde(i.k), i.t) : null)); }
+    if (a?.fase >= 4 && !S.cas && !S.casa) { const k = this.passoCasa(); c.append(el('h3', '', 'E também'), F.linha({ t: k.t, d: k.d, classe: 'curto' }, k.onde ? () => F.leva(k.onde, k.t) : null)); }
     if (S.casa) { const [, nome] = T.HUMOR.find(x => S.humor >= x[0]); c.append(el('h3', '', this.juntos ? nome : 'A tua casa')); if (this.juntos) { const b = el('div', 'fam-barra'), i = el('i'); i.style.width = round(S.humor) + '%'; b.append(i); c.append(b); } c.append(F.linha({ t: LISTA[S.casa].nome, d: `Na caixa da casa: ${fmtKz(S.caixa)}`, classe: 'curto' }, () => F.leva(this.casas.F[S.casa], LISTA[S.casa].curto))); const o = this.casas.proprias.filter(id => id !== S.casa && !this.casas.c[id].fora); for (const id of o) c.append(F.linha({ t: `Mudar a família para ${LISTA[id].curto}`, classe: 'curto' }, () => { if (this.n.dentro?.id === 'casa:' + S.casa) { this.g.hud.toast('Sai primeiro de casa'); return; } this.mora(id); h.refaz(); })); this.filhos.app(c, F); }
     c.append(el('h3', '', 'Quem conheces')); A.app(c, h);
   }

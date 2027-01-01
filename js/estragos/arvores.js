@@ -70,6 +70,8 @@ export class Arvores {
     let falou = false; for (const e of g.peds.emRedor(x, z, alto + 4, [])) { if (e.st === 'rag' || e.keep || e.officer) continue; g.peds.assusta(e, o.pos, 3); if (!falou && !e.crianca) { falou = true; g.vida?.fala?.diz(e, GRITO[(random() * GRITO.length) | 0], 2.2); } } return o;
   }
   tocos() { const T = this.toco; let n = 0; for (const o of this.caidas.values()) if (n < 26) { const [x, y, z, s] = o.q.p; T.setMatrixAt(n++, M.compose(t1.set(x, y, z), q1.setFromAxisAngle(Y, o.q.h * 6.28), t2.set(s, s, s))); } T.count = n; T.instanceMatrix.needsUpdate = true; }
+  naVia(o) { const R = this.g.traffic?.roads; if (!R) return false; for (const k of [0, 0.4, 0.8, 1.1]) { const N = R.nearestEdge(o.pos.x + o.u.x * o.alto * k, o.pos.z + o.u.z * o.alto * k); if (N && N.d < N.e.hw + 0.2) return true; } return false; }
+  seVe(o) { const T = this.g.traffic, p = o.q.p, n = o.alto; return T.visible(p[0], p[1] + 2, p[2]) || T.visible(p[0], p[1] + n, p[2]) || T.visible(o.pos.x, o.pos.y, o.pos.z) || T.visible(o.pos.x + o.u.x * n, o.pos.y, o.pos.z + o.u.z * n); }
   // Demasiadas no chão: levanta-se a que estiver mais longe de quem joga
   aperta() { const P = this.g.focus; let b = null, m = 45; for (const o of this.caidas.values()) { const d = min(hypot(o.pos.x - P.x, o.pos.z - P.z), hypot(o.q.p[0] - P.x, o.q.p[2] - P.z)); if (d > m) { m = d; b = o; } } if (b) this.repoe(b); }
   repoe(o) {
@@ -94,6 +96,6 @@ export class Arvores {
       const p = b.translation(), r = b.rotation(), w = b.angvel(), wa = hypot(w.x, w.y, w.z), u = o.u.copy(Y).applyQuaternion(q1.set(r.x, r.y, r.z, r.w)); if (o.joint && (u.y < 0.4 || o.t > 6)) { W.removeImpulseJoint(o.joint, true); o.joint = null; } o.sobe = max(0, o.sobe - dt * o.sobe0 / 0.2); o.pos.set(p.x - u.x * o.sobe, p.y - u.y * o.sobe, p.z - u.z * o.sobe); this.P.poe(o.q.T, o.q.i, M.compose(o.pos, q1, o.S).elements);
       if (!o.bateu) { if (u.y < 0.93) this.esmaga(o, wa); if (u.y < 0.55 && o.wa > 0.7 && wa < o.wa * 0.62 || u.y < 0.42 && wa < 0.45) { o.bateu = true; this.tombo(o); } } o.wa = wa; if (p.y < -16) o.t = 1e4;
     }
-    this.folhas?.update(dt); if ((this.tr -= dt) > 0) return; this.tr = 0.7; const F = g.focus, T = g.time; for (const o of this.caidas.values()) if (o.t > 240 && hypot(o.pos.x - F.x, o.pos.z - F.z) > 170 && hypot(o.q.p[0] - F.x, o.q.p[2] - F.z) > 170) { this.repoe(o); break; } for (const [j, D] of this.dano) if (T - D.t > 200) this.dano.delete(j);
+    this.folhas?.update(dt); if ((this.tr -= dt) > 0) return; this.tr = 0.7; const F = g.focus, T = g.time; for (const o of this.caidas.values()) { const a = hypot(o.pos.x - F.x, o.pos.z - F.z), b = hypot(o.q.p[0] - F.x, o.q.p[2] - F.z); if (o.t > 240 && a > 170 && b > 170 || /* atravessada na estrada: assim que ninguém esteja a olhar */ o.t > 12 && a > 28 && b > 28 && o.quieto && this.naVia(o) && (min(a, b) > 130 || !this.seVe(o))) { this.repoe(o); break; } } for (const [j, D] of this.dano) if (T - D.t > 200) this.dano.delete(j);
   }
 }

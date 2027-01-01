@@ -12,12 +12,20 @@ const quarto = {
   depois: (g, H) => { H.feitas.banda ||= 1; },
 };
 
+const kumbu = {
+  id: 'c3m2', t: 'O primeiro kumbu', quem: 'Sô Adão', look: 'kotal', v: 0, exacto: true, at: noQuintal(1.9, 0.9, 0), premio: m => q2?.premio?.(m) ?? 2400, salas: ['casa:'], hora: [6, 10.5], cedo: 'A carrinha sai às sete da manhã. Passa cá cedo.', fim: 'Kumbu guardado',
+  antes: ['Bom dia! A cama nova deixou-te levantar?', 'Precisas de kumbu. Hoje há três maneiras de o ganhar.'], sim: 'Estou de pé. Quais são?', nao: 'Mais cinco minutos', traz: () => import('./m2_kumbu.js').then(M => (q2 = M)),
+};
+let q2 = null;
+
 // Quem dá as missões muda com a banda de quem joga
 const muda = (g, H) => { const b = (g.n.m.quintal?.meu?.nome || '') + (H.esc.quintal || ''); if (H.bandaC3 === b || H.m) return; H.bandaC3 = b; for (const q of CAP3.missoes) { if (!H.sitios.delete(q.id)) continue; g.n.tira('mis:' + q.id); H.largaGente(q.id); H.disp = H.disp.filter(d => d.q !== q); } };
 // Os passos vêm pelo caminho, enquanto se anda para lá
 const chama = (g, H) => { for (const q of CAP3.missoes) { const e = H.gente.get(q.id); if (q.traz && e && !e.gone && !q.passos && !q.vem) q.vem = q.traz().then(M => { q.passos = M.passos; }).catch(() => { q.vem = null; }); } };
 let ens = false; const ensaia = (g, H) => {
   const q = g.n.m.quintal?.meu, p = g.player; if (ens || !q || g.state !== 'play' || g.menuOpen || g.missions.run || H.m || g.n.dentro || g.n.vista || g.dying || p.car || p.emb || p.preso || p.swim || p.sentado) return; ens = true; const i = Math.min(CAP3.missoes.length - 1, 'bcde'.indexOf(ENSAIO[1] || '-') + 1); H.sitios.delete(CAP3.missoes[i].id); for (const x of CAP3.missoes) delete H.feitas[x.id]; for (const k of ANTES) H.feitas[k] = 1; for (let k = 0; k < i; k++) H.feitas[CAP3.missoes[k].id] = 1;
-  const a = q.em(2.0, 2.6), w = q.yaw + Math.PI; p.place(a.x, q.y + 0.05, a.z, w); p.cam.yaw = w; p.cam.t = null; g.focus.copy(p.pos); g.sky.so([8.5][i] ?? 8.5); g.n.avisa?.('ensaio', 'cap3');
+  const a = q.em(2.0, 2.6), w = q.yaw + Math.PI; p.place(a.x, q.y + 0.05, a.z, w); p.cam.yaw = w; p.cam.t = null; g.focus.copy(p.pos); g.sky.so([8.5, 6.8][i] ?? 8.5); g.n.avisa?.('ensaio', 'cap3');
 };
-export const CAP3 = { id: 'cap3', num: 3, nome: 'Formar Família', letra: 'F', guarda: true, cor: '#3d7a52', principal: true, historia: true, /* as que ainda estão em obra */ faltam: 4, quando: (g, H) => PRONTO && !!H?.feitas.c2m4 || !!ENSAIO || !!W?.__cap3, passa: (g, H) => { if (!CAP3.quando(g, H)) return; if (ENSAIO) ensaia(g, H); muda(g, H); chama(g, H); }, missoes: [quarto] };
+/* «O primeiro kumbu» só aparece no ensaio dela (?ensaio=cap3b) enquanto lhe faltarem dois dos três caminhos */
+const TUDO = ENSAIO?.[1] === 'b', TODAS = [quarto, kumbu], FEITAS = [quarto];
+export const CAP3 = { id: 'cap3', num: 3, nome: 'Formar Família', letra: 'F', guarda: true, cor: '#3d7a52', principal: true, historia: true, /* as que ainda estão em obra */ get faltam() { return 5 - this.missoes.length; }, quando: (g, H) => PRONTO && !!H?.feitas.c2m4 || !!ENSAIO || !!W?.__cap3, passa: (g, H) => { if (!CAP3.quando(g, H)) return; if (ENSAIO) ensaia(g, H); muda(g, H); chama(g, H); }, get missoes() { return TUDO || W?.__cap3 ? TODAS : FEITAS; } };
