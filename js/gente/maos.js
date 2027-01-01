@@ -22,6 +22,11 @@ export function mao(b, lado, alvo, w, palma, dedos, abre = 0.55, certo = false) 
   /* um alvo sem número (NaN) ficava para sempre no osso e o antebraço deixava de se ver: aqui não passa, e o que já lá estiver sai */ const x = R.x + R.w + qC.x + q.x + q.w; if (x !== x) return 0; for (let k = 0; k < 2; k++) if (o[i + k].quaternion.w !== o[i + k].quaternion.w) o[i + k].quaternion.identity();
   o[i].quaternion.slerp(R, w); o[i + 1].quaternion.slerp(qC, w); o[i + 2].quaternion.copy(IDENT).slerp(q, w); return falta * sc;
 }
+// Puxa um ponto do mundo para dentro do que a mão alcança (quem traz ferramenta desenha-a aí, e ela nunca fica solta no ar)
+export function aoAlcance(b, lado, p, folga = 0.03) {
+  const o = b.bones, i = lado === 'E' ? 5 : 8, r = b.root, sc = r.scale.x; S.set(0, 0, 0); R.identity(); for (let k = 0; k < 3; k++) { S.add(t.copy(o[k].position).applyQuaternion(R)); R.multiply(o[k].quaternion); } S.add(t.copy(o[i].position).applyQuaternion(R)).multiplyScalar(sc).applyQuaternion(r.quaternion).add(r.position);
+  const m = (o[i + 1].position.length() + o[i + 2].position.length() + 0.05) * sc - folga, d = p.distanceTo(S); if (d > m) p.sub(S).multiplyScalar(m / d).add(S); return d - m;
+}
 // O mesmo, mas quem chega ao alvo é a ponta do indicador (medida na malha: 6,5 cm à frente da palma, a dobrar para dentro): molhar o dedo, tocar num botão
 const p0 = V(), p1 = V(), p2 = V();
 export function dedo(b, lado, alvo, w, palma, dedos, abre) { p1.copy(palma).normalize(); p2.copy(dedos).addScaledVector(p1, -dedos.dot(p1)).normalize(); p0.crossVectors(p2, p1).multiplyScalar(lado === 'E' ? -1 : 1); p0.multiplyScalar(0.032).addScaledVector(p2, 0.065).addScaledVector(p1, 0.036).multiplyScalar(-b.root.scale.x).add(alvo); return mao(b, lado, p0, w, p1, p2, abre); }

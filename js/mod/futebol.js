@@ -17,7 +17,7 @@ export function constroi(c) { for (const q of c.campos || []) { if (!CAMPOS.some
 
 export default class Futebol {
   constructor(g) {
-    this.g = g; const n = this.n = g.n, eu = this; this.CAMPOS = CAMPOS; this.V = {}; this.fase = 0; this.tacas = 0; this.golos = 0; this.jogos = 0; this.hj = { d: -1, n: 0 }; this.sabe = 0; this.t = 0; this.j = null;
+    this.g = g; const n = this.n = g.n, eu = this; this.CAMPOS = CAMPOS; this.V = {}; this.fase = 0; this.tacas = 0; this.golos = 0; this.jogos = 0; this.hj = { d: -1, n: 0 }; this.sabe = 0; this.jeitos = 0; this.t = 0; this.j = null;
     for (const q of CAMPOS) { const c = g.city.campos?.find(k => k.id === q.id); q.ok = !!c; if (!c) continue; Object.assign(q, { nome: c.nome, B: c.B, L: c.L, x: c.x, z: c.z, r: 1, y: g.city.ground(c.x, c.z), liso: q.id !== 'praia' }); n.marca('futebol:' + q.id, { x: q.x + q.d, z: q.z, letra: 'Fu', cor: COR, get longe() { return eu.daTaca(q) || eu.V[q.id] ? 700 : 420; }, get nome() { return `Futebol · ${q.nome}${eu.daTaca(q) ? ` · ${TACA[eu.fase].t}` : ''}`; } }); for (const [k, p] of [['', [q.x + q.d, q.z]], ['p', q.porta]]) if (p) n.lugar({ id: `futebol:${q.id}${k}`, x: p[0], z: p[1], r: k ? 4.5 : 2.6, tecla: 'G', anel: true, semPolicia: true, texto: () => `Jogar à bola · ${q.nome}`, quando: () => !n.act && !g.missions.run && !eu.j, faz: () => eu.abre(q) }); }
     n.dica({ id: 'futebol', grupo: 'Desporto', titulo: 'Futebol a sério', txt: 'Controlas a equipa toda, menos a baliza. Fala com a equipa da casa à beira da linha.', quando: () => this.dist < 45 && !this.j });
   }
@@ -75,6 +75,6 @@ export default class Futebol {
   }
   acabou(j, m) { const g = this.g; if (this.j !== j) return; this.j = null; this.novo = ''; g.police.on = this.pol !== false; this.t = 0; if (m === 'acabou') g.guarda?.(); }
 
-  guarda() { return { v: this.V, f: this.fase, c: this.tacas, g: this.golos, j: this.jogos, h: this.hj, s2: this.sabe, o: this.tras ? 1 : 0 }; }
-  carrega(o) { this.V = {}; this.fase = this.tacas = this.golos = this.jogos = this.sabe = this.tras = 0; this.hj = { d: -1, n: 0 }; if (!o || typeof o !== 'object') return; for (const q of CAMPOS) { const v = inteiro(o.v?.[q.id], 0, 9999); if (v) this.V[q.id] = v; } this.fase = inteiro(o.f, 0, 2); this.tacas = inteiro(o.c, 0, 999); this.golos = inteiro(o.g, 0, 99999); this.jogos = inteiro(o.j, 0, 9999); this.sabe = inteiro(o.s2, 0, 1); this.tras = o.o ? 1 : 0; if (Number.isFinite(o.h?.d)) this.hj = { d: o.h.d, n: inteiro(o.h.n, 0, 99) }; }
+  guarda() { return { v: this.V, f: this.fase, c: this.tacas, g: this.golos, j: this.jogos, h: this.hj, s2: this.sabe, jt: this.jeitos, o: this.tras ? 1 : 0 }; }
+  carrega(o) { this.V = {}; this.fase = this.tacas = this.golos = this.jogos = this.sabe = this.jeitos = this.tras = 0; this.hj = { d: -1, n: 0 }; if (!o || typeof o !== 'object') return; for (const q of CAMPOS) { const v = inteiro(o.v?.[q.id], 0, 9999); if (v) this.V[q.id] = v; } this.fase = inteiro(o.f, 0, 2); this.tacas = inteiro(o.c, 0, 999); this.golos = inteiro(o.g, 0, 99999); this.jogos = inteiro(o.j, 0, 9999); this.sabe = inteiro(o.s2, 0, 1); this.jeitos = inteiro(o.jt, 0, 2); this.tras = o.o ? 1 : 0; if (Number.isFinite(o.h?.d)) this.hj = { d: o.h.d, n: inteiro(o.h.n, 0, 99) }; }
 }

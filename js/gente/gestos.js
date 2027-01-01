@@ -37,10 +37,11 @@ const FAZ = {
   ...Object.fromEntries(Object.entries(OBRA).map(([k, f]) => [k, { a: 0.3, b: 0.3, min: 1, f }])),
 };
 // alvo: { x, y, z } ou uma pessoa. Se quem joga se mexer a meio, o gesto larga-se com jeito
+export const corpoDe = nome => FAZ[nome]?.f;
 export function gesto(g, nome, o = {}) {
   const J = g.player, f = FAZ[nome]; if (!f || J.car || J.guia || J.st !== 'foot' || J.swim || J.aposPose || J.b.rag) return false; const q = o.alvo, S = { g, t: o.de ? 0.42 : 0, w: 0, p: o.de?.clone(), seg: max(o.seg || f.seg?.(o) || 0, f.min), o: { coisa: o.coisa, meio: o.meio, cada: o.cada, alvo: q && (q.pos ? { x: q.pos.x, y: q.pos.y + 1.2, z: q.pos.z } : q) } };
   const passo = (b, dt) => { S.t += dt; S.dt = dt; if (J.speed > (f.anda ? 4 : 1.1) || J.emb || J.car || J.st !== 'foot' || b.rag) S.fora = true; S.w = S.fora ? damp(S.w, 0, 14, dt) : smooth(0, f.a, S.t) * (1 - smooth(S.seg - f.b, S.seg, S.t)); if (S.t >= S.seg || (S.fora && S.w < 0.04) || b.rag) { largaComida(S); tiraFerramentas(S); maoLivre(b, 'E'); maoLivre(b, 'D'); if (J.aposPose === passo) J.aposPose = null; o.fim?.(!S.fora); return; } f.f(b, S.w, S); };
-  J.aposPose = passo; return true;
+  J.aposPose = passo; J.faz = { nome, passo }; return true;
 }
 // ---------- Responder com o corpo ----------
 // Quem joga também fala com as mãos e com a cabeça: acena que sim, abana que não, abre a mão ao perguntar. É uma camada leve em cima da pose (J.gesticula): quem ocupar o corpo (aposPose, guião) passa à frente

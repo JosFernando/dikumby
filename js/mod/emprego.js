@@ -1,12 +1,13 @@
 // Empregos com turno e salário: dois hipermercados, uma obra e uma banca de entregas. Fala-se com a chefia, faz-se o turno e recebe-se no fim.
 // Quem trabalha certo sobe de posto: três degraus em cada casa. Dois turnos por dia, no máximo. Os turnos estão em js/emprego/*.js.
-// n.m.emprego: J (emprego actual), T { id: turnos feitos }, R (recibos), comeca(k), linhas()
+// n.m.emprego: J (emprego actual), T { id: turnos feitos }, R (recibos), comeca(k), linhas(), meias (turnos com outros jogadores)
 import { Montagem } from '../civica/palco.js';
 import { CHEFE, turno as noHiper } from '../emprego/hiper.js';
 import { MESTRE, noPosto, postos } from '../casas/obra_passos.js';
 import { Obra, SITIO, depois as fimObra, turno as naObra } from '../emprego/obra.js';
 import { BANCA, CELMA, LARANJA, em, ergue, precisa, turno as naMota } from '../emprego/estafeta.js';
 import { PATENTE, media } from '../emprego/comum.js';
+import { Meias } from '../emprego/ameias.js';
 import { POSE } from '../gente/poses.js';
 import { clamp, fmtKz } from '../util.js';
 const { sin, cos, min, max, round, floor, hypot, random, PI } = Math, pick = L => L[floor(random() * L.length)], cem = v => round(v / 50) * 50, inteiro = (x, a, b) => (Number.isFinite(x) ? clamp(floor(x), a, b) : a);
@@ -33,7 +34,7 @@ export function constroi(c) {
 
 export default class Emprego {
   constructor(g) {
-    this.g = g; const n = this.n = g.n; this.J = null; this.T = {}; this.R = []; this.hj = { d: -1, n: 0 }; this.ult = 0; this.avisou = 0; this.obra = new Obra(g); this.V = {}; this.M = {}; this.t = 0; const eu = this;
+    this.g = g; const n = this.n = g.n; this.J = null; this.T = {}; this.R = []; this.hj = { d: -1, n: 0 }; this.ult = 0; this.avisou = 0; this.obra = new Obra(g); this.V = {}; this.M = {}; this.t = 0; this.meias = new Meias(this, EMP); const eu = this;
     for (const k in EMP) { const a = this.sitio(k); if (a) n.marca('emprego:' + k, { x: a.x, z: a.z, letra: 'Tr', cor: EMP[k].cor, get longe() { return eu.J === k ? undefined : 260; }, get nome() { return eu.J === k ? `O teu trabalho · ${EMP[k].nome}` : `Precisa-se · ${EMP[k].nome}`; } }); }
     n.dica({ id: 'emprego', grupo: 'Trabalho', titulo: 'Emprego com salário', txt: 'Fala com a chefia: fazes um turno, recebes no fim e sobes de posto ao terceiro e ao oitavo.', quando: () => !!this.ao && !this.J });
   }
@@ -41,7 +42,7 @@ export default class Emprego {
   feitos(k) { return this.T[k] || 0; }
   posto(k) { const t = this.feitos(k); return t >= PATENTE[2] ? 2 : t >= PATENTE[1] ? 1 : 0; }
   cargo(k = this.J) { return k ? EMP[k].postos[this.posto(k)] : ''; }
-  paga(k, r, q) { return cem(EMP[k].base * MULT[r] * (0.7 + 0.5 * q)); }
+  paga(k, r, q, parte = 1) { return cem(EMP[k].base * MULT[r] * (0.7 + 0.5 * q) * parte); }
   get hoje() { return this.hj.d === this.dia ? this.hj.n : 0; }
 
   // ---------- Onde está a chefia ----------
@@ -53,7 +54,7 @@ export default class Emprego {
   // Onde se fala com ela, para o caminho no mapa
   porta(k) { const a = this.sitio(k, 0, k === 'mota' ? 2.2 : 1.2); return a && { x: a.x, z: a.z }; }
   update(dt) {
-    if (this.mudo || (this.t -= dt) > 0) return; this.t = 0.5; const g = this.g, F = g.focus, h = g.sky.hour; this.ao = null;
+    this.meias.update(dt); if (this.mudo || (this.t -= dt) > 0) return; this.t = 0.5; const g = this.g, F = g.focus, h = g.sky.hour; this.ao = null;
     for (const k in EMP) {
       const a = this.sitio(k); if (!a) continue; const d = hypot(a.x - F.x, a.z - F.z), v = this.V[k], [h0, h1] = EMP[k].hor; if (d < 26) this.ao = k; this.vista(k, d);
       if (v?.e.gone) { this.n.tira('emprego:' + k); delete this.V[k]; continue; } const quer = d < 70 && !this.n.dentro && this.no !== k && h > h0 - 1 && h < h1 + 1; if (quer && !v) this.poeChefe(k, a); else if (v && !quer && (d > 90 || this.no === k || !(h > h0 - 1 && h < h1 + 1))) this.tiraChefe(k); else if (v && g.time > v.pt && !this.n.falando) { v.pt = g.time + 9 + random() * 9; v.e.gesto?.(pick([POSE.conversa, POSE.le, POSE.aponta]), 4); }
@@ -85,8 +86,8 @@ export default class Emprego {
     }
     const [h0, h1] = L.hor, h = g.sky.hour, fora = h < h0 || h >= h1, falta = PATENTE[r + 1] ? PATENTE[r + 1] - t : 0;
     if (this.hoje >= MAX) { const v = await diz('Dois turnos num dia já é muito. O corpo também descansa!', ['Até amanhã, chefia', 'Quanto é que ganho?']); if (v === 1) this.recibos(k); return; }
-    const v = await diz(fora ? `A esta hora está fechado. Os turnos são das ${h0}h às ${h1}h.` : t && this.J === k && falta > 0 && falta < 3 ? `Mais ${falta === 1 ? 'um turno' : falta + ' turnos'} e passas a «${L.postos[r + 1]}». Vamos?` : pick(['Pegas agora?', 'Há trabalho à tua espera.', 'Chegas em boa hora. Vamos a isso?']), [{ t: fora ? `Esperar até às ${h0}h` : `Começar o turno: ${L.postos[r].toLowerCase()}`, v: 1 }, { t: 'Quanto é que ganho?', v: 2 }, { t: 'Quero sair do emprego', v: 3 }, { t: 'Até logo', v: 0 }]);
-    if (v === 2) this.recibos(k); else if (v === 3) { if (await diz('A sério? O teu posto fica guardado, se quiseres voltar.', [{ t: 'Sim, quero sair', v: 1 }, { t: 'Afinal fico', v: 0 }]) === 1) { this.J = null; g.hud.toast(`Saíste de ${L.nome}`); g.save(); } } else if (v === 1) { if (fora) await n.m.missoes.passaTempo(h0 + 0.05); await this.comeca(k); }
+    const v = await diz(fora ? `A esta hora está fechado. Os turnos são das ${h0}h às ${h1}h.` : t && this.J === k && falta > 0 && falta < 3 ? `Mais ${falta === 1 ? 'um turno' : falta + ' turnos'} e passas a «${L.postos[r + 1]}». Vamos?` : pick(['Pegas agora?', 'Há trabalho à tua espera.', 'Chegas em boa hora. Vamos a isso?']), [{ t: fora ? `Esperar até às ${h0}h` : `Começar o turno: ${L.postos[r].toLowerCase()}`, v: 1 }, ...(fora ? [] : [{ t: g.rede.on ? 'Fazer o turno a meias' : 'Turno a meias: só a jogar online', v: 4, ok: g.rede.on }]), { t: 'Quanto é que ganho?', v: 2 }, { t: 'Quero sair do emprego', v: 3 }, { t: 'Até logo', v: 0 }]);
+    if (v === 4) await this.meias.monta(k); else if (v === 2) this.recibos(k); else if (v === 3) { if (await diz('A sério? O teu posto fica guardado, se quiseres voltar.', [{ t: 'Sim, quero sair', v: 1 }, { t: 'Afinal fico', v: 0 }]) === 1) { this.J = null; g.hud.toast(`Saíste de ${L.nome}`); g.save(); } } else if (v === 1) { if (fora) await n.m.missoes.passaTempo(h0 + 0.05); await this.comeca(k); }
   }
   contrata(k) { const g = this.g; this.J = k; this.ult = this.dia; this.avisou = 0; g.audio.success?.(); g.hud.banner('Tens emprego', `${this.cargo(k)} · ${EMP[k].nome}`, 'bom'); this.n.avisa('emprego', k); g.save(); }
   recibos(k) {
@@ -94,15 +95,17 @@ export default class Emprego {
   }
 
   // ---------- O turno ----------
-  async comeca(k) {
-    const g = this.g, n = this.n, r = this.posto(k); if (this.no || g.missions.run) return false; const [L, q] = EMP[k].faz(this, r), eu = this; this.no = k; this.tiraChefe(k); this.t = 0; this.equipa();
+  // S: a sessão de um turno a meias (js/emprego/ameias.js), em que cada um recebe pela sua parte
+  async comeca(k, S) {
+    const g = this.g, n = this.n, r = this.posto(k), M = this.meias; if (this.no || g.missions.run) return false; let T = null; if (S) { try { T = await import('../emprego/meias_turnos.js'); } catch { g.hud.toast('Sem rede para começar o turno. Tenta outra vez', 'alerta'); return false; } if (this.no || g.missions.run || M.s !== S) return false; S.com = M.nomes() || g.rede.amigos.get(S.dono)?.nome || ''; }
+    const [L, q] = S ? T.faz(this, S) : EMP[k].faz(this, r), eu = this; this.no = k; this.tiraChefe(k); this.t = 0; this.equipa();
     // O salário sai da nota do turno; de cinco em cinco há um prémio
-    Object.assign(q, { id: 'emprego', quem: EMP[k].chefe[0], avulsa: true, fim: 'Turno feito', premio: m => { const nt = media(m), v = eu.paga(k, r, nt), x = (eu.feitos(k) + 1) % PREMIO ? 0 : 500 * (r + 1), gor = max(0, round(m.d.gor || 0)); eu.pago = { k, v, g: gor + x, n: round(nt * 100), x }; return v + gor + x; }, depois: () => eu.fechaTurno(k, r) });
-    try { return await n.m.missoes.corre(L, q); } finally { this.no = null; this.t = 0; }
+    Object.assign(q, { id: 'emprego', quem: EMP[k].chefe[0], avulsa: true, semVolta: !!S, fim: 'Turno feito', premio: m => { const c = S ? S.cota = M.cota() : 1, nt = media(m), v = c ? eu.paga(k, r, nt, S ? (0.35 + 0.65 * c) * (c >= 0.8 ? 1.1 : 1) : 1) : 0, x = !c || (eu.feitos(k) + 1) % PREMIO ? 0 : 500 * (r + 1), gor = max(0, round(m.d.gor || 0)); eu.pago = { k, v, g: gor + x, n: round(nt * 100), x }; return v + gor + x; }, depois: () => eu.fechaTurno(k, r, S) });
+    for (const s of S ? q.passos : []) { const f = s.faz; s.faz = m => { m.meias = M; return f(m); }; } let ok = false; try { return ok = await n.m.missoes.corre(L, q); } finally { this.no = null; this.t = 0; if (S) { T.arruma(this, S, !!ok && M.tudo()); if (M.s === S) M.larga(); } }
   }
-  fechaTurno(k, r) {
-    const g = this.g, n = this.n, p = this.pago; if (k === 'obra') fimObra(this); this.T[k] = this.feitos(k) + 1; this.hj = { d: this.dia, n: this.hoje + 1 }; this.ult = this.dia; this.avisou = 0; this.J = k; if (p) { this.R.unshift({ k: p.k, v: p.v, g: p.g, n: p.n }); this.R.length = min(this.R.length, 8); } g.stats.turnos = (g.stats.turnos || 0) + 1; const s = this.posto(k), t = this.feitos(k), D = PATENTE[s + 1]; n.m.fama?.muda({ r: s > r ? 3 : 1 }, true); n.avisa('turno', k, s);
-    n.daqui(4.6, () => { if (s > r) { g.audio.success?.(); g.hud.banner('Subiste de posto', `${EMP[k].postos[s]} · ${EMP[k].nome}`, 'bom'); } else g.hud.toast(`Nota do turno: ${p?.n ?? 0} %.${p?.x ? ` Prémio de ${fmtKz(p.x)}.` : ''}${D ? ` Faltam ${D - t} para ${EMP[k].postos[s + 1].toLowerCase()}` : ''}`, 'bom'); });
+  fechaTurno(k, r, S) {
+    const g = this.g, n = this.n, p = this.pago; if (S && !S.cota) { g.hud.toast('Desta vez não chegaste a pegar em nada. O turno não conta'); return; } if (k === 'obra' && !S) fimObra(this); this.T[k] = this.feitos(k) + 1; this.hj = { d: this.dia, n: this.hoje + 1 }; if (!S) this.J = k; if (this.J === k) { this.ult = this.dia; this.avisou = 0; } if (p) { this.R.unshift({ k: p.k, v: p.v, g: p.g, n: p.n }); this.R.length = min(this.R.length, 8); } g.stats.turnos = (g.stats.turnos || 0) + 1; const s = this.posto(k), t = this.feitos(k), D = PATENTE[s + 1]; n.m.fama?.muda({ r: s > r ? 3 : 1 }, true); n.avisa('turno', k, s);
+    n.daqui(4.6, () => { if (s > r) { g.audio.success?.(); g.hud.banner('Subiste de posto', `${EMP[k].postos[s]} · ${EMP[k].nome}`, 'bom'); } else g.hud.toast(`${S ? `A meias${S.com ? ` com ${S.com}` : ''}: a tua parte foi ${round(S.cota * 100)} %. Nota` : 'Nota do turno:'} ${p?.n ?? 0} %.${p?.x ? ` Prémio de ${fmtKz(p.x)}.` : ''}${D ? ` Faltam ${D - t} para ${EMP[k].postos[s + 1].toLowerCase()}` : ''}`, 'bom'); });
   }
   // Quem falta muitos dias recebe um recado; quem falta mais ainda perde o contrato, mas não o posto
   faltas() {

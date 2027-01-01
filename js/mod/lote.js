@@ -31,7 +31,7 @@ export default class Lote {
 
   // ---------- O que se vê ----------
   sujo() { const S = this.S; if (S) { const T = this.T[S.id]; if (T.M) T.mostra(this.cara(S.id)); } }
-  cara(id) { const S = this.S; return S?.id === id ? { f: S.f, p: S.p, tel: S.tel, cor: S.cor, luz: S.luz || 'contrato', mat: S.mat, meu: 1 } : { f: 0, p: 0 }; }
+  cara(id) { const S = this.S; return S?.id === id ? { f: S.f, p: S.p, tel: S.tel, cor: S.cor, luz: S.luz || 'contrato', mat: S.mat, meu: 1, andaime: S.andaime } : { f: 0, p: 0 }; }
   poeL() { const S = this.S; if (!S) return; const t = this.T[S.id], a = S.f >= 5 ? t.em(-2.4, 8) : t.em(-5.65, 7.7); Object.assign(this.L, { x: a.x, z: a.z, y: a.y }); this.n.t = 0; }
   update(dt) {
     if (this.mudo || (this.t -= dt) > 0) return; this.t = 0.5; const g = this.g, n = this.n, F = g.focus; this.ao = null; for (const id in this.T) { const t = this.T[id], d = hypot(t.x - F.x, t.z - F.z); if (d < 22) this.ao = id; if (d < VEM || t.M && d < VAI) t.mostra(this.cara(id)); else if (t.M) t.mostra(null); this.vendedor(id, d); }

@@ -17,12 +17,12 @@ const NOVA = { id: 'calemba', f: 1, p: 0, mat: 1, modo: null, tel: 'zinco', cor:
 export class Obra {
   constructor(g) { this.g = g; this.emprego = true; this.S = { ...NOVA }; this.T = { calemba: new Terreno(g, 'calemba', SITIO) }; }
   get t() { return this.T.calemba; }
-  cara() { const S = this.S; return { f: S.f, p: S.p, tel: S.tel, cor: S.cor, luz: S.luz, mat: 1, meu: 1 }; }
+  cara() { const S = this.S; return { f: S.f, p: S.p, tel: S.tel, cor: S.cor, luz: S.luz, mat: 1, meu: 1, andaime: S.andaime, de: S.de, fe: S.fe }; }
   sujo() { if (this.t.M) this.t.mostra(this.cara()); }
   // A cor é a que o dono quer esta semana
   escolheCor() { const S = this.S; S.cor = (S.cor + 1 + floor(Math.random() * (CORES_CASA.length - 1))) % CORES_CASA.length; return this.g.n.conversa(MESTRE, `O dono quer ${CORES_CASA[S.cor].nome.toLowerCase()}. Ontem queria outra. Pinta antes que mude!`); }
   // Fim de turno: a fase está feita. Depois da última começa outra casa igual, no mesmo chão
-  avanca() { const S = this.S; S.andaime = 0; if (S.f >= 4) { S.f = 5; S.p = 0; } else { S.f++; S.p = 0; S.tel = S.f === 2 && Math.random() < 0.5 ? 'laje' : S.tel; } this.sujo(); return S.f; }
+  avanca(sorte = Math.random()) { const S = this.S; S.andaime = 0; if (S.f >= 4) { S.f = 5; S.p = 0; } else { S.f++; S.p = 0; S.tel = S.f === 2 && sorte < 0.5 ? 'laje' : S.tel; } this.sujo(); return S.f; }
   // A casa pronta foi vendida: volta tudo ao cordel
   recomeca() { const c = this.S.cor; Object.assign(this.S, NOVA, { f: 0, cor: c, tel: 'zinco' }); this.sujo(); }
   fecha() {} entrega() {} acabada() {}
@@ -53,7 +53,7 @@ const CASOS = [
 ];
 
 // ---------- Servente e oficial ----------
-const HOJE = ['Hoje abre-se o chão. Costas direitas!', 'Dia de parede. Bloco sim, bloco não.', 'Hoje tapa-se a casa. Olho no céu.', 'Portas, água e luz. Já parece casa.', 'Reboco e tinta. Hoje toda a gente é artista.'];
+export const HOJE = ['Hoje abre-se o chão. Costas direitas!', 'Dia de parede. Bloco sim, bloco não.', 'Hoje tapa-se a casa. Olho no céu.', 'Portas, água e luz. Já parece casa.', 'Reboco e tinta. Hoje toda a gente é artista.'];
 async function chega(m, K, t, r) {
   const F = m.farda ||= farda(m.n, r === 2 ? 'chefe' : 'obra'), a = t.em(-1.6, 6.3); await m.corta([r === 2 ? 'Capacete branco' : 'Farda vestida', r === 2 ? 'Hoje a obra é contigo' : 'Capacete na cabeça, botas nos pés'], async () => { await veste(m, F); m.poeJogador(a.x, a.z, t.yaw + PI, a.y); });
 }

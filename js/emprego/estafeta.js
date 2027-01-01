@@ -31,8 +31,8 @@ function bau(g, v) {
   const G = new GB(), c = col(LARANJA), e = col('#23272a'), y = 0.94, z = -0.84, w = 0.23, d = 0.22, h = 0.36; G.box(-w, y - 0.03, z - d, w, y, z + d, e, null, true); for (const [x0, z0, x1, z1] of [[-w, z - d, -w + 0.02, z + d], [w - 0.02, z - d, w, z + d], [-w, z - d, w, z - d + 0.02], [-w, z + d - 0.02, w, z + d]]) G.box(x0, y, z0, x1, y + h, z1, c, null, true); G.box(-w - 0.004, y + 0.1, z - d - 0.004, w + 0.004, y + 0.15, z + d + 0.004, col('#fff6de')); G.box(-w, y + h - 0.3, z - d - 0.045, w, y + h, z - d - 0.02, shade(LARANJA, 0.85), null, true); for (const s of [-1, 1]) G.tube([[s * 0.14, y - 0.03, z + 0.1], [s * 0.12, y - 0.2, z + 0.32]], 0.012, 5, e);
   const m = new THREE.Mesh(G.build(), g.M.prop); m.castShadow = true; v.mesh.add(m); v.bau = [y + 0.005, z]; return m;
 }
-const EMB = [['a', '#a8804e'], ['b', '#d9c79a'], ['c', '#c98a4a']].map(([, c]) => g => { g.box(-0.15, 0, -0.13, 0.15, 0.2, 0.13, col(c), null, true); g.box(-0.152, 0.08, -0.132, 0.152, 0.115, 0.132, col(LARANJA)); g.box(-0.05, 0.2, -0.04, 0.05, 0.203, 0.04, col('#f6f3ea')); });
-const PANELA = g => { cil(g, 0, 0, 0, 0.15, 0.16, col('#c9d0d3'), 16); cil(g, 0, 0.16, 0, 0.156, 0.02, col('#aeb6ba'), 16); g.sphere(0, 0.195, 0, 0.025, 0.02, 0.025, col('#23272a'), null, 8, 5); for (const s of [-1, 1]) g.tube([[s * 0.145, 0.11, -0.04], [s * 0.19, 0.12, 0], [s * 0.145, 0.11, 0.04]], 0.011, 5, col('#23272a')); };
+export const EMB = [['a', '#a8804e'], ['b', '#d9c79a'], ['c', '#c98a4a']].map(([, c]) => g => { g.box(-0.15, 0, -0.13, 0.15, 0.2, 0.13, col(c), null, true); g.box(-0.152, 0.08, -0.132, 0.152, 0.115, 0.132, col(LARANJA)); g.box(-0.05, 0.2, -0.04, 0.05, 0.203, 0.04, col('#f6f3ea')); });
+export const PANELA = g => { cil(g, 0, 0, 0, 0.15, 0.16, col('#c9d0d3'), 16); cil(g, 0, 0.16, 0, 0.156, 0.02, col('#aeb6ba'), 16); g.sphere(0, 0.195, 0, 0.025, 0.02, 0.025, col('#23272a'), null, 8, 5); for (const s of [-1, 1]) g.tube([[s * 0.145, 0.11, -0.04], [s * 0.19, 0.12, 0], [s * 0.145, 0.11, 0.04]], 0.011, 5, col('#23272a')); };
 const BOLO = g => { g.box(-0.17, 0, -0.17, 0.17, 0.012, 0.17, col('#f6f3ea'), null, true); cil(g, 0, 0.012, 0, 0.14, 0.1, col('#f0c8d0'), 18); cil(g, 0, 0.112, 0, 0.1, 0.075, col('#fff3e2'), 18); for (let i = 0; i < 10; i++) { const a = i * PI / 5; g.sphere(cos(a) * 0.125, 0.118, sin(a) * 0.125, 0.016, 0.014, 0.016, col(i % 2 ? '#c8391f' : '#fff3e2'), null, 6, 4); } g.box(-0.006, 0.187, -0.006, 0.006, 0.25, 0.006, col('#e0b04a')); };
 
 // ---------- A mota ----------
@@ -50,7 +50,7 @@ const GENTE = [['Sô Barbosa', 'kotaj'], ['Dona Genoveva', 'mama4'], ['Mana Tom�
 const OBRIGADO = [['Já? Nem tive tempo de pôr a mesa!', 'Isto veio a voar!'], ['Obrigado. Ainda está bom.', 'Chegou, é o que interessa.'], ['Pensei que vinhas a pé.', 'O vizinho já almoçou, jantou e dormiu.']];
 
 // Uma entrega do princípio ao fim. tipo: 'comida' arrefece, 'bolo' amassa-se com pancadas. Devolve o quanto correu bem (0 a 1)
-async function entrega(m, v, D, C, i, de, { tipo = 'encomenda', coisa, o, lim, na = async e => e, fala } = {}) {
+export async function entrega(m, v, D, C, i, de, { tipo = 'encomenda', coisa, o, lim, na = async e => e, fala } = {}) {
   const g = m.g, [nome, look] = C, w = atan2(D.rua.x - D.x, D.rua.z - D.z), e = m.pessoa(look, D.x, D.z, w, { nome, y: D.y }); let tempo = 0, inteiro = 1, chega = false; lim ??= D.d / 6.5 + 22; o ||= m.jaNoCarro(v, m.coisa(coisa || pick(EMB), v.pos.x, v.pos.y, v.pos.z));
   let vel = 0, sac = 0; m.junto(m.espera(dt => {
     if (chega) return true; if (g.cut || m.n.falando) return false; if (m.p.car === v || tempo > 0) tempo += dt; const s = v.speed ?? 0; if (tipo === 'bolo' && g.time > sac && abs(vel) - abs(s) > 3.2) { inteiro = max(0.1, inteiro - 0.24); sac = g.time + 1.2; g.audio.golpe?.('corpo', 0.4, v.pos.x, v.pos.y, v.pos.z); g.hud.toast(inteiro > 0.5 ? 'O bolo abanou!' : 'O bolo já não é o que era…', 'alerta'); } vel = s;
@@ -62,13 +62,13 @@ async function entrega(m, v, D, C, i, de, { tipo = 'encomenda', coisa, o, lim, n
 }
 // Na banca: farda, a mota à porta e a Mana Celma ao balcão
 function celma(m) { if (m.ce && !m.ce.gone) return m.ce; const [x, z] = em(-0.35, -0.25), y = m.g.city.ground(BANCA.x, BANCA.z) + 0.06; return m.ce = m.pessoa('celma', x, z, BANCA.yaw, { nome: CELMA, y, set: { intocavel: true } }); }
-async function pega(m, falas, carga) {
-  const F = m.farda ||= farda(m.n, 'mota'), b = base(m), [x, z] = em(1.0, 2.2); await m.corta(['Farda vestida', 'A mota está à porta, de depósito cheio'], async () => { await veste(m, F); m.poeJogador(x, z, BANCA.yaw + PI); mota(m); celma(m); }); const v = m.v; for (const f of falas) await m.fala(CELMA, f);
+export async function pega(m, falas, carga, j = 0) {
+  const F = m.farda ||= farda(m.n, 'mota'), b = base(m), [x, z] = em(1.0, 2.2 + 0.8 * j); await m.corta(['Farda vestida', 'A mota está à porta, de depósito cheio'], async () => { await veste(m, F); m.poeJogador(x, z, BANCA.yaw + PI); mota(m, j ? /* num turno a meias as motas ficam em fila */ { ...b.s, x: b.s.x - sin(b.s.yaw) * 3.2 * j, z: b.s.z - cos(b.s.yaw) * 3.2 * j } : undefined); celma(m); }); const v = m.v; for (const f of falas) await m.fala(CELMA, f);
   const [bx, bz] = em(-0.9, 1.05), y = m.g.city.ground(BANCA.x, BANCA.z), o = m.coisa(carga, bx, y + 0.06, bz, { yaw: BANCA.yaw }); await m.pega(o, { texto: 'Pegar na encomenda', txt: 'As encomendas estão ao pé do balcão', r: 2 }); await m.guarda(v, { texto: 'Pôr na caixa', txt: 'Arruma a encomenda na caixa da mota', r: 1.8 }); return o;
 }
 const prepara = async m => { m.farda ||= farda(m.n, 'mota'); await veste(m, m.farda); if (!m.v || m.v.removed) { const s = m.estrada(m.p.pos.x, m.p.pos.z); mota(m, s); } };
-const quem = m => (m.Q ||= baralha(GENTE)), onde = (m, i, n, o) => { m.D ||= []; for (; m.D.length <= i;) { const L = destinos(m, 1, o, m.D); if (!L.length) m.falha('A rua está cortada'); m.D.push(L[0]); } return m.D[i]; };
-async function fecho(m, fala, contas) {
+export const quem = m => (m.Q ||= baralha(GENTE)), onde = (m, i, n, o) => { m.D ||= []; for (; m.D.length <= i;) { const L = destinos(m, 1, o, m.D); if (!L.length) m.falha('A rua está cortada'); m.D.push(L[0]); } return m.D[i]; };
+export async function fecho(m, fala, contas) {
   m.p.car && await m.sai('Desce da mota'); await m.corta(['Fim do turno', 'De volta à banca'], () => { const v = m.v, s = base(m).s, [x, z] = em(-0.35, 2.3); m.poeJogador(x, z, BANCA.yaw + PI); if (v && !v.removed) v.remove?.(); m.v = null; m.M.guards = []; celma(m); }); await contas?.(celma(m)); await m.falaCom(celma(m), [fala()], ['Até amanhã, chefia'], { quem: CELMA, txt: 'Fala com a Mana Celma' });
 }
 const bem = m => m.d.nS / m.d.nT > 0.75;

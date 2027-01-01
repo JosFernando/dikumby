@@ -14,39 +14,40 @@ import { fmtKz } from '../util.js';
 import { colega, doRitmo, farda, gorjeta, nota, pergunta, veste } from './comum.js';
 const { PI, min, max, round, floor, hypot, atan2, sin, cos } = Math, TAMPO = 0.99;
 export const CHEFE = { hiperk: ['Dona Filomena', 'func5'], hiperv: ['Sô Adriano', 'func6'] };
-const CAIXOTE = g => { g.box(-0.27, 0, -0.19, 0.27, 0.32, 0.19, col('#a8804e'), null, true); g.box(-0.275, 0.14, -0.195, 0.275, 0.18, 0.195, col('#d9c79a')); g.box(-0.06, 0.2, 0.19, 0.06, 0.27, 0.196, col('#c8391f')); };
-const LATAS = g => { for (let i = 0; i < 9; i++) { const a = i * 2.3, r = 0.12 + (i % 4) * 0.13; g.m = null; cil(g, cos(a) * r, 0, sin(a) * r, 0.045, 0.11, shade(i % 2 ? '#b3261a' : '#1f5f8a', 0.9 + (i % 3) * 0.08), 8); } };
+export const CAIXOTE = g => { g.box(-0.27, 0, -0.19, 0.27, 0.32, 0.19, col('#a8804e'), null, true); g.box(-0.275, 0.14, -0.195, 0.275, 0.18, 0.195, col('#d9c79a')); g.box(-0.06, 0.2, 0.19, 0.06, 0.27, 0.196, col('#c8391f')); };
+export const LATAS = g => { for (let i = 0; i < 9; i++) { const a = i * 2.3, r = 0.12 + (i % 4) * 0.13; g.m = null; cil(g, cos(a) * r, 0, sin(a) * r, 0.045, 0.11, shade(i % 2 ? '#b3261a' : '#1f5f8a', 0.9 + (i % 3) * 0.08), 8); } };
 const GRADE = g => { g.box(-0.24, 0, -0.17, 0.24, 0.24, 0.17, col('#c8391f'), null, true); for (let i = 0; i < 12; i++) cil(g, -0.17 + (i % 4) * 0.113, 0.2, -0.1 + floor(i / 4) * 0.1, 0.035, 0.1, col(i % 3 ? '#5b3a22' : '#2f6f4a'), 7); };
 // Onde está cada coisa, como dizem as placas penduradas: o corredor certo primeiro
-const ONDE = [['o arroz', 1], ['a fuba', 1], ['o feijão', 1], ['a massa', 1], ['o óleo de palma', 2], ['a sardinha em lata', 2], ['as bolachas', 3], ['a gasosa', 3], ['o leite', 4], ['os ovos', 4], ['o detergente', 4], ['as fraldas', 5], ['as bonecas', 5], ['as flores', 5]];
+export const ONDE = [['o arroz', 1], ['a fuba', 1], ['o feijão', 1], ['a massa', 1], ['o óleo de palma', 2], ['a sardinha em lata', 2], ['as bolachas', 3], ['a gasosa', 3], ['o leite', 4], ['os ovos', 4], ['o detergente', 4], ['as fraldas', 5], ['as bonecas', 5], ['as flores', 5]];
 
-const noChao = (s, x, z) => ({ x: s.O.x + x, z: s.O.z + z, y: ALTO }), eu = (m, s) => [m.p.pos.x - s.O.x, m.p.pos.z - s.O.z];
+export const noChao = (s, x, z) => ({ x: s.O.x + x, z: s.O.z + z, y: ALTO }), eu = (m, s) => [m.p.pos.x - s.O.x, m.p.pos.z - s.O.z];
 const gente = (m, s, look, x, z, yaw, nome, set) => m.pessoa(look, s.O.x + x, s.O.z + z, yaw, { nome, y: ALTO, set: { sala: s.id, intocavel: true, ...set } });
 // Dentro da loja não se usa m.poeJogador, que leva sempre para a rua
 function poeDentro(m, s, x, z, yaw) { const p = m.p; p.place(s.O.x + x, ALTO + 0.05, s.O.z + z, yaw); p.cam.yaw = yaw; p.cam.t = null; }
 // Entrar ao serviço: fecha-se o ecrã à porta, aparece-se lá dentro já de farda. Quem repete uma parte já lá está
-async function entra(m, H, x, z, yaw, txt) {
+export async function entra(m, H, x, z, yaw, txt) {
   const id = 'loja:' + H.id, n = m.n, F = m.farda ||= farda(n, H.id); if (n.dentro?.id === id && m.fardado) return n.dentro; const sala = n.salas.get(id);
   await m.corta(txt, async () => { if (n.dentro?.id !== id) await sala.entra({ calado: true, em: [x, z, yaw] }); poeDentro(m, sala, x, z, yaw); await veste(m, F); }); if (n.dentro !== sala) m.falha('Saíste da loja'); m.sala = sala; return sala;
 }
 // Quem sai da loja a meio larga o turno
-function presente(m, H) { if (m.presente) return; m.presente = true; m.escuta('saiu', id => { if (id === 'loja:' + H.id && !m.fim) m.saiuJa = true; }); m.junto(m.espera(() => { if (m.saiuJa) { m.M.fail?.('Saíste a meio do turno'); return true; } return false; })); }
-const chefe = (m, s, H, x, z, yaw) => { const [nome, look] = CHEFE[H.id]; if (!m.ch || m.ch.gone) m.ch = gente(m, s, look, x, z, yaw, nome); return m.ch; };
+export function presente(m, H) { if (m.presente) return; m.presente = true; m.escuta('saiu', id => { if (id === 'loja:' + H.id && !m.fim) m.saiuJa = true; }); m.junto(m.espera(() => { if (m.saiuJa) { m.M.fail?.('Saíste a meio do turno'); return true; } return false; })); }
+export const chefe = (m, s, H, x, z, yaw) => { const [nome, look] = CHEFE[H.id]; if (!m.ch || m.ch.gone) m.ch = gente(m, s, look, x, z, yaw, nome); return m.ch; };
 
 // ---------- 1. Prateleiras ----------
 // Um caixote do armazém para a prateleira vazia, e arrumar com a frente direita
-async function repor(m, s, q, i, de) {
-  const nome = COISA[q.id].n.toLowerCase(), a = noChao(s, 9.6 + (i % 2) * 1.1, -4.4), c = m.coisa(CAIXOTE, a.x, a.y, a.z, { yaw: 0.2 }); await m.pega(c, { texto: 'Pegar no caixote', txt: `Caixote ${i + 1} de ${de}: ${nome}`, r: 2 });
+export async function repor(m, s, q, i, de, { j = i, cada: diz1, para } = {}) {
+  const nome = COISA[q.id].n.toLowerCase(), a = noChao(s, 9.6 + (j % 2) * 1.1, -4.4 + (j > 1 ? 0.8 : 0)), c = m.coisa(CAIXOTE, a.x, a.y, a.z, { yaw: 0.2 }); await m.pega(c, { texto: 'Pegar no caixote', txt: `Caixote ${i + 1} de ${de}: ${nome}`, r: 2 });
   const nx = sin(q.py), nz = cos(q.py), P = noChao(s, q.pe[0], q.pe[1]), pe = { ...P, yaw: q.py }; await m.poe({ x: P.x + nz * 0.62, y: ALTO, z: P.z - nx * 0.62, yaw: q.py }, { texto: 'Pousar o caixote', txt: `Leva o caixote ao corredor: ${nome}`, r: 2 });
   await m.usa(pe, 'Abrir o caixote', 0, { r: 1.5, txt: 'Põe-te em frente à prateleira vazia' }); const alvo = { x: s.O.x + q.p[0], y: ALTO + q.p[1], z: s.O.z + q.p[2] }, w = atan2(alvo.x - m.p.pos.x, alvo.z - m.p.pos.z); m.p.yaw = w; const M = q.M.filter(k => !k.visible);
-  const r = await ritmo(m, { vezes: max(1, M.length), texto: 'Arrumar', txt: 'Arruma quando estiver no verde: rótulo para a frente', vel: 2.1 + i * 0.12, largo: 0.24, cada: async (ok, v) => { m.p.yaw = w; gesto(m.g, 'pega', { seg: 0.9, alvo }); await m.dorme(0.55); if (v && M[ok - 1]) M[ok - 1].visible = true; m.g.audio.golpe?.('corpo', v ? 0.1 : 0.3, alvo.x, alvo.y, alvo.z); } });
-  nota(m, doRitmo(r), 1.5); m.tiraCoisa(c);
+  const r = await ritmo(m, { vezes: max(1, M.length), texto: 'Arrumar', txt: 'Arruma quando estiver no verde: rótulo para a frente', vel: 2.1 + (i % 3) * 0.12, largo: 0.24, para, cada: async (ok, v) => { m.p.yaw = w; gesto(m.g, 'pega', { seg: 0.9, alvo }); await m.dorme(0.55); if (v && M[ok - 1]) M[ok - 1].visible = true; if (v) diz1?.(ok / max(1, M.length)); m.g.audio.golpe?.('corpo', v ? 0.1 : 0.3, alvo.x, alvo.y, alvo.z); } });
+  if (r.certos || r.tortos) nota(m, doRitmo(r), 1.5); m.tiraCoisa(c);
 }
 // As prateleiras deste turno: nos corredores, longe umas das outras, sem o que se vende ao balcão
-function vazias(m, s, quantas) {
-  const L = baralha(s.prod.filter(q => q.M.length >= 2 && Math.abs(q.pe[0]) < 7.6 && q.pe[1] > -9 && q.pe[1] < 1.4)), R = []; for (const q of L) { if (R.length === quantas) break; if (!R.some(o => o.id === q.id || hypot(o.pe[0] - q.pe[0], o.pe[1] - q.pe[1]) < 3)) R.push(q); } for (const q of R) { q.tR = -900 /* ninguém repõe por nós */; for (const k of q.M) k.visible = false; } m.noFim(() => { for (const q of R) { q.tR = 0; for (const k of q.M) k.visible = true; } }); return R;
+const vazias = (m, s, quantas) => vaziasDe(m, baralha(s.prod), quantas);
+export function vaziasDe(m, todas, quantas) {
+  const L = todas.filter(q => q.M.length >= 2 && Math.abs(q.pe[0]) < 7.6 && q.pe[1] > -9 && q.pe[1] < 1.4), R = []; for (const q of L) { if (R.length === quantas) break; if (!R.some(o => o.id === q.id || hypot(o.pe[0] - q.pe[0], o.pe[1] - q.pe[1]) < 3)) R.push(q); } for (const q of R) { q.tR = -900 /* ninguém repõe por nós */; for (const k of q.M) k.visible = false; } m.noFim(() => { for (const q of R) { q.tR = 0; for (const k of q.M) k.visible = true; } }); return R;
 }
-async function cliente(m, s, faz) {
+export async function cliente(m, s, faz) {
   const [x, z] = eu(m, s), L = [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => Math.abs(a) < 13.4 && b > -9.6 && b < 3); let b = L[0] || [x, z + 1.5], mv = -1; for (const q of L) { const P = noChao(s, x, z), l = hypot(q[0] - x, q[1] - z), h = m.g.phys.cast(P.x, ALTO + 0.8, P.z, (q[0] - x) / l, 0, (q[1] - z) / l, l + 0.4); if (!h && Math.random() > mv) { b = q; mv = 0.5; } }
   const look = pick(['mama3', 'func1', 'jov4', 'kotab', 'costur', 'jov9']), e = gente(m, s, look, b[0], b[1], atan2(x - b[0], z - b[1]), 'Cliente'); await faz(e); e.keep = false; m.junto(m.dorme(3.5).then(() => m.some(e))); return e;
 }
@@ -63,27 +64,29 @@ function prateleiras(H) {
 }
 
 // ---------- 2. Caixa ----------
-const C4 = { ...CAIXAS[0], r: CAIXAS[0].r }, noBalcao = (s, x, y, z) => { const [X, Z] = noFr(C4, x, z); return { x: s.O.x + X, y: ALTO + y, z: s.O.z + Z }; };
+/* a caixa onde se está: a 1, ou a 4 num turno a meias */ let C4 = CAIXAS[0]; const noBalcao = (s, x, y, z) => { const [X, Z] = noFr(C4, x, z); return { x: s.O.x + X, y: ALTO + y, z: s.O.z + Z }; };
 const TROCOS = [500, 1000, 2000, 5000, 10000], notaPara = v => TROCOS.find(t => t > v) || Math.ceil(v / 5000) * 5000;
 // Cada pessoa: quem é, o que traz e o que faz de diferente
-const FREGUESES = [
+export const FREGUESES = [
   { nome: 'Dona Otília', look: 'mama4', L: ['arroz', 'oleo', 'feijao'], ola: 'Bom dia! Devagarinho, que não tenho pressa.' },
   { nome: 'Jovem', look: 'jov9', L: ['gasosa', 'bolachas', 'ginguba'], ola: 'Rápido, que o candongueiro está à espera!' },
   { nome: 'Kota Leandro', look: 'kotaj', L: ['pao', 'leite', 'ovos', 'massa'], ola: 'Ainda me lembro de quando isto era tudo capim.' },
   { nome: 'Cliente', look: 'func1', L: ['agua', 'fruta', 'sabao'], ola: 'Boa tarde. O saco é por conta da casa?' },
   { nome: 'Costureira', look: 'costur', L: ['fuba', 'peixef', 'legumes'], ola: 'Hoje há funje lá em casa.' },
 ];
-async function atende(m, s, H, F, i, de, extra) {
+export async function atende(m, s, H, F, i, de, extra) {
   const g = m.g, a0 = noBalcao(s, -3.1, 0, 0.42), par = noBalcao(s, 0.35, 0, 0.12), fim = noBalcao(s, 4.6, 0, 0.55), R = PI + C4.r, e = m.pessoa(F.look, a0.x, a0.z, R, { nome: F.nome, y: ALTO, face: false, set: { sala: s.id, intocavel: true } }); m.obj(`Cliente ${i + 1} de ${de}: passa as compras`); await m.anda(e, par.x, par.z, { v: 1.9, r: 0.2, yaw: R, face: false, livre: true }); diz(m, e, F.ola, 3);
-  const L = F.L.map((id, k) => { const o = malha(g, id), p = noBalcao(s, -0.1 - k * 0.33, TAMPO, -1.0); o.position.set(p.x, p.y, p.z); o.rotation.y = C4.r; g.scene.add(o); m.malhas.push(o); return o; }), custa = id => round(COISA[id].p * 0.85 / 10) * 10, C = s.caixas[0]; let soma = 0; C.poeVisor?.(0);
+  const L = F.L.map((id, k) => { const o = malha(g, id), p = noBalcao(s, -0.1 - k * 0.33, TAMPO, -1.0); o.position.set(p.x, p.y, p.z); o.rotation.y = C4.r; g.scene.add(o); m.malhas.push(o); return o; }), custa = id => round(COISA[id].p * 0.85 / 10) * 10, C = s.caixas[C4.i]; let soma = 0; C.poeVisor?.(0);
   const vai = (o, x, z, seg, alto = 0.12) => { const p0 = o.position.clone(), q = noBalcao(s, x, TAMPO, z); let t = 0; return m.espera(dt => { t = min(1, t + dt / seg); o.position.set(p0.x + (q.x - p0.x) * t, q.y + sin(t * PI) * alto, p0.z + (q.z - p0.z) * t); return t >= 1; }); };
   const r = await ritmo(m, { vezes: L.length, texto: 'Passar', txt: `Cliente ${i + 1} de ${de}: passa cada coisa no leitor`, vel: 2.2 + i * 0.15, largo: 0.22, cada: async (ok, v) => { m.p.yaw = C4.r; const o = L[ok - (v ? 1 : 0)] || L[L.length - 1], c = noBalcao(s, 0.86, TAMPO + 0.05, -1.03); gesto(g, 'pega', { seg: 0.7, alvo: c }); await vai(o, 0.86, -1.03, 0.32); if (!v) { g.audio.tone?.(210, 160, 0.22, 0.05, 'square'); await vai(o, -0.1, -1.0, 0.25, 0.05); return; } soma += custa(F.L[ok - 1]); g.audio.tone?.(1750, 1750, 0.06, 0.045, 'square'); C.poeVisor?.(soma, COISA[F.L[ok - 1]].n); await vai(o, 2.15 + (ok % 2) * 0.16, -1.05, 0.3); for (let k = ok; k < L.length; k++) m.junto(vai(L[k], -0.1 - (k - ok) * 0.33, -1.0, 0.25, 0)); } }); nota(m, doRitmo(r));
   let t = soma; if (extra) t = await extra(e, soma, L) ?? soma; const da = notaPara(t), tr = da - t, errado = [tr + 100, tr - 100 > 0 ? tr - 100 : tr + 200]; e.gesto?.(POSE.mostra, 1.4); m.g.audio.ruido?.('o_papel', 0.25); C.abre?.(1);
   await pergunta(m, e, F.nome, [`São ${fmtKz(t)}. Dá-te uma nota de ${fmtKz(da)}.`, 'Quanto é o troco?'], [fmtKz(tr), ...errado.map(fmtKz)], { bem: pick(['Certinho. Bom trabalho!', 'É isso mesmo.', 'Contas assim dão gosto.']), mal: pick(['Hum… conte lá outra vez.', 'Falta aqui qualquer coisa.', 'O troco está torto!']) }); C.abre?.(0); g.audio.porta?.('gaveta');
   for (const o of L) m.tiraCoisa(o); m.junto((async () => { await m.anda(e, fim.x, fim.z, { v: 1.8, r: 0.5, livre: true }); m.some(e); })()); return e;
 }
+// Atrás do balcão da caixa n, com a corda tirada
+export async function naCaixa(m, H, txt, n = 0, abertas = [n]) { C4 = CAIXAS[n]; const [X, Z] = noFr(C4, 0.6, -1.62), s = await entra(m, H, X, Z, C4.r, txt), a = noBalcao(s, 0.6, 0, -1.62); presente(m, H); if (hypot(m.p.pos.x - a.x, m.p.pos.z - a.z) > 0.6) poeDentro(m, s, X, Z, C4.r); m.p.cam.yaw = C4.r + 0.6; for (const i of abertas) s.caixas[i].abreCaixa?.(true); if (!m.cx1) { m.cx1 = true; m.noFim(() => { if (s.montada) for (const i of abertas) s.caixas[i].abreCaixa?.(false); }); } return s; }
 function caixa(H) {
-  const poe = async (m, txt) => { const [X, Z] = noFr(C4, 0.6, -1.62), s = await entra(m, H, X, Z, C4.r, txt), a = noBalcao(s, 0.6, 0, -1.62); presente(m, H); m.F ||= baralha(FREGUESES).slice(0, 4); if (hypot(m.p.pos.x - a.x, m.p.pos.z - a.z) > 0.6) poeDentro(m, s, X, Z, C4.r); m.p.cam.yaw = C4.r + 0.6; const C = s.caixas[0]; C.abreCaixa?.(true); if (!m.cx1) { m.cx1 = true; m.noFim(() => { if (s.montada) C.abreCaixa?.(false); }); } return s; };
+  const poe = (m, txt) => { m.F ||= baralha(FREGUESES).slice(0, 4); return naCaixa(m, H, txt); };
   return [
     ['Abrir a caixa', async m => { const s = await poe(m, ['Caixa 1', 'Hoje abre contigo']); const [nome] = CHEFE[H.id]; await m.fala(nome, 'Sorriso, bom dia, e o troco certo. O resto é o apito.'); await atende(m, s, H, m.F[0], 0, 4); }],
     ['Não chega', async m => {

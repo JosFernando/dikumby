@@ -13,13 +13,13 @@ const { PI, min, max, round, floor } = Math, { x0, x1, z0, z1, base } = CASA, FR
 export const MESTRE = 'Mestre Tonecas', LUZ = { contrato: 2000, puxada: 500 };
 
 // ---------- O que se leva nas mãos ----------
-const BALDE = g => { g.lathe(0, 0, [[0.001, 0], [0.12, 0], [0.16, 0.27], [0.15, 0.27], [0.13, 0.22], [0.001, 0.22]], 12, col('#23272a')); g.lathe(0, 0, [[0.139, 0.225], [0.001, 0.235]], 12, col('#8f8b82')); g.tube([[-0.155, 0.26, 0], [-0.1, 0.36, 0], [0, 0.4, 0], [0.1, 0.36, 0], [0.155, 0.26, 0]], 0.006, 5, col('#8f9599')); };
-const BARROTES = g => { for (const [y, z] of [[0, -0.06], [0, 0.06], [0.11, 0]]) g.box(-0.95, y, z - 0.05, 0.95, y + 0.1, z + 0.05, shade('#8a6238', 0.9 + y), null, true); };
-const CHAPA = g => { for (let i = 0; i < 6; i++) g.box(-0.72 + i * 0.24, (i % 2) * 0.02, -0.4, -0.72 + (i + 1) * 0.24 - 0.004, 0.022 + (i % 2) * 0.02, 0.4, shade('#a3a9ac', 0.92 + (i % 3) * 0.05), null, true); };
-const PORTA = g => { g.box(-0.43, 0, -0.03, 0.43, 1.64, 0.03, col('#6b3f26'), null, true); for (const y of [0.16, 0.9]) g.box(-0.31, y, 0.03, 0.31, y + 0.58, 0.042, col('#7d4c30')); g.box(0.33, 0.78, 0.03, 0.37, 0.84, 0.09, col('#d8b24a'), null, true); };
-const JANELA = g => { g.box(-0.5, 0, -0.03, 0.5, 0.82, 0.03, col('#23303a'), null, true); for (const s of [-1, 1]) { g.box(s * 0.5 - 0.035, 0, -0.05, s * 0.5 + 0.035, 0.82, 0.05, col('#e9e3d2'), null, true); g.box(-0.5, s > 0 ? 0.76 : 0, -0.05, 0.5, s > 0 ? 0.82 : 0.06, 0.05, col('#e9e3d2'), null, true); } for (let i = 1; i < 5; i++) g.box(-0.5 + i * 0.2 - 0.008, 0, 0.03, -0.5 + i * 0.2 + 0.008, 0.8, 0.055, col('#4a4f52')); };
-const MUDA = g => { cil(g, 0, 0, 0, 0.13, 0.22, col('#23272a'), 12); g.tube([[0, 0.2, 0], [0.02, 0.62, 0.01], [0, 0.86, 0]], 0.014, 6, col('#6b5138')); for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.5 + (i % 5) * 0.1; g.sphere(Math.cos(a) * 0.12, h, Math.sin(a) * 0.12, 0.12, 0.05, 0.08, shade('#4f8a3a', 0.8 + (i % 3) * 0.15), null, 7, 5); } };
-const PEDRA = g => { g.sphere(0, 0.09, 0, 0.17, 0.1, 0.14, col('#8b8478'), null, 8, 6); };
+export const BALDE = g => { g.lathe(0, 0, [[0.001, 0], [0.12, 0], [0.16, 0.27], [0.15, 0.27], [0.13, 0.22], [0.001, 0.22]], 12, col('#23272a')); g.lathe(0, 0, [[0.139, 0.225], [0.001, 0.235]], 12, col('#8f8b82')); g.tube([[-0.155, 0.26, 0], [-0.1, 0.36, 0], [0, 0.4, 0], [0.1, 0.36, 0], [0.155, 0.26, 0]], 0.006, 5, col('#8f9599')); };
+export const BARROTES = g => { for (const [y, z] of [[0, -0.06], [0, 0.06], [0.11, 0]]) g.box(-0.95, y, z - 0.05, 0.95, y + 0.1, z + 0.05, shade('#8a6238', 0.9 + y), null, true); };
+export const CHAPA = g => { for (let i = 0; i < 6; i++) g.box(-0.72 + i * 0.24, (i % 2) * 0.02, -0.4, -0.72 + (i + 1) * 0.24 - 0.004, 0.022 + (i % 2) * 0.02, 0.4, shade('#a3a9ac', 0.92 + (i % 3) * 0.05), null, true); };
+export const PORTA = g => { g.box(-0.43, 0, -0.03, 0.43, 1.64, 0.03, col('#6b3f26'), null, true); for (const y of [0.16, 0.9]) g.box(-0.31, y, 0.03, 0.31, y + 0.58, 0.042, col('#7d4c30')); g.box(0.33, 0.78, 0.03, 0.37, 0.84, 0.09, col('#d8b24a'), null, true); };
+export const JANELA = g => { g.box(-0.5, 0, -0.03, 0.5, 0.82, 0.03, col('#23303a'), null, true); for (const s of [-1, 1]) { g.box(s * 0.5 - 0.035, 0, -0.05, s * 0.5 + 0.035, 0.82, 0.05, col('#e9e3d2'), null, true); g.box(-0.5, s > 0 ? 0.76 : 0, -0.05, 0.5, s > 0 ? 0.82 : 0.06, 0.05, col('#e9e3d2'), null, true); } for (let i = 1; i < 5; i++) g.box(-0.5 + i * 0.2 - 0.008, 0, 0.03, -0.5 + i * 0.2 + 0.008, 0.8, 0.055, col('#4a4f52')); };
+export const MUDA = g => { cil(g, 0, 0, 0, 0.13, 0.22, col('#23272a'), 12); g.tube([[0, 0.2, 0], [0.02, 0.62, 0.01], [0, 0.86, 0]], 0.014, 6, col('#6b5138')); for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.5 + (i % 5) * 0.1; g.sphere(Math.cos(a) * 0.12, h, Math.sin(a) * 0.12, 0.12, 0.05, 0.08, shade('#4f8a3a', 0.8 + (i % 3) * 0.15), null, 7, 5); } };
+export const PEDRA = g => { g.sphere(0, 0.09, 0, 0.17, 0.1, 0.14, col('#8b8478'), null, 8, 6); };
 
 // ---------- Quem trabalha ao lado ----------
 // Postos de cada fase, no terreno: [x, z, altura, para onde olha, ferramenta, alvo]. Os dois primeiros são a frente; o terceiro, o lado
@@ -40,7 +40,7 @@ const AVISO = {
   2: ['Os barrotes primeiro. O zinco vem depois.', 'Prego na onda de cima. Em baixo pinga.'], laje: ['Balde a balde, que a laje não tem pressa.', 'Alisa com calma. É por aqui que vais subir um dia.'],
   3: ['A porta é que faz a casa. Segura a direito!', 'Janelas com grade, que a rua tem mãos compridas.'], 4: ['Massa fina e braço comprido.', 'Agora a cor. Essa é contigo.'],
 };
-const TORTO = ['Isso está de lado!', 'Olha o fio, olha o fio!', 'Calma. Outra vez.'], BOM = ['É isso mesmo!', 'Assim, sim.', 'Já tens mão para isto.'];
+export const TORTO = ['Isso está de lado!', 'Olha o fio, olha o fio!', 'Calma. Outra vez.'], BOM = ['É isso mesmo!', 'Assim, sim.', 'Já tens mão para isto.'];
 
 // K: o módulo do lote. como: 'maos' ou 'malta' (metade do trabalho). Devolve [quem dá, missão] para n.m.missoes.corre
 export function missaoDaFase(K, como) {
@@ -61,12 +61,12 @@ async function jeito(m, K, t, S, T, { x, z, w = PI, n, p0, p1, texto, pede, txt,
   const r = await ritmo(m, { vezes: n - max(0, u0), texto, txt: 'Carrega quando a agulha estiver no verde', vel, largo: larg, cada: async (ok, nota) => { vira(m, W); gesto(m.g, ge, { seg, alvo: A }); await m.dorme(seg * 0.8); if (nota) { cresce(K, S, p0 + (p1 - p0) * (max(0, u0) + ok) / n); if (nota === 2 && ++bons === 2) diz(m, T.mestre, pick(BOM)); } else diz(m, T.mestre, pick(TORTO)); } }); m.aoRitmo?.(r);
 }
 // Levar qualquer coisa de um monte para onde faz falta
-async function leva(m, t, fazer, de, para, txt, { pega = 'Pegar', poe = 'Pousar', h = 0, w = 0, fica } = {}) { const a = t.em(de[0], de[1]), o = m.coisa(fazer, a.x, a.y + h, a.z, { yaw: t.yaw + w }); await m.pega(o, { texto: pega, txt, r: 2 }); const b = t.em(para[0], para[1]); await m.poe({ ...b, yaw: t.yaw + (para[2] || 0) }, { texto: poe, txt, r: 1.7 }); if (!fica) m.tiraCoisa(o); return o; }
+export async function leva(m, t, fazer, de, para, txt, { pega = 'Pegar', poe = 'Pousar', h = 0, w = 0, fica } = {}) { const a = t.em(de[0], de[1]), o = m.coisa(fazer, a.x, a.y + h, a.z, { yaw: t.yaw + w }); await m.pega(o, { texto: pega, txt, r: 2 }); const b = t.em(para[0], para[1]); await m.poe({ ...b, yaw: t.yaw + (para[2] || 0) }, { texto: poe, txt, r: 1.7 }); if (!fica) m.tiraCoisa(o); return o; }
 // Subir e descer do andaime
-async function sobe(m, t, x = ANDAIME.x) { await m.usa(t.em(0.4, 4.1), 'Subir ao andaime', 0, { txt: 'Sobe ao andaime', r: 1.7 }); await m.corta(null, () => { const a = t.em(x, ANDAIME.z - 0.04); m.poeJogador(a.x, a.z, t.yaw + PI, t.y + ANDAIME.y); }); }
-const desce = (m, t) => m.corta(null, () => { const a = t.em(0.4, 4.6); m.poeJogador(a.x, a.z, t.yaw + PI, a.y); });
+export async function sobe(m, t, x = ANDAIME.x) { await m.usa(t.em(0.4, 4.1), 'Subir ao andaime', 0, { txt: 'Sobe ao andaime', r: 1.7 }); await m.corta(null, () => { const a = t.em(x, ANDAIME.z - 0.04); m.poeJogador(a.x, a.z, t.yaw + PI, t.y + ANDAIME.y); }); }
+export const desce = (m, t) => m.corta(null, () => { const a = t.em(0.4, 4.6); m.poeJogador(a.x, a.z, t.yaw + PI, a.y); });
 
-const LADOS = [[1.7, 3.2, PI, 'da frente'], [1.7, -5.45, PI, 'de trás'], [-4.15, -2.6, -PI / 2, 'da esquerda'], [4.15, -2.6, PI / 2, 'da direita']];
+export const LADOS = [[1.7, 3.2, PI, 'da frente'], [1.7, -5.45, PI, 'de trás'], [-4.15, -2.6, -PI / 2, 'da esquerda'], [4.15, -2.6, PI / 2, 'da direita']];
 const PASSOS = [
   // ---------- Fundação ----------
   (K, t, S, malta) => [
