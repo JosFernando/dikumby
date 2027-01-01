@@ -29,7 +29,7 @@ function lota(kind, S) {
 // o: um carro de longe (Leve) ou completo (Vehicle). O que nele ainda estava por decidir decide-se agora, e fica nele também
 export function carro(g, o) {
   const leve = !o.asp, kind = leve ? o.tipo : o.kind, A = { kind, pos: leve ? o.p : o.pos }; let dirt, gasto, gente;
-  if (leve) { const S = o.S; dirt = o.dirt ??= (S.velho ? 0.3 : 0.12) + random() * 0.4; gasto = o.gasto ??= S.velho ? [0.2 + random() * 0.65, 0.08, 0.2 + random() * 0.5, random() * 40] : [random() < 0.07 ? 0.12 : 0, 0.25 + random() * 0.4, random() * 0.07, random() * 40]; gente = o.gente ??= lota(kind, S); o.ocupado ??= random() < 0.5; } else { dirt = o.mat.userData.uDirt.value; gasto = o.asp.novoG; gente = o.asp.gente || []; }
+  if (leve) { const S = o.S; dirt = o.dirt ??= S.brio ? random() * 0.07 : (S.velho ? 0.3 : 0.12) + random() * 0.4; gasto = o.gasto ??= S.velho ? [0.2 + random() * 0.65, 0.08, 0.2 + random() * 0.5, random() * 40] : [random() < 0.07 ? 0.12 : 0, 0.25 + random() * 0.4, random() * 0.07, random() * 40]; gente = o.gente ??= lota(kind, S); o.ocupado ??= random() < 0.5; } else { dirt = o.mat.userData.uDirt.value; gasto = o.asp.novoG; gente = o.asp.gente || []; }
   const c = o.cond ||= { pele: (random() * 6) | 0, roupa: (random() * 10) | 0 }; return [kind, leve ? o.hex : o.color, leve ? o.placa : o.matricula, inteiro(o.frase, 0, FRASES.length - 1), inteiro(o.destino, 0, DESTINOS.length - 1), round(num(dirt, 0, 1) * 100), gasto.map(v => round(v * 100) / 100), round((leve ? o.limit : o.ai?.limit ?? 12) * 10), diz(pessoa(g, A, c, true)), gente.map(q => q[0] + '.' + diz(pessoa(g, A, q))).join(';'), o.ocupado ? 1 : 0];
 }
 // O contrário: o que é preciso para fazer um Leve, ou nada se não bate certo

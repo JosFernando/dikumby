@@ -50,7 +50,7 @@ export function senta(b, v, i, dt, o) {
   const L = lugar(v, i); if (!L || b.rag) return false; const r = b.root, B = b.bones; let M = b.sent;
   if (!M || M.v !== v || M.i !== i) { const e = M ? M.e : r.scale.x; M = b.sent = { v, i, e, o: V(), rc: 0, k: 1, dl: 0, sw: 0, pt: 0, ol: 0, cx: 0, br: 0, y: undefined, s: v.fwdSpeed || 0, fase: Math.random() * 9, m: 0 }; for (const m of b.meshes) m.castShadow = false; }
   /* de capota em baixo endireita-se um pouco, mas os olhos ficam por trás do pára-brisas */ const cima = L.alto + (v.asp.aberta ? 0.08 : 0), alto = M.alto = v.S.capota ? damp(M.alto ?? cima, cima, 3, dt) : L.alto;
-  (v.reais ||= [])[i] = v.game.time; const e = M.e, tr = (B[1].position.y + B[2].position.y + B[3].position.y + B[4].position.y) * e, topo = 0.255 * e, hy = b.hy * e, n0 = 0.085 + tr * cos(0.2) + topo, n1 = -0.03 + tr * cos(0.72) + topo, u = clamp((n0 * 0.96 - alto) / ((n0 - n1) * 0.96), 0, 1), n = lerp(n0, n1, u), k = alto >= n0 ? 1 : clamp(alto / n, 0.86, 1), rc = alto > 1.18 ? 0.13 : lerp(0.2, 0.72, u), y0 = lerp(0.085, -0.03, u);
+  (v.reais ||= [])[i] = v.game.time; const e = M.e, tr = (B[1].position.y + B[2].position.y + B[3].position.y + B[4].position.y) * e, topo = 0.255 * e, hy = b.hy * e, n0 = 0.085 + tr * cos(0.2) + topo, n1 = -0.03 + tr * cos(0.72) + topo, u = clamp((n0 * 0.96 - alto) / ((n0 - n1) * 0.96), 0, 1), n = lerp(n0, n1, u), k = alto >= n0 ? 1 : clamp(alto / n, 0.86, 1), rc = v.S.recl ?? (alto > 1.18 ? 0.13 : lerp(0.2, 0.72, u)), y0 = lerp(0.085, -0.03, u);
   M.k = k; M.rc = rc; r.scale.setScalar(e * k); const zA = L.z + max(-0.02, -0.12 + 0.46 * sin(rc)), yA = L.y + y0 * k; M.o.set(L.x, yA - hy * k, zA); poe0(b, v); r.visible = true;
   // O corpo sente as curvas e as travagens
   const g = v.game, yaw = atan2(v.fwd.x, v.fwd.z), dq = max(dt, 1e-3), w = M.y === undefined ? 0 : clamp(wrapAngle(yaw - M.y) / dq, -3, 3), ac = clamp((v.fwdSpeed - M.s) / dq, -30, 14); M.y = yaw; M.s = v.fwdSpeed; M.sw = damp(M.sw, clamp(w * v.fwdSpeed * 0.013, -0.15, 0.15), 4, dt); M.pt = damp(M.pt, clamp(-ac * 0.011, -0.08, 0.2), 5, dt); M.m += dt;
@@ -88,7 +88,7 @@ const ombro2 = V();
 const SEM_VOLANTE = { guia: false }, VAGAS = { movel: 1, baixa: 2, media: 3, alta: 5, ultra: 8 };
 export class AoVolante {
   constructor(g) { this.g = g; this.L = new Map(); this.max = VAGAS[g.qname] ?? 2; this.t = 0; this.novo = 0; this.F = []; this.B = new Map(); }
-  serve(v) { return !v.removed && !v.dead && v.asp?.n === 0 && !v.boat && !v.assento && (!v.remoto || v.chofer) && (v.driver ? v.driver !== 'player' : v.entrando) && !v.semCondutor && !!lugar(v, 0); }
+  serve(v) { return !v.removed && !v.dead && !v.S.capacete && v.asp?.n === 0 && !v.boat && !v.assento && (!v.remoto || v.chofer) && (v.driver ? v.driver !== 'player' : v.entrando) && !v.semCondutor && !!lugar(v, 0); }
   update(dt) {
     const g = this.g, C = g.camera.position, J = g.player; this.t -= dt; if (this.t < 0) {
       this.t = 0.2; const F = this.F; F.length = 0; const R = J.car ? 9 : 11; if (!g.n?.dentro) for (const v of g.vehicles) { if (!this.serve(v)) continue; const d = v.rp.distanceTo(C), rel = J.car ? hypot(v.vel.x - J.car.vel.x, v.vel.z - J.car.vel.z) : v.speed; if (d < R * (this.L.has(v) ? 1.3 : 1) && (rel < 6 || this.L.has(v))) { v.dVol = v.susto || v.entrando || v.leva ? -9 : d - (this.L.has(v) ? 1.5 : 0); F.push(v); } } F.sort((a, b) => a.dVol - b.dVol); F.length = min(F.length, this.max);

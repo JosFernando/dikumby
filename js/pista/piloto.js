@@ -11,10 +11,10 @@ export class Piloto extends Driver {
   // o: { arte: 0.8–1, gana: 0–1 (a que ponto se mete), nitro: 0–1, falha: segundos entre enganos }
   constructor(T, v, P, o = {}) {
     super(T, v); this.P = P; this.o = { arte: 0.94, gana: 0.5, nitro: 0.5, falha: 40, ...o }; this.mode = 'race'; this.prova = true; this.para = true; this.i = 0; this.volta = -1; this.m = 0; this.lado = 0; this.desvio = 0; this.fio = 1; this.err = 0; this.te = rnd(0.5, 1.2) * this.o.falha; this.preso = 0; this.tras_ = 0; this.q = {}; this.alvo = null; this.manha = rnd(-0.5, 0.5);
-    this.pega = this.agarra(v.S); this.poeNaLinha();
+    this.pega = this.agarra(v.S); /* as asas colam o carro ao chão: quanto mais depressa, mais se pode virar */ this.asa = v.S.pista ? v.S.down / (v.S.mass * 9.81) : 0; this.poeNaLinha();
   }
   // Quanto se agarra de lado o que se conduz, em raiz
-  agarra(S) { return sqrt((this.v.o?.goma || 1.12) * min(1.42, S.mu) * 0.92); }
+  agarra(S) { return sqrt((this.v.o?.goma || 1.12) * min(S.pista ? 1.9 : 1.42, S.mu) * 0.92); }
   // O volante que leva ao ponto da frente: al = ângulo até lá (+ = esquerda), L = distância
   vira(al, L, sp, w) {
     const v = this.v, S = v.S, P = this.P, mx = angMax(abs(sp)); let st = atan(2 * (S.zf - S.zr) * sin(al) / L) / mx; if (abs(al) > 1.7) st = sign(al); /* depressa, o carro foge de frente: numa curva comprida é preciso virar mais do que a geometria pede */ if (sp > 14) st += 0.0055 * P.k[P.i_(w.i + round(sp * 0.25 / D))] * sp * sp * min(1, (sp - 14) / 10) / mx; st -= clamp(v.body.angvel().y * 0.06, -0.3, 0.3);
@@ -26,7 +26,7 @@ export class Piloto extends Driver {
     if (this.sombra && this.sombra.guia(this, dt)) return; const v = this.v, c = v.ctl, g = this.g, S = v.S, P = this.P, sp = v.fwdSpeed; c.nitro = false; if (v.dead) { c.throttle = 0; c.brake = 0.3; return; } const w = mede(P, this, v.pos.x, v.pos.z);
     if (this.para) { c.throttle = 0; c.steer = 0; c.brake = sp > 1.4 ? 0.85 : 0; c.hand = sp > 1.4 ? 0 : 1; return; } c.hand = 0;
     /* a que velocidade se pode ir aqui e já a seguir */
-    if ((this.te -= dt) < 0) { this.te = rnd(0.6, 1.4) * this.o.falha; this.err = rnd(0.9, 1.5); } if (this.err > 0) this.err -= dt; const molha = 1 - 0.16 * g.sky.wet, k = this.o.arte * this.pega * molha * (this.err > 0 ? 1.13 : 1); let vt = 90; const a0 = sp * 0.1 / D, a1 = sp * 0.42 / D + 1; for (let j = Math.floor(a0); j <= a1; j++) vt = min(vt, P.v[P.i_(w.i + j)] * k); if (abs(w.lado - this.lado) > 1.2 && vt < 40) vt *= 0.94;
+    if ((this.te -= dt) < 0) { this.te = rnd(0.6, 1.4) * this.o.falha; this.err = rnd(0.9, 1.5); } if (this.err > 0) this.err -= dt; const molha = 1 - 0.16 * g.sky.wet, k = this.o.arte * this.pega * molha * (this.err > 0 ? 1.13 : 1); let vt = 90; const a0 = sp * 0.1 / D, a1 = sp * 0.42 / D + 1; for (let j = Math.floor(a0); j <= a1; j++) { const u = P.v[P.i_(w.i + j)] * k; vt = min(vt, this.asa ? u / sqrt(1 - min(0.5, this.asa * u * u)) : u); } if (abs(w.lado - this.lado) > 1.2 && vt < 40) vt *= 0.94;
     if (this.solta > 0) { this.solta -= dt; vt = min(vt, this.freio ?? 9); } vt = min(vt * (this.fio > 1 ? 1 + (this.fio - 1) * 0.35 : this.fio), this.limite ?? 99);
     /* quem vai à frente: passa-se por onde houver mais rua */
     const fx = v.fwd.x, fz = v.fwd.z, x0 = v.pos.x, z0 = v.pos.z, look = 7 + sp * 1.15, lc = (P.x[w.i] - P.cx[w.i]) * P.tz[w.i] - (P.z[w.i] - P.cz[w.i]) * P.tx[w.i], hi = max(0.2, P.w[w.i] + 0.5 - lc), lo = min(-0.2, -P.w[w.i] - 0.5 - lc); let o = null, bd = 1e9, bl = 0;

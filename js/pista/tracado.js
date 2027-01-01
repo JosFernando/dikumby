@@ -19,6 +19,8 @@ export const PISTAS = [
   // O Autódromo da Banda: a pista própria, com as mesmas curvas para carros e para motas. A segunda é gémea da primeira (irma) e não tem arco seu
   { id: 'autodromo', t: [56, 54.5, 45], nome: 'Autódromo da Banda', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 3, partida: RISCO, linha, d: 'Pista própria: esses, gancho e uma recta de quase 400 metros' },
   { id: 'motodromo', t: [0, 0, 0, 65.5, 49], irma: 'autodromo', motas: true, nome: 'Autódromo · motas', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 3, partida: RISCO, linha, d: 'De capacete e joelho perto do chão' },
+  { id: 'kartodromo', t: [0, 0, 0, 0, 0, 55], irma: 'autodromo', pista: 'kart', nome: 'Autódromo · karts', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 2, partida: RISCO, linha, d: 'Rente ao chão, roda com roda' },
+  { id: 'formula', t: [0, 0, 0, 0, 0, 0, 40], irma: 'autodromo', pista: 'monolugar', nome: 'Autódromo · monolugares', bairro: 'Ao lado do 11 de Novembro', fecha: true, voltas: 4, partida: RISCO, linha, d: 'Asas, pneus largos e travagens no último metro' },
 ];
 const ACEL = 9.81, BORDA = 1.9, TRAVA = 7.2;
 

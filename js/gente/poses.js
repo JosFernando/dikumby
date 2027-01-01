@@ -37,7 +37,7 @@ const dois = (B, x, z, e) => { B[4] = B[7] = x; B[5] = z; B[8] = -z; B[6] = B[9]
 
 // k: pose, t: segundos, s: semente 0..1, b: batidas da música, B: canais (já vem com o passo; cada pose muda só o que precisa)
 export function pose(k, t, s, b, B) {
-  const w = sin(t * 0.6 + s * 20), c5 = floor(s * 4.999); abE = abD = 0; comM = false; if (k > 76 && k < 87) { retrato(k, t, s, w, B); return; } if ((k > 53 && k < 77) || k > 95) { danca(k, t, s, b, B); return; }
+  const w = sin(t * 0.6 + s * 20), c5 = floor(s * 4.999); abE = abD = 0; comM = false; if (k > 76 && k < 87) { retrato(k, t, s, w, B); return; } if ((k > 53 && k < 77) || (k > 95 && k < 100)) { /* de 100 para cima são as do surf, mais abaixo */ danca(k, t, s, b, B); return; }
   switch (k) {
     case 1: balanca(B, w); B[13] = sin(t * 0.37 + s * 9) * 0.5; if (c5 === 1) { B[4] = -0.62; B[5] = -0.4; B[6] = -1.75; B[7] = -0.55; B[8] = 0.36; B[9] = -1.85; } else if (c5 === 2) { B[4] = 0.38; B[5] = 0.66; B[6] = -1.3; } else if (c5 === 3) { B[7] = 0.14; B[8] = -0.24; B[9] = -0.62; B[4] = 0.1; B[5] = 0.22; B[6] = -0.6; } else { B[4] = -0.05 + w * 0.05; B[6] = -0.25; B[7] = 0.03 - w * 0.05; B[9] = -0.22; } break;
     case 2: { // kuduro: joelhos soltos, anca a marcar o tempo; a cada oito batidas muda o passo

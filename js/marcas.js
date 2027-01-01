@@ -127,6 +127,16 @@ export const MODELOS = [
   m('brisa', 'garroa', 'Brisa', 'desportivo', 420000, 2, 266, 'Dois lugares, capota eléctrica e cabelo ao vento.', { venda: 1 }),
   m('rua', 'jindungo', 'Turbo', 'desportivo', 310000, 4, 262, 'Carro de rua afinado: turbo, asa e néon.', { venda: 1 }),
   m('buggy', 'mabanga', 'Praia', 'praia', 57000, 2, 146, 'Tubos, dois bancos e pneus de areia. Leva óculos.', { venda: 1 }),
+  m('kalandula', 'sobado', 'Kalandula GT', 'desportivo', 640000, 4, 306, 'Capô comprido e queda de água até à traseira. Nome de quedas, e cai bem.', { venda: 1 }),
+  m('restinga', 'sobado', 'Restinga', 'desportivo', 720000, 4, 294, 'Quatro lugares e capota de pano. Para andar devagar e ser visto.', { venda: 1 }),
+  m('trovoada', 'garroa', 'Trovoada', 'desportivo', 2400000, 2, 372, 'Ouve-se antes de se ver. Há três no país inteiro.', { venda: 1 }),
+  m('batuque', 'bessangana', 'Batuque', 'desportivo', 290000, 4, 268, 'Motor à frente, tracção atrás e muito barulho pelo meio.', { venda: 1 }),
+  m('fortaleza', 'sobado', 'Fortaleza', 'luxo', 780000, 5, 222, 'Quadrado como um cofre e quase tão caro.', { venda: 1 }),
+  m('negra', 'palanca', 'Negra', 'luxo', 540000, 5, 276, 'Jipe com linha de cupê: alto para o buraco, baixo para a inveja.', { venda: 1 }),
+  m('raio', 'candengue', 'Raio', 'desportivo', 380000, 5, 258, 'Eléctrico de quatro portas. Arranca antes de dizeres «já».', { venda: 1 }),
+  m('bravo', 'imbondeiro', 'Bravo', 'carrinha', 330000, 5, 198, 'Carrinha de pneu alto e guarda-lama largo. Salta dunas e passeios.', { venda: 1 }),
+  m('kart', 'jindungo', 'Kart', 'pista', 0, 1, 112, 'Rente ao chão e sem cinto de sobra. Só no autódromo.', { servico: 1 }),
+  m('monolugar', 'garroa', 'Monolugar', 'pista', 0, 1, 304, 'Rodas de fora, asas e um lugar. Só no autódromo.', { servico: 1 }),
 ];
 export const modeloDe = tipo => MODELOS.find(q => q.tipo === tipo);
 // Nome por extenso: «Garroa Vento GT». Os carros de serviço dizem o que são

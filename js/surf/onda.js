@@ -19,6 +19,8 @@ export class Onda {
   // Quanto o lábio já enrolou: 0 por rebentar, 1 a cair à frente de quem lá vai
   labio(p) { return this.b * sv(3.8, -0.7, p) * sv(-9, -4.5, p); }
   espuma(p) { return this.b * sv(-0.6, -6, p); }
+  // Por cima do lábio que já enrolou (quem salta cai em cima dele, não o atravessa): metros acima do mar, ou -1 se ali não há lábio
+  tampa(xi, p) { const K = this.labio(p) * (1 - this.espuma(p)), T = K * min(4.1, this.frente(p) * 0.8); if (K < 0.08 || xi < -0.6 || xi > T) return -1; const u = max(0, xi / T), H = this.crista(p); return H * (1 + 0.36 * K * sin(PI * min(1, u * 1.25))) - K * K * K * u * u * H * 0.93; }
   // Altura da água acima do mar parado
   alto(xi, p) {
     const H = this.crista(p); if (H < 0.01) return 0; const L = this.frente(p), f = this.espuma(p); let h; if (xi < 0) h = H * exp(-((xi / (5.6 + 2.4 * sv(8, 40, p))) ** 2)); else { const K = this.labio(p) * (1 - f); if (K < 0.03) { const u = xi / L; h = u < 1 ? H * pow(1 - u, 2.1) : 0; } else h = this.cava(xi, H, L, K); }
@@ -58,7 +60,8 @@ const FC = /* glsl */`{ float r=vOn.x,u=vOn.y,p=vOn.z,h=clamp(vOn.w,0.,1.2),F=es
     /* o rasto branco por cima e na face, atrás de onde já rebentou, e a ponta do lábio */
     float ponta=r>.5&&r<1.5?smoothstep(.5,1.,u):r>1.5&&r<2.5?smoothstep(.35,0.,u):0.; float fio=nn(vec2(p*9.,(r<1.5?u:1.-u)*2.4-uOp.z*2.2))*.6+nn(vec2(p*23.,(r<1.5?u:1.-u)*3.-uOp.z*3.4))*.4; f=max(f,ponta*vLa*smoothstep(.3,.62,fio+ponta*.22)); gA=1.; if(r>.5&&r<2.5) gA=1.-smoothstep(.12,.42,ponta*1.2-fio)*smoothstep(.1,.5,vLa); if(r>1.02&&r<1.98) gA=0.; if(r>2.5&&r<3.5) gA=mix(min(1.-smoothstep(.62,1.,u),smoothstep(.03,.27,h)),1.,F); if(r>3.5) gA=F*(1.-smoothstep(.1,.8,u)); if(r<.5) gA=smoothstep(0.,.3,u); f=max(f,smoothstep(5.,-3.,p)*uOp.y*smoothstep(.52,.72,ri+.12*h)*(r>2.5?.75:.35)); f=max(f,smoothstep(.9,1.,h)*smoothstep(.55,.72,n2)*.55*(1.-smoothstep(9.,22.,p)));
     if(r>2.5) f=max(f,vLa*smoothstep(.62,1.,u)*smoothstep(.3,.62,n2)*(r>3.5?1.-u*2.5:1.)); f=clamp(f,0.,1.);
-    gF=f; diffuseColor.rgb=mix(c,vec3(.97,.98,.96)*(.8+.42*(nn(P*3.1+uOp.z*.25)*.5+nn(P*8.3-uOp.z*.4)*.5)),f); }`;
+    /* a espuma não é papel: tem bolhas, covas à sombra e buracos por onde se vê a água */ float b1=nn(P*5.3+uOp.z*.45), b2=nn(P*17.-uOp.z*.8), b3=nn(P*49.+uOp.z*1.1), bo=b1*.45+b2*.33+b3*.22; vec3 es=mix(vec3(.34,.52,.58),vec3(.88,.92,.92),smoothstep(.26,.68,bo+h*.1)); f*=mix(1.,smoothstep(.2,.42,bo),.55*(1.-F*.6));
+    gF=f; diffuseColor.rgb=mix(c,es,f); }`;
 
 let malha = null;
 function geometria(leve) {

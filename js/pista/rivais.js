@@ -16,16 +16,17 @@ export const RIVAIS = [
 ];
 // Três classes, pela força que o carro tem por quilo (com a afinação da oficina a contar)
 export const CLASSES = [{ id: 'b', nome: 'Carros da banda', ate: 0.165, tipo: 'hatch', ponta: 41, arranca: 3.6 }, { id: 'c', nome: 'Carros da cidade', ate: 0.29, tipo: 'cupe', ponta: 50, arranca: 5 }, { id: 'm', nome: 'Máquinas', ate: 9, tipo: 'rua', ponta: 60, arranca: 7 },
-  { id: 'k', nome: 'Motas da banda', tipo: 'mota', ponta: 31, arranca: 4.4, mota: true }, { id: 'r', nome: 'Motas rápidas', tipo: 'rapida', ponta: 53, arranca: 7.6, mota: true }]; // estas duas só no autódromo
+  { id: 'k', nome: 'Motas da banda', tipo: 'mota', ponta: 31, arranca: 4.4, mota: true }, { id: 'r', nome: 'Motas rápidas', tipo: 'rapida', ponta: 53, arranca: 7.6, mota: true },
+  { id: 't', nome: 'Karts', tipo: 'kart', ponta: 31, arranca: 5, pista: 'kart' }, { id: 'f', nome: 'Monolugares', tipo: 'monolugar', ponta: 82, arranca: 13, pista: 'monolugar' }]; // estas quatro só no autódromo
 export const forca = v => v.S.torque * (v.tune || 1) / v.S.mass;
-export const classe = v => { if (v.assento) return v.kind === 'rapida' ? 4 : 3; const f = forca(v); return CLASSES.findIndex(c => f <= c.ate); };
-// Serve para a Liga: quatro rodas, e nada de camiões, autocarros nem carros de serviço
-export const serve = (v, motas) => motas ? !!v && (v.kind === 'mota' || v.kind === 'rapida') && !v.remoto && !v.leva : !!v && !v.boat && !v.voa && !v.moto && v.wheels?.length === 4 && v.S.L < 5.6 && !v.S.police && !v.S.poli && !v.remoto && !v.leva;
+export const classe = v => { if (v.assento) return v.kind === 'rapida' ? 4 : 3; if (v.S.pista) return CLASSES.findIndex(c => c.pista === v.S.pista); const f = forca(v); return CLASSES.findIndex(c => f <= c.ate); };
+// Serve para a Liga: quatro rodas, e nada de camiões, autocarros nem carros de serviço. q: true = motas, 'kart' ou 'monolugar' = só desses
+export const serve = (v, q) => typeof q === 'string' ? v?.S?.pista === q && !v.remoto && !v.leva : q ? !!v && (v.kind === 'mota' || v.kind === 'rapida') && !v.remoto && !v.leva : !!v && !v.boat && !v.voa && !v.moto && !v.S?.pista && v.wheels?.length === 4 && v.S.L < 5.6 && !v.S.police && !v.S.poli && !v.remoto && !v.leva;
 // Cinco (ou menos) para esta corrida. No nível 3 a Nádia corre sempre; no 1, nunca
 export function escolhe(nivel, quantos) { const L = RIVAIS.filter(r => (nivel === 1 ? r.nome !== NADIA && r.arte < 0.985 : nivel === 2 ? r.nome !== NADIA : true)), o = []; if (nivel === 3) o.push(L.splice(L.findIndex(r => r.nome === NADIA), 1)[0]); while (o.length < quantos && L.length) o.push(L.splice(floor(random() * L.length), 1)[0]); return o; }
 // Quanto se afina o carro do rival para andar a par do de quem joga: f é a força por quilo dele
 export const afina = (S, f, nivel) => clamp(f / (S.torque / S.mass) * [0, 0.94, 1.02, 1.1][nivel], 0.75, 2.4);
 export const fala = (r, k) => pick(r.diz[k]);
-export const pegaDe = (mu, goma = 1.32) => Math.sqrt(goma * Math.min(1.42, mu) * 0.92);
+export const pegaDe = (mu, goma = 1.32, tecto = 1.42) => Math.sqrt(goma * Math.min(tecto, mu) * 0.92);
 // Os três tempos do contra-relógio, em segundos: o do ouro é o de um bom piloto da classe, sem enganos
-export const metas = (dura, P, c) => { const C = CLASSES[c], t = P.def.t?.[c] ?? dura(P, (C.mota ? pegaMota(S_MOTA[C.tipo]) : pegaDe([0.96, 0.99, 1.24][c])) * 0.95, C.ponta, C.arranca) * 1.08; return [1.05, 1.17, 1.38].map(k => max(10, Math.round(t * k * 2) / 2)); };
+export const metas = (dura, P, c) => { const C = CLASSES[c], t = P.def.t?.[c] ?? dura(P, (C.mota ? pegaMota(S_MOTA[C.tipo]) : pegaDe([0.96, 0.99, 1.24, 0, 0, 1.3, 1.9][c], 1.32, 1.9)) * 0.95, C.ponta, C.arranca) * 1.08; return [1.05, 1.17, 1.38].map(k => max(10, Math.round(t * k * 2) / 2)); };

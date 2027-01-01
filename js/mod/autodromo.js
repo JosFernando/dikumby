@@ -1,4 +1,4 @@
-// O Autódromo da Banda fora das provas: quem lá entra de carro ou de mota pode dar as voltas que quiser. Ao passar o risco da meta o relógio começa
+// O Autódromo da Banda fora das provas: quem lá entra com o que for pode dar as voltas que quiser. Ao passar o risco da meta o relógio começa
 // sozinho; uma volta só conta se a pista for feita toda. O desenho está em js/pista/autodromo.js e as provas são da Liga (js/mod/corridas.js).
 import { mede, relogio, situa } from '../pista/tracado.js';
 import { CLASSES, classe, serve } from '../pista/rivais.js';
@@ -14,12 +14,12 @@ const CSS = `#volta{position:absolute;left:22px;top:16px;display:grid;grid-templ
 export default class Autodromo {
   constructor(g) {
     this.g = g; const n = this.n = g.n; this.T = {}; this.q = null; this.t = 0; this.entrada = { x: 1490, z: 545 };
-    n.dica({ id: 'autodromo', grupo: 'Desporto', titulo: 'Autódromo da Banda', txt: 'Passa o risco da meta e a volta começa a contar sozinha. Para correr contra rivais, pára ao pé do arco.', quando: () => !!this.q });
+    n.dica({ id: 'autodromo', grupo: 'Desporto', titulo: 'Autódromo da Banda', txt: 'Passa o risco da meta e a volta começa a contar sozinha. Para correr de kart, monolugar, carro ou mota, pára ao pé do arco.', quando: () => !!this.q });
   }
   get melhorTxt() { const L = Object.values(this.T); return L.length ? relogio(Math.min(...L)) : ''; }
   // Só conta com um veículo que também servisse para uma prova
   update(dt) {
-    const g = this.g, L = this.n.m.corridas, v = g.player.car, F = g.focus; this.povo(dt, F, L?.prova); if (!dentro(F.x, F.z) || !L || L.prova || !v || v.driver !== 'player' || this.n.act || g.missions.run || !(serve(v) || serve(v, true))) return this.larga(); const P = L.P.get('autodromo'); if (!P) return;
+    const g = this.g, L = this.n.m.corridas, v = g.player.car, F = g.focus; this.povo(dt, F, L?.prova); if (!dentro(F.x, F.z) || !L || L.prova || !v || v.driver !== 'player' || this.n.act || g.missions.run || !(serve(v) || serve(v, true) || v.S?.pista)) return this.larga(); const P = L.P.get('autodromo'); if (!P) return;
     if (this.v !== v || !this.q) { this.v = v; this.q = {}; situa(P, this.q, v.pos.x, v.pos.z); this.cl = CLASSES[classe(v)]; this.ini = null; this.ult = 0; this.fora = 0; this.u = this.q.volta; }
     const q = this.q, w = mede(P, q, v.pos.x, v.pos.z); this.fora = w.d > P.w[w.i] + 9 ? this.fora + dt : 0; if (this.fora > 1.5 || q.volta < this.u) { /* saiu da pista ou anda ao contrário: recomeça */ this.ini = null; this.fora = 0; situa(P, q, v.pos.x, v.pos.z); this.u = q.volta; }
     if (q.volta > this.u) { this.u = q.volta; const T = g.time; if (this.ini !== null) this.fez(round((T - this.ini) * 100) / 100); this.ini = T; } if ((this.t -= dt) < 0) { this.t = 0.1; this.mostra(); }

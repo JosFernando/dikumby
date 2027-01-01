@@ -55,8 +55,8 @@ export default class {
   constructor(g) {
     this.g = g; const n = g.n; this.tipos = TIPOS; this.recorde = {}; this.cap = null; this.mundo = limites(g); this.pq = new Paraquedas(g); this.painel = new PainelVoo(g); this.sitios = new Sitios(g, this); this.kup = new Kupapatas(g, this); this.desafios = new Desafios(g, this); this.mar = new Mar(g, this); this.amigos = new Amigos(g, this);
     for (const k in MANUAL) if (k !== 'rapida') n.dica({ id: 't:' + k, titulo: MANUAL[k][0], txt: MANUAL[k][1], toque: MANUAL[k][2], grupo: 'Transportes', primeiro: true });
-    n.ouve('entrouCarro', v => { if (!g.meusV?.has(v)) return; this.sitios.entrou(v); v.aoEntrar?.(); if (v.S.capacete && !v.remoto) this.capacete(v.color); this.explica(v); });
-    n.ouve('vestiu', () => { this.cap = null; const v = g.player.car; if (v?.S.capacete) this.capacete(v.color); });
+    n.ouve('entrouCarro', v => { if (v.S?.pista && !v.remoto) this.capacete(v.corCap || '#f4efe2'); if (!g.meusV?.has(v)) return; this.sitios.entrou(v); v.aoEntrar?.(); if (v.S.capacete && !v.remoto) this.capacete(v.color); this.explica(v); });
+    n.ouve('vestiu', () => { this.cap = null; const v = g.player.car; if (v?.S.capacete) this.capacete(v.S.pista ? v.corCap || '#f4efe2' : v.color); });
     (g.fx.extra ||= []).push((brilho, dt) => { for (const v of g.meusV || []) v.sombra?.(brilho, dt); });
     const atropela = g.onPedHit; g.onPedHit = (e, s) => { if (!this.encosta(e, s)) atropela.call(g, e, s); };
   }

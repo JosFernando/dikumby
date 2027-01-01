@@ -23,7 +23,7 @@ export const pedeGeo = (tipo, nv, prazo = 400) => { const k = tipo + nv; if (!GE
 export const trabalha = (ms, ate) => oficina.adianta(ms, ate);
 // Todos os modelos, os mais vulgares primeiro. Pede-se logo ao carregar: enquanto a cidade se faz aqui, o bate-chapas faz os carros
 const VULGARES = ['candongo', 'salto', 'bolinha', 'vizinho', 'hatch', 'sedan', 'planalto', 'suv', 'pickup', 'hatchv', 'candongonovo', 'taxi', 'crossover', 'mini', 'kota', 'policia', 'jipe', 'furgao', 'break', 'camiao'];
-export function encomenda() { VULGARES.forEach((t, i) => { pedeGeo(t, 2, 500 + i); pedeGeo(t, 1, 600 + i * 2); }); Object.keys(SPECS).forEach((t, i) => { pedeGeo(t, 2, 560 + i); pedeGeo(t, 1, 720 + i); }); }
+export function encomenda() { VULGARES.forEach((t, i) => { pedeGeo(t, 2, 500 + i); pedeGeo(t, 1, 600 + i * 2); }); Object.keys(SPECS).forEach((t, i) => { if (SPECS[t].pista) return; /* os do autódromo só se fazem quando lá se vai */ pedeGeo(t, 2, 560 + i); pedeGeo(t, 1, 720 + i); }); }
 
 // Geometria que usa os mesmos dados de outra, mas só um troço dos índices (ou índices próprios)
 export function troco(g, ini, n, indice) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(indice || g.index); o.setDrawRange(ini, n); o.boundingSphere = g.boundingSphere; o.userData = g.userData; return o; }

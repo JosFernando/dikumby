@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Vehicle } from '../vehicle.js';
 import { Driver } from '../traffic.js';
 import { SPECS } from '../carros/modelos.js';
-import { pedeGeo } from '../carbody.js';
+import { carGeo, pedeGeo } from '../carbody.js';
 import { temMalha } from '../people.js';
 import { POSE } from '../gente/poses.js';
 import { gesto } from '../gente/gestos.js';
@@ -120,7 +120,7 @@ export default class Ricos {
     if (A.pe && d > 60) return this.muda(A, 'foi'); if (g.time < (A.solto || 0) || A.t < 0.4) return; if (A.al > 0.35 || (d < 3.2 && (A.fogo ? !!W?.visivel : !L.length)) || (!L.length && d < 9)) this.rende(A);
   }
   paraOCarro(A, corre, calmo) {
-    const g = this.g, e = A.e, v = A.v; if (!e || e.gone) return; if (!v || v.removed || v.dead || v.driver !== A.D || v.speed > 2 || !g.companhia) return this.aPe(A); e.po = { ...e.pos, yaw: e.yaw }; const k = A.k = g.companhia.vem(e, v, r => { if (A.k !== k) return; if (!r) { A.k = null; if (this.A === A && A.e && !A.e.gone && A.e.st === 'idle') this.aPe(A); return; } A.e = null; r.saiu = q => { if (this.A === A && q) { A.k = null; A.e = q; q.rico = A.R; q.po = { x: q.pos.x, z: q.pos.z, yaw: q.yaw }; } }; if (!calmo || A.fase !== 'embora') this.arranca(A, true); }, { corre, max: 15, longe: 34, fica: true }); if (!k) this.aPe(A);
+    const g = this.g, e = A.e, v = A.v; if (!e || e.gone) return; if (!v || v.removed || v.dead || v.driver !== A.D || v.speed > 2 || !g.companhia) return this.aPe(A); e.po = { ...e.pos, yaw: e.yaw }; /* sem a carroçaria completa não há portas nem bancos: se ainda não chegou, faz-se já */ carGeo(v.kind, 0); const k = A.k = g.companhia.vem(e, v, r => { if (A.k !== k) return; if (!r) { A.k = null; if (this.A === A && A.e && !A.e.gone && A.e.st === 'idle') this.aPe(A); return; } A.e = null; r.saiu = q => { if (this.A === A && q) { A.k = null; A.e = q; q.rico = A.R; q.po = { x: q.pos.x, z: q.pos.z, yaw: q.yaw }; } }; if (!calmo || A.fase !== 'embora') this.arranca(A, true); }, { corre, max: 15, longe: 34, fica: true }); if (!k) this.aPe(A);
   }
   aPe(A) { const e = A.e, C = this.n.m.combate, J = this.g.player; A.pe = true; if (!e || e.gone || e.st !== 'idle') return; e.vai = null; if (A.fase === 'embora') { this.muda(A, 'foi'); this.g.companhia?.solta(e); return; } C.toma(e); e.lu.alvo = J; C.foge(e, 0.05); }
   // Larga o que estava a fazer para ficar de novo às ordens daqui

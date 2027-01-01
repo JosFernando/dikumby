@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { carGeo, temGeo, pedeGeo, SPECS } from '../carbody.js';
 import { SOMA } from '../materials.js';
 
-const LARG = 1024, ALT = 88, VERT = 960, CAMADA = 5, SOMB = 72;
+const LARG = 1024, ALT = 92, VERT = 960, CAMADA = 5, SOMB = 72;
 const r = Math.round, byte = v => Math.max(0, Math.min(255, r(v)));
 
 export class Longe {
