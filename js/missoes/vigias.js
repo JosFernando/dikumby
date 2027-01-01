@@ -18,8 +18,9 @@ function pecas() {
   pos = []; nor = []; cor = []; const R = [0.001, 0.35, 0.62, 0.84, 1], K = [1, 0.86, 0.5, 0.16, 0]; R.forEach((r, j) => { for (let i = 0; i <= N; i++) { const a = i / N * PI * 2; pos.push(cos(a) * r, 0, sin(a) * r); nor.push(0, 1, 0); cor.push(K[j], K[j] * 0.93, K[j] * 0.78); } }); const disco = malha(pos, nor, cor, tiras(R.length));
   const g = new GB(); g.m = new THREE.Matrix4().makeRotationX(PI / 2); g.lathe(0, 0, [[0.001, -0.16], [0.018, -0.16], [0.018, 0], [0.03, 0.03], [0.032, 0.05], [0.026, 0.05]], 10, col('#23272b')); g.m = null; const l = new GB(); l.sphere(0, 0, 0.046, 0.025, 0.025, 0.006, [7, 6.2, 4.6], null, 10, 6);
   // O feixe: só soma luz, e desfaz-se nas beiras para não parecer um funil de plástico
-  const luz = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }), chao = luz.clone(); luz.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFn,vFv;').replace('#include <project_vertex>', '#include <project_vertex>\nvFn=normalMatrix*normal; vFv=-mvPosition.xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFn,vFv;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat bei=abs(dot(normalize(vFn),normalize(vFv))); diffuseColor.rgb*=bei*bei*smoothstep(.3,1.4,length(vFv));'); }; luz.customProgramCacheKey = () => 'feixe';
-  return P = { cone, disco, tubo: g.build(), lente: l.build(), luz, chao };
+  const feixe = (a, b, k) => { const luz = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }); luz.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFn,vFv;').replace('#include <project_vertex>', '#include <project_vertex>\nvFn=normalMatrix*normal; vFv=-mvPosition.xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFn,vFv;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat bei=abs(dot(normalize(vFn),normalize(vFv))); diffuseColor.rgb*=bei*bei*smoothstep(' + a + ',' + b + ',length(vFv))*' + k + ';'); }; luz.customProgramCacheKey = () => 'feixe' + a; return luz; };
+  /* o holofote é muito maior do que uma lanterna: desfaz-se mais cedo ao pé da câmara, para não a cegar */ const luz = feixe('.3', '1.4', '1.'), longe = feixe('2.', '14.', '.62'), chao = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  return P = { cone, disco, tubo: g.build(), lente: l.build(), luz, longe, chao };
 }
 
 export class Vigias {
@@ -35,7 +36,7 @@ export class Vigias {
     e.face = false; e.st = 'idle'; e.wt = 1e9; e.ia = (_, dt) => this.anda(w, dt); e.aposPose = b => this.braco(w, b); this.L.push(w); return w;
   }
   // Holofote numa torre: alumia um ponto que passeia por uma lista. torre: [x, y, z]; pontos: [[x, z, pausa?]…]
-  farol(torre, pontos, { raio = 2.6, vel = 4.2 } = {}) { const [cone, poca] = this.malhas([['cone'], ['disco']]), q = pontos[0], w = { torre: V(...torre), pontos, raio, vel, i: 1, t: 0, x: q[0], z: q[1], on: true, cone, poca }; this.F.push(w); return w; }
+  farol(torre, pontos, { raio = 2.6, vel = 4.2 } = {}) { const [cone, poca] = this.malhas([['cone'], ['disco']]), q = pontos[0]; cone.material = pecas().longe; const w = { torre: V(...torre), pontos, raio, vel, i: 1, t: 0, x: q[0], z: q[1], on: true, cone, poca }; this.F.push(w); return w; }
   mundo(q) { return this.s ? [this.s.O.x + q[0], this.s.O.z + q[1]] : q; }
   get piso() { return this.s ? ALTO : null; }
   // Manda um guarda a outro lado: larga a ronda, segue os pontos e fica (ou volta). Devolve uma promessa que não prende a missão
@@ -58,8 +59,9 @@ export class Vigias {
     const L = min(this.alcance, w.l + 0.25), q = w.cone.quaternion.setFromUnitVectors(EZ, w.d); w.cone.position.copy(w.o); w.cone.scale.setScalar(L); w.tubo.position.copy(w.o); w.tubo.quaternion.copy(q); w.lente.position.copy(w.o); w.lente.quaternion.copy(q); const u = min(3.5, max(0.5, w.l - 0.35)), x = w.o.x + sin(w.yaw) * u, z = w.o.z + cos(w.yaw) * u; w.poca.position.set(x, (this.piso ?? g.city.ground(x, z)) + 0.03, z); w.poca.rotation.y = w.yaw; w.poca.scale.set(0.45 + u * 0.33, 1, 0.35 + u * 0.5); const p = pecas(); p.luz.color.setScalar(0.34 * ex); p.chao.color.setScalar(0.3 * ex);
     if (f) { const r = min(2.7, max(0.35, w.l * 0.62)); f.x = w.o.x + sin(w.yaw) * r - this.s.O.x; f.z = w.o.z + cos(w.yaw) * r - this.s.O.z; f.y = 1.0; f.raio = 3.7; f.k = 1.25 * w.luz; }
   }
+  // w.guia: quem manda no ponto de luz (uma patrulha que anda); w.agua: a altura da água, onde não se alumia o fundo; w.livre: nada lhe tapa a vista
   passeia(w, dt) {
-    const q = w.pontos[w.i % w.pontos.length], dx = q[0] - w.x, dz = q[1] - w.z, d = hypot(dx, dz); if (w.t > 0) w.t -= dt; else if (d < 0.2) { w.i++; w.t = q[2] || 0; } else { const v = min(d, w.vel * dt); w.x += dx / d * v; w.z += dz / d * v; } const y = this.g.city.ground(w.x, w.z), t = w.torre; w.y = y; D.set(w.x - t.x, y - t.y, w.z - t.z); const l = D.length(), r = w.raio; D.divideScalar(l); w.cone.visible = w.poca.visible = w.on; w.cone.position.copy(t); w.cone.quaternion.setFromUnitVectors(EZ, D); const k = r / l / tan(MEIO); w.cone.scale.set(k * l, k * l, l); w.poca.position.set(w.x, y + 0.05, w.z); w.poca.rotation.y = atan2(D.x, D.z); w.poca.scale.set(r, 1, r * 1.25);
+    if (w.guia) w.guia(w, dt); const q = w.guia ? [w.x, w.z] : w.pontos[w.i % w.pontos.length], dx = q[0] - w.x, dz = q[1] - w.z, d = hypot(dx, dz); if (w.t > 0) w.t -= dt; else if (d < 0.2) { w.i++; w.t = q[2] || 0; } else { const v = min(d, w.vel * dt); w.x += dx / d * v; w.z += dz / d * v; } const y = w.agua ?? this.g.city.ground(w.x, w.z), t = w.torre; w.y = y; D.set(w.x - t.x, y - t.y, w.z - t.z); const l = D.length(), r = w.raio; D.divideScalar(l); w.cone.visible = w.poca.visible = w.on; w.cone.position.copy(t); w.cone.quaternion.setFromUnitVectors(EZ, D); const k = r / l / tan(MEIO); w.cone.scale.set(k * l, k * l, l); w.poca.position.set(w.x, y + 0.05, w.z); w.poca.rotation.y = atan2(D.x, D.z); w.poca.scale.set(r, 1, r * 1.25);
   }
   // ---------- Quem é que a luz apanha ----------
   tapado(o, P, h) { const dx = P.x - o.x, dy = P.y + h - o.y, dz = P.z - o.z, l = hypot(dx, dy, dz); return l > 0.5 && !!this.g.phys.cast(o.x, o.y, o.z, dx / l, dy / l, dz / l, l - 0.32); }
@@ -69,7 +71,7 @@ export class Vigias {
     if (d < this.ouve && p.grounded && p.speed > 4.4 && !p.car && w.ouviu <= 0 && g.time > w.calma) { w.ouviu = 2.3; w.vira = atan2(dx, dz); this.diz(w, OUVE); } if (g.n.m.apagao?.tocha && d < 13 && a < 1.25 && livre()) return 0.9;
     if (d > this.alcance || a > MEIO + 0.05 || !livre()) return 0; return (a > MEIO * 0.72 ? 0.5 : 1) / (this.enche * lerp(0.55, 1, clamp((d - 1.4) / (this.alcance - 1.4), 0, 1)));
   }
-  veF(w) { if (this.calmo?.()) return 0; const p = this.g.player, Q = p.car?.pos || p.pos, d = hypot(Q.x - w.x, Q.z - w.z), r = w.raio * (p.car ? 1.15 : 0.95); return !w.on || d > r || abs(Q.y - w.y) > 4 || this.tapado(w.torre, Q, 0.9) ? 0 : (d < r * 0.6 ? 1 : 0.6) / this.enche; }
+  veF(w) { if (this.calmo?.()) return 0; const p = this.g.player, Q = p.car?.pos || p.pos, d = hypot(Q.x - w.x, Q.z - w.z), r = w.raio * (p.car ? 1.15 : 0.95); return !w.on || d > r || abs(Q.y - w.y) > 4 || !w.livre && this.tapado(w.torre, Q, 0.9) ? 0 : (d < r * 0.6 ? 1 : 0.6) / this.enche; }
   // Um passo. Devolve o guarda que te apanhou, quando a barra enche
   update(dt = 1 / 60) {
     if (this.acabou) return null; const g = this.g; let r = 0, quem = null; for (const w of this.L) { if (!w.e.gone) this.aponta(w, dt); const v = this.ve(w); if (v > r) { r = v; quem = w; } } for (const w of this.F) { this.passeia(w, dt); const v = this.veF(w); if (v > r) { r = v; quem = w; } }

@@ -65,6 +65,15 @@ export const ETAPAS = {
     'Puxa com a tosse': 'Ao volante, acelera só quando o gerador tossir.',
     'Corre, Lueji': 'Dá-lhe a mão, corre com ela para a carrinha e arranca.',
   },
+  c2m4: {
+    'Três estrelas': 'Foge com a grade a rasto até à praia do Cacuaco. Se colarem, larga-a.',
+    'Um palco com rodas': 'Atira o pano por cima da carrinha, pousa os pratos do DJ e liga o som.',
+    'Aqui só há festa': 'Atravessa a praia. Com uma lanterna em cima, dança à fogueira.',
+    'Empurra a chata': 'Mãos na popa: empurra quando a onda chegar, e entra.',
+    'Águas escuras': 'Segue as bóias. Quando a luz da patrulha vier, larga o acelerador.',
+    'O nascer do sol': 'Espera pelo dia no mar e decide o que se faz à folha da caixa 17.',
+    'A mesa do quintal': 'Leva a Lueji à mãe, senta-te com todos e come.',
+  },
   // ---------- O golpe e a fuga ----------
   golpe: {
     'O táxi do Dedé': 'Vai ter com o Dedé e vai com ele até à porta do banco.',
