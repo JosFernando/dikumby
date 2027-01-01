@@ -69,6 +69,8 @@ export class Ficheiro {
   onde(t) { const seg = !this.toca && this.inicio !== undefined ? this.inicio : this.a ? this.a.currentTime + (t - this.ctx.currentTime) : t - this.t0, x = Math.max(0, seg - (this.f.off || 0)) / this.s16; return { passo: Math.floor(x) & 15, fase: x / 4 % 1, compasso: Math.floor(x / 16), seg }; }
   volume(v, k = 0.08) { if (v === this.uv || !Number.isFinite(v)) return; this.uv = v; this.sai.gain.setTargetAtTime(v, this.ctx.currentTime, k); }
   muda(d) { this.sai.disconnect(); this.sai.connect(d); }
+  // Um DJ puxa o prato: a altura muda com a velocidade, e custa menos ao telemóvel do que esticar o som
+  vel(r) { const a = this.a; if (!a || Math.abs(a.playbackRate - r) < 4e-4) return; a.preservesPitch = false; a.playbackRate = r; }
   salta(seg) { if (!this.toca) { this.inicio = clamp(seg, 0, this.f.dur - 0.5); return; } if (!this.a) return; this.a.currentTime = clamp(seg, 0, this.f.dur - 0.5); this.t0 = this.ctx.currentTime - this.a.currentTime; this.fimT = this.t0 + this.f.dur; }
   cala(seg = 0.25) { if (this.morto) return; this.morto = this.acabou = true; this.volume(0, seg / 4); this.fimT = this.ctx.currentTime + seg * 1.5; }
   limpa(t) { if (t < this.fimT + (this.morto ? 0 : 0.4)) return false; this.morto = true; this.ctx.removeEventListener?.('statechange', this.st); try { this.s?.stop(); } catch { /* já parou */ } this.no?.disconnect(); this.sai.disconnect(); largaLeitor(this.a); if (this.u && !this.f.url) URL.revokeObjectURL(this.u); this.a = null; return true; }

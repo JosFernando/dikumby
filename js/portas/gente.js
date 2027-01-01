@@ -69,7 +69,7 @@ export const DIZ = {
   fora: ['{Laco} foi trabalhar.', '{Laco} saiu, já volta.', '{Laco} anda por aí.'],
   apanha: ['Mas o que é isto?! GATUNO!', 'Quem és tu na minha casa?! GATUNO!', 'Socorro! Está gente em casa! GATUNO!'], ladrao: ['Tu?! Na minha porta?! Rua!', 'Ainda tens coragem? Vou chamar a polícia!'],
 };
-// Perguntas da casa para quem vem de visita: junta-se ao «Meter conversa…» lá dentro
+// Perguntas da casa para quem vem de visita: junta-se ao «Mais coisas…» lá dentro
 export const CASA = [
   ['Moram aqui há muito tempo?', ['Desde que isto era só capim.', 'Dez anos. Fui eu que pintei as paredes.', 'Desde o casamento da minha prima.', 'Há pouco. Ainda há caixas por abrir.']],
   ['Como é viver neste bairro?', ['Todos se conhecem. É bom e é mau.', 'De noite é música até às duas.', 'Quando falta a luz, sai tudo para a porta.', 'A água é que custa. O resto arranja-se.']],

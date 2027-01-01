@@ -12,6 +12,7 @@ import { Locutor } from '../musica/locutor.js';
 import { ESTACOES, estacaoDe } from '../musica/estacoes.js';
 import { Mostrador, Painel, CSS, icone } from '../musica/painel.js';
 import { estante } from '../musica/discos.js';
+import { planeia, agora, ritmo, Passagem } from '../musica/passagem.js';
 import { Cena } from '../musica/cena.js';
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], TIPICO = { kuduro: 138, kizomba: 90, semba: 108, afrohouse: 121, tarraxinha: 82, kazukuta: 112, rebita: 104, quilapanga: 122, rap: 88 };
 const conta = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h % 9973) / 9973; }, alea = L => L[Math.floor(Math.random() * L.length)];
@@ -105,8 +106,17 @@ export default class {
   aberta(p) { const h = this.g.sky.hour, s = this.semana(); return (h > 15.5 || h < 3 || (s.fds && h > 11)) && this.g.sky.rain < 0.5; }
   festaDeBairro(q) { const h = this.g.sky.hour, s = this.semana(); return s.fds && (h > q.de || h < q.ate) && this.g.sky.rain < 0.4 && !(s.dia === 0 && h > 20.5); }
   // O que esta coluna está a dar: vai pela hora do mundo, por isso dois amigos ao lado da mesma coluna ouvem o mesmo
-  programa(c) { const t = Date.now() / 1000; if (c.pedido) { const u = t - c.pedido.t; if (u < segundos(c.pedido.f)) { c.f = c.pedido.f; c.de = u; return c; } c.pedido = null; } if (c.so) return null; const L = this.A.som.rua && this.minhas.L.length && c.festa ? this.minhas.L : c.lista || (c.lista = mistura(c.genero)); if (!L.length) return null; let tot = 0; for (const f of L) tot += segundos(f) + 0.4; let u = (t + c.s * 9999) % tot, i = Math.floor(c.s * L.length); for (let k = 0; k < L.length * 2; k++) { const f = L[i % L.length], d = segundos(f) + 0.4; if (u < d) { c.f = f; c.de = u; return c; } u -= d; i++; } c.f = L[0]; c.de = 0; return c; }
-  calaColuna(c, seg = 0.4) { if (c.tk) { this.solta(c.tk, seg); c.tk = null; } if (c.no) { const N = c.no; c.no = null; setTimeout(() => { N.f.disconnect(); N.g.disconnect(); N.p.disconnect(); }, seg * 1500 + 300); } c.liga = 0; c.v = 0; }
+  programa(c) { const t = Date.now() / 1000; if (c.pedido) { const u = t - c.pedido.t; if (u < segundos(c.pedido.f)) { c.f = c.pedido.f; c.de = u; return c; } c.pedido = null; } if (c.so) return null; const L = this.A.som.rua && this.minhas.L.length && c.festa ? this.minhas.L : c.lista || (c.lista = mistura(c.genero)); if (!L.length) return null; if (c.plano?.L !== L || c.plano.n !== L.length) c.plano = planeia(L); const q = agora(c.plano, t + c.s * 9999, Math.floor(c.s * L.length)); c.f = q.s.f; c.de = q.pos; c.px = this.aSeguirA(c.plano, q.s.i); return c; }
+  // No telemóvel a hora é a mesma, mas os dois tocadores só andam juntos quatro batidas
+  aSeguirA(M, i) { const p = M.s[i].p, f = M.s[i].f; return { ...p, i: (i + 1) % M.n, s: TEL || this.A.fraco ? Math.max(0, p.X - 240 / (f.bpm || 100)) : 0 }; }
+  // Troca de música a meio da festa, batida com batida; se a outra ainda não chegou ou não cabe, fica como dantes: acaba uma e começa a outra
+  passagem(c, dt) {
+    const P = c.px, a = c.tk, t = this.agora(); if (c.mix) { const r = c.mix.passo(t); if (!r) return; const m = c.mix; c.mix = null; if (r === 'falhou') { m.b.cala(0.1); a.volume(1); c.px = null; return; } m.fim(); c.tk = m.b; c.f = m.b.f; const s = c.plano?.s[m.i]; c.px = s ? this.aSeguirA(c.plano, m.i) : null; c.vai = { p: m.p, t: m.p.X }; return; }
+    if (c.vai) { c.vai.t += dt; a.vel(ritmo(c.vai.p, c.vai.t)); if (c.vai.t > c.vai.p.X + 8) { a.vel(1); c.vai = null; } }
+    if (!P?.X || !a.toca || a.morto || !a.a || c.pedido) return; const f = c.plano?.s[P.i]?.f, falta = P.sai - a.onde(t).seg; if (!f || falta < -0.7 - P.s) { c.px = null; return; } if (falta > (TEL ? 14 : 9)) return; if (!P.vem) { P.vem = 1; if (!estante.rua(f)) { c.px = null; return; } estante.blob(f); } if (falta > 0.25 - P.s || !estante.tem(f)) return;
+    let v = 0; for (const q of this.vivas) if (!q.morto) v++; if (v >= 3) { c.px = null; return; } const b = this.cria(f, c.no.f, { inicio: P.ini + P.r * P.s, ganho: 0, leve: true }); c.mix = new Passagem(a, b, P, P.i, !TEL && !this.A.fraco && P.casa, this.A.ctx); c.mix.liga(c.no.f);
+  }
+  calaColuna(c, seg = 0.4) { if (c.mix) { this.solta(c.mix.b, seg); c.mix = null; } c.px = c.vai = null; if (c.tk) { this.solta(c.tk, seg); c.tk = null; } if (c.no) { const N = c.no; c.no = null; setTimeout(() => { N.f.disconnect(); N.g.disconnect(); N.p.disconnect(); }, seg * 1500 + 300); } c.liga = 0; c.v = 0; }
   veColunas(dt) {
     const A = this.A, g = this.g, E = A.ouve, sala = g.n?.dentro, C = A.ctx; this.tc -= dt; this.tj -= dt; if (this.tj < 0) { this.tj = 0.5; this.veCandongueiro(); this.partilha(); }
     if (this.tc < 0) {
@@ -114,7 +124,7 @@ export default class {
       const L = this.ligadas ||= []; for (let i = L.length - 1; i >= 0; i--) { const c = L[i]; if ((c === T[0].c || (max > 1 && c === T[1].c)) && !c.muda) continue; c.muda = 0; this.calaColuna(c, 0.6); L.splice(i, 1); } for (let i = 0; i < max; i++) { const c = T[i].c; if (c && !c.liga && this.col.has(c.id)) { c.liga = 1; L.push(c); } }
     }
     for (const c of this.ligadas || []) {
-      if (!c.liga) continue; const p = this.sitioDe(c, sala); if (!p) continue; if (!c.tk || c.tk.acabou && !c.tk.morto) { if (c.tk?.acabou && this.agora() < c.tk.fimT) { /* a última nota ainda soa */ } else this.arranca(c); } if (!c.no) continue; if (c.tk?.perdeu) { this.calaColuna(c, 0); c.liga = 1; c.espT = this.agora() + 25; continue; }
+      if (!c.liga) continue; const p = this.sitioDe(c, sala); if (!p) continue; if (!c.tk || c.tk.acabou && !c.tk.morto) { if (c.tk?.acabou && this.agora() < c.tk.fimT) { /* a última nota ainda soa */ } else this.arranca(c); } if (!c.no) continue; if (c.tk && (c.px || c.mix || c.vai)) this.passagem(c, dt); if (c.tk?.perdeu) { this.calaColuna(c, 0); c.liga = 1; c.espT = this.agora() + 25; continue; }
       const dx = p.x - E.x, dy = (p.y ?? E.y) - E.y, dz = p.z - E.z, d = Math.hypot(dx, dy, dz) + 0.01, dentro = c.sala && sala?.id === c.sala; c.tt = (c.tt ?? c.s * 0.3) - dt; if (c.tt < 0) { c.tt = 0.35; c.tapa = 0; if (!c.muro && !dentro && !sala && d > 4 && g.phys?.cast) { const q = g.phys.cast(E.x, E.y + 0.3, E.z, dx / d, dy / d, dz / d, Math.max(0.5, d - 2.4)); if (q) c.tapa = 1; } }
       const v = c.volume * (dentro ? 0.5 + 0.5 * A.longe(d, c.raio) : A.longe(d, c.raio) * (c.sala ? 0.6 : c.tapa ? 0.5 : 1)); c.v = clamp(v, 0, 1); A.S(c.no.g.gain, v, 0.12); A.S(c.no.f.frequency, Math.min(dentro ? 20000 : c.sala ? 300 : c.corte, A.ar(d * 0.7), c.tapa ? 900 : 20000), 0.12); A.S(c.no.p.pan, A.lado(dx, dz, d) * (d < 5 ? d / 5 : 1), 0.1);
     }

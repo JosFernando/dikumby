@@ -16,6 +16,7 @@ import { KINDS, CHAO, SOMBRA } from './quarteiroes.js';
 import { marcos } from './marcos.js';
 import { beiras } from './beira.js';
 import { vegetacao } from './vegetacao.js';
+import { brio } from './brio.js';
 import { folhaBase } from './mapa2d.js';
 export { AV, ST, CX0, CX1, CZ0, CZ1, QUAY, ILHA, PLACES };
 // Primeiro sítio com nome que exista no mapa: sitio('kilamba', 'mutamba')
@@ -341,7 +342,7 @@ export class City {
   async build(tick) {
     const crono = this.crono = {}, t = async (n, f) => { const a = performance.now(); await f(); crono[n] = Math.round(performance.now() - a); await tick(); }; let ar = performance.now(); const respira = () => performance.now() - ar > 40 ? tick().then(() => { ar = performance.now(); }) : null;
     await tick('A esculpir a costa e a Ilha…', 0.18); await t('terreno', () => this.terrain(tick)); await tick('A abrir ruas e avenidas…', 0.3); await t('ruas', () => this.roads()); await tick('A erguer a Baixa e os bairros…', 0.36); await t('quarteiroes', () => this.buildBlocks(respira)); await tick('A levantar casas até ao Cacuaco…', 0.45); await t('marcos', () => marcos(this, respira)); await t('beiras', () => beiras(this, respira)); await t('mobilia', () => this.streetFurniture());
-    let u = performance.now(); for (const [k, o] of (await this.obras || []).entries()) { if (performance.now() - u > 60) { await tick(); u = performance.now(); } const r = this.r; this.r = rng(9000 + (o.semente ?? 20 + k)); try { o.constroi(this); } catch (e) { console.error('obra ' + o.nome, e); } this.r = r; } this.placas.push(...(this.tarde || [])); await tick('A plantar palmeiras e imbondeiros…', 0.52); await t('vegetacao', () => vegetacao(this)); await tick('A ligar os candeeiros…', 0.58); await t('luzes', () => this.lightMap()); await t('malhas', () => this.meshes()); await tick('A desenhar o mapa…', 0.62); await t('mapa', () => this.drawMap());
+    let u = performance.now(); for (const [k, o] of (await this.obras || []).entries()) { if (performance.now() - u > 60) { await tick(); u = performance.now(); } const r = this.r; this.r = rng(9000 + (o.semente ?? 20 + k)); try { o.constroi(this); } catch (e) { console.error('obra ' + o.nome, e); } this.r = r; } this.placas.push(...(this.tarde || [])); await tick('A plantar palmeiras e imbondeiros…', 0.52); await t('brio', () => brio(this)); await t('vegetacao', () => vegetacao(this)); await tick('A ligar os candeeiros…', 0.58); await t('luzes', () => this.lightMap()); await t('malhas', () => this.meshes()); await tick('A desenhar o mapa…', 0.62); await t('mapa', () => this.drawMap());
   }
   // Duas a três vezes por segundo decide o que se vê com pormenor, o que se vê ao longe e o que não se vê
   update(dt, cam) {

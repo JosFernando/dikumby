@@ -29,7 +29,8 @@ export class Conversa {
   // ---------- Primeira frase ----------
   abre(e, p) {
     { const t = e.abre1?.(p) || p.fala?.(e); if (t) return t; } /* quem abre a porta de casa e quem tem conversa própria */
-    const g = this.g; if (p.rel <= -0.6) { const k = ['bateu', 'encontrao', 'insulto', 'quase'].find(k => p.ultimo === k) || Object.keys(p.lembra).find(k => F.MAGOA[k]) || 'insulto'; return this.linha(F.MAGOA[k], e); } if (p.rel >= 0.7 && p.vezes) return this.linha(F.CONHECE[p.idade] || F.CONHECE.adulto, e); const O = F.OFICIO[p.oficio]; if (O) return this.linha(O.abre, e);
+    const g = this.g; if (p.rel > -0.3 && p.vezes && p.fio && !p.fio.dito) { const t = this.P?.volta(p); if (t) return [this.af(t, e)]; }
+    if (p.rel <= -0.6) { const k = ['bateu', 'encontrao', 'insulto', 'quase'].find(k => p.ultimo === k) || Object.keys(p.lembra).find(k => F.MAGOA[k]) || 'insulto'; return this.linha(F.MAGOA[k], e); } if (p.rel >= 0.7 && p.vezes) return this.linha(F.CONHECE[p.idade] || F.CONHECE.adulto, e); const O = F.OFICIO[p.oficio]; if (O) return this.linha(O.abre, e);
     const r = Math.random(), V = this.G.vejo().filter(k => k !== 'parado' && k !== 'corre' && k !== 'malta'), T = this.G.ceu(); if (V.length && r < 0.4) return this.linha(F.VEJO[pick(V)], e); if (T && r > 0.75) return this.linha(T, e); return this.linha(F.ABRE[p.idade] || F.ABRE.adulto, e);
   }
   // Escrever o que se diz: a caixa fica aberta enquanto a conversa andar (o motor é o do telemóvel, telefone/escrita.js)
@@ -44,7 +45,7 @@ export class Conversa {
     if (e.lar) return [...(e.serve?.(e, p) || []), { t: 'Até já', v: 'adeus' }]; /* gente de casa */
     const o = [], G = this.G, q = parte(this.g.sky.hour), C = F.CUMPRE[q], k = p.idade === 'kota' ? 0 : 1; if (e.favor) o.push({ t: this.af(e.favor.pede || 'Precisas de ajuda?', null), v: 'favor' }); { const x = G.favores.act?.opcao?.(e, p); if (x) o.push(x); }
     for (const s of G.servicos(e, p)) o.push(s); if (p.rel <= -0.6) return [...o.slice(0, 2), { t: 'Desculpa. Não foi por mal.', v: 'desculpa' }, { t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Provocar', v: 'provoca' }, { t: 'Vou andando', v: 'adeus' }];
-    if (!p.saudou) o.length ? o.push({ t: 'Cumprimentar', v: 'saudar' }) : o.push({ t: this.af(C.formal[k], null), v: 'formal' }, { t: this.af(C.solto[k], null), v: 'solto' }); if (o.length < (p.amor ? 1 : 4)) o.push({ t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Sabes ir ter a um sítio?', v: 'vias' }); o.push({ t: 'Escrever…', v: 'escreve' }, { t: 'Meter conversa…', v: 'mais' }, { t: 'Adeus', v: 'adeus' }); return o;
+    if (!p.saudou) o.length ? o.push({ t: 'Cumprimentar', v: 'saudar' }) : o.push({ t: this.af(C.formal[k], null), v: 'formal' }, { t: this.af(C.solto[k], null), v: 'solto' }); if (p.saudou && !p.amor && o.length < 3) o.push({ t: 'Meter conversa', v: 'papo' }); if (o.length < (p.amor ? 1 : 4)) o.push({ t: 'Que novidades há por aqui?', v: 'novas' }, { t: 'Sabes ir ter a um sítio?', v: 'vias' }); o.push({ t: 'Escrever…', v: 'escreve' }, { t: 'Mais coisas…', v: 'mais' }, { t: 'Adeus', v: 'adeus' }); return o;
   }
   mais(e, p) { const o = []; if (F.OFICIO[p.oficio]?.conta) o.push({ t: 'Como vai o trabalho?', v: 'conta' }); if (this.G.servicos(e, p).length > 1 || e.favor) o.push({ t: 'Novidades?', v: 'novas' }, { t: 'Pedir direcções', v: 'vias' }); for (const f of this.G.extras || []) { const x = f(e, p); if (x) o.push(x); } o.push({ t: 'Fazer um elogio', v: 'elogio' }, { t: 'Contar uma piada', v: 'piada' }, { t: 'Tirar uma fotografia', v: 'foto' }, { t: 'Convidar para dançar', v: 'danca' }, { t: 'Dar kumbu', v: 'kumbu' }, { t: 'Provocar', v: 'provoca' }); if (this.g.n.m.rua?.alveja(e)) o.push({ t: 'Assaltar', v: 'assalta' }); return [...o.slice(0, 10), { t: 'Voltar', v: 'raiz' }]; }
 
@@ -52,7 +53,7 @@ export class Conversa {
   async fala(e) {
     const g = this.g, n = g.n, G = this.G, J = g.player; if (this.com || n.falando || n.act || g.cut || !e || e.gone || e.st === 'rag') return false; const p = G.pes.de(e), D = g.peds; this.com = e; this.t = 0; e.falou = g.time; const volta = { st: e.st, wt: e.wt, face: e.face, fita: e.fita, sent: !!e.senta, lider: e.lider }; if (e.roda) D.sai(e);
     if (e.st !== 'idle') { e.st = 'idle'; } e.lider = null; e.t = 0; e.wt = 1e9; if (!e.senta && !e.preso) { e.face = true; e.larga?.(); } const S = { e, p, txt: this.abre(e, p), menu: 'raiz', ops: null, fim: false, rondas: 0, depois: null, gesto: 0 }; p.vezes++; p.visto = g.time; if (p.rel >= 0.7) this.mexe(e, POSE.acena, 1.6); else this.mexe(e, POSE.conversa, 2.2);
-    J.speed = 0; J.vel.set(0, 0, 0); let vazias = 0; G.olho.usa((P, A) => this.plano(P, A), this);
+    J.speed = 0; J.vel.set(0, 0, 0); let vazias = 0; if (!this.P) import('./papo.js').then(m => { this.P = m; }, () => {}); G.olho.usa((P, A) => this.plano(P, A), this);
     try {
       for (; ;) {
         const T = [].concat(S.txt), ult = T.pop(), nome = () => p.sabe ? G.pes.chama(p, false) : G.pes.chama(p, false); if (T.length && !await n.conversa(nome(), T, null)) break; g.hud.say(nome(), ult); if (S.fim) { await this.fecha(nome(), ult); break; } const ops = S.ops || (S.menu === 'mais' ? this.mais(e, p) : this.raiz(e, p)); S.ops = null;
@@ -77,8 +78,9 @@ export class Conversa {
     S.menu = 'raiz';
     switch (r) {
       case 'saudar': S.ops = [{ t: this.af(F.CUMPRE[q].formal[p.idade === 'kota' ? 0 : 1]), v: 'formal' }, { t: this.af(F.CUMPRE[q].solto[1]), v: 'solto' }, { t: 'Voltar', v: 'raiz' }]; S.txt = 'Hum?'; return;
-      case 'formal': case 'solto': { p.saudou = true; const O = F.OI[q][p.idade] || F.OI[q].adulto; if (r === 'solto' && p.idade === 'kota') { P.muda(e, -0.15); S.txt = diz(F.TROCA.kotaInformal); p.saudou = Math.random() < 0.5; } else if (r === 'formal' && p.idade === 'jovem' && Math.random() < 0.45) { P.muda(e, 0.2); this.mexe(e, POSE.ri, 1.8); S.txt = diz(F.TROCA.jovemFormal); } else { P.muda(e, 0.35); const fm = this.g.n.m.fama?.fala(p.idade); S.txt = fm ? diz([fm]) : diz(O); } if (p.rel >= 0.3 && !p.sabe && Math.random() < 0.75) { p.sabe = true; S.txt = [].concat(S.txt, p.idade === 'kota' ? `Sou ${P.chama(p)}. Aqui todos me conhecem.` : pick([`Chamo-me ${p.nome}. E tu?`, `Eu sou ${p.f === 'f' ? 'a' : 'o'} ${p.nome}, já agora.`])); } break; }
+      case 'formal': case 'solto': { p.saudou = true; const O = F.OI[q][p.idade] || F.OI[q].adulto; if (r === 'solto' && p.idade === 'kota') { P.muda(e, -0.15); S.txt = diz(F.TROCA.kotaInformal); p.saudou = Math.random() < 0.5; } else if (r === 'formal' && p.idade === 'jovem' && Math.random() < 0.45) { P.muda(e, 0.2); this.mexe(e, POSE.ri, 1.8); S.txt = diz(F.TROCA.jovemFormal); } else { P.muda(e, 0.35); const fm = this.g.n.m.fama?.fala(p.idade); S.txt = fm ? diz([fm]) : diz(O); } if (p.rel >= 0.3 && !p.sabe && Math.random() < 0.75) { p.sabe = true; S.txt = [].concat(S.txt, p.idade === 'kota' ? `Sou ${P.chama(p)}. Aqui todos me conhecem.` : pick([`Chamo-me ${p.nome}. E tu?`, `Eu sou ${p.f === 'f' ? 'a' : 'o'} ${p.nome}. E tu?`])); if (p.idade !== 'kota') { S.ops = [{ t: this.af('Sou {a|o} {nome}', null), v: () => { P.muda(e, 0.15); S.txt = diz(['{nome}! Não me vou esquecer.', 'Muito gosto, {nome}.', '{nome}? Que nome bonito!', 'Então estamos apresentados, {nome}.']); if (!e.favor && !p.amor) this.puxa(S, S.txt); } }, { t: 'Depois digo', v: () => { S.txt = diz(['Hum, que mistério!', 'Está bem. Eu espero.', 'Segredo? Vou descobrir na mesma.']); } }]; return; } } else if (p.saudou && !p.amor && !e.favor && p.rel > -0.2 && Math.random() < (p.oficio ? 0.35 : 0.62) && this.puxa(S, S.txt)) return; break; }
       case 'desculpa': { const c = clamp(0.35 + P.traco(p, 4) * 0.5 + (p.pediu || 0) * 0.2 - (p.lembra.bateu ? 0.25 : 0), 0.1, 0.95); p.pediu = (p.pediu || 0) + 1; if (Math.random() < c) { p.rel = Math.max(p.rel, 0.1); P.muda(e, 0.1, 'desculpa'); S.txt = diz(F.DESCULPA.sim); } else { P.muda(e, 0.2); S.txt = diz(F.DESCULPA.nao); S.fim = true; } return; }
+      case 'papo': if (!this.puxa(S)) S.txt = this.novidade(e, p); return;
       case 'novas': S.txt = this.novidade(e, p); break;
       case 'conta': S.txt = diz(F.OFICIO[p.oficio].conta); P.muda(e, 0.1); break;
       case 'vias': { const J = g.player.pos, L = sitios(g, J.x, J.z, 6), m = g.goalM; S.txt = diz(['Para onde queres ir?', 'Diz só o sítio.', 'Onde é que queres chegar?']); S.ops = L.map(s => ({ t: s.nome, v: () => this.via(S, s) })); if (m) S.ops.unshift({ t: 'O sítio da missão', v: () => this.via(S, { x: m[0], z: m[1], nome: 'Sítio da missão', k: null }) }); S.ops = [...S.ops.slice(0, 6), { t: 'Deixa estar', v: 'raiz' }]; return; }
@@ -95,6 +97,15 @@ export class Conversa {
     }
     if (S.txt) { if (!e.pq) this.mexe(e, POSE.conversa, 2.4); this.cansa(S); }
   }
+  // A pessoa puxa um assunto: pergunta uma coisa, ouve a resposta e guarda-a para a próxima vez (gente/papo.js)
+  puxa(S, antes) {
+    const { e, p } = S, A = this.P?.escolhe(p, this.g.sky.hour, this.ja ||= []); if (!A) return false; this.ja.push(A.id); if (this.ja.length > 14) this.ja.shift(); p.assuntos[A.id] = -1; S.txt = [].concat(antes || [], this.af(A.a, e)); this.tom(e, A.a); this.responder(S, A, A.o, 0); return true;
+  }
+  responder(S, A, o, fundo) {
+    const { e, p } = S; S.ops = o.map(([t, k, r, mais], i) => ({ t: this.af(t, null), v: () => { if (!fundo) { p.assuntos[A.id] = i; p.fio = { id: A.id, i }; } this.G.pes.muda(e, k, k > 0 ? 'papo' : ''); S.txt = this.af(r, e); this.tom(e, r); if (mais) this.responder(S, A, mais, 1); else { p.saudou = true; this.cansa(S); } } }));
+  }
+  // O corpo acompanha o que se diz: ri-se, discute ou só conversa
+  tom(e, t) { if (/^Ah, ah|Ah!|Génio|^Ufa/.test(t)) { this.mexe(e, POSE.ri, 1.9); if (/^Ah, ah/.test(t)) this.riso(e); } else if (/^(Xé|Aka|Aiué|Mentira)/.test(t)) this.mexe(e, POSE.discute, 1.5); else if (!e.pq) this.mexe(e, POSE.conversa, 2.2); }
   tres(L) { const a = []; for (let k = 0; k < 12 && a.length < 3; k++) { const t = tira(L); if (!a.includes(t)) a.push(t); } return a; }
   piada(usadas) { const L = F.PIADAS.map((_, i) => i).filter(i => !usadas.includes(i) && i !== this.ultP); return this.ultP = L.length ? pick(L) : (Math.random() * F.PIADAS.length) | 0; }
   riso(e) { const a = this.g.audio; if (a.voz) return a.voz('riso', e.pos.x, e.pos.y + 1.6, e.pos.z, e.mulher ? 1.25 : 0.95); const f = e.mulher ? 330 : 190; for (let k = 0; k < 4; k++) k || a.toca?.(e.mulher ? 'w_murm_f' : 'w_murm_m', { v: 0.35 }); }
@@ -142,7 +153,7 @@ export class Conversa {
 
   // ---------- Câmara e corpo do jogador durante a conversa ----------
   // Por cima do ombro, com a cara da outra pessoa no meio
-  plano(P, A) { const e = this.com || this.ult, J = this.g.player; if (!e) return 42; this.ult = e; const x = e.pos.x - J.pos.x, z = e.pos.z - J.pos.z, d = hypot(x, z) || 1, s = x / d, c = z / d, h = e.senta || e.pk === POSE.chao ? 0.92 : 1.36 * (e.escala || 1); P.set(J.pos.x - c * 0.66 - s * 1.05, J.pos.y + 1.66, J.pos.z + s * 0.66 - c * 1.05); A.set(e.pos.x + c * 0.1, e.pos.y + h, e.pos.z - s * 0.1); return 43; }
+  plano(P, A) { const e = this.com || this.ult, J = this.g.player; if (!e) return 42; this.ult = e; const x = e.pos.x - J.pos.x, z = e.pos.z - J.pos.z, d = hypot(x, z) || 1, s = x / d, c = z / d, h = e.senta || e.pk === POSE.chao ? 0.92 : 1.37 * (e.escala || 1); P.set(J.pos.x - c * 0.84 - s * 0.78, J.pos.y + 1.6, J.pos.z + s * 0.84 - c * 0.78); A.set(e.pos.x - c * 0.06, e.pos.y + h, e.pos.z + s * 0.06); return 38; }
   update(dt) {
     const e = this.com, g = this.g, J = g.player; if (!e) return; if (e.gone || J.car || e.st !== 'idle') { const c = g.n.falando; c?.ok?.(false); c?.desiste?.(); return; } const x = e.pos.x - J.pos.x, z = e.pos.z - J.pos.z, d = hypot(x, z), a = atan2(x, z); J.yaw = dampAngle(J.yaw, a, 7, dt); J.cam.yaw = dampAngle(J.cam.yaw, a, 4, dt); if (d < 0.86 && !e.senta && !e.preso) { const k = (0.86 - d) * Math.min(1, dt * 4) / (d || 1); J.pos.x -= x * k; J.pos.z -= z * k; }
   }

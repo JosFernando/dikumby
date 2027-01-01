@@ -8,6 +8,7 @@ import { rng, clamp, fbm, hash2 } from './util.js';
 import { OX, OZ, FX, FZ, LADO, plano } from './mapa.js';
 import { tapaLinha } from './linha/traco.js';
 import { ocupado, pisado } from './beira.js';
+import { FLOR } from './brio.js';
 
 const UV = 0.055, FOLHA = [[UV, UV], [1 - UV, UV], [1 - UV, 1 - UV], [UV, 1 - UV]], BRANCO = [0.02, 0.98];
 // Copa: cartões de folhas virados para todos os lados, mais escuros por dentro e por baixo
@@ -46,7 +47,7 @@ class Plantas {
     const max = { palms: 190, trees: Math.round(200 + R), baobabs: 26 }, matL = { palms: M.palmL, trees: M.leafL, baobabs: M.leafL }, matP = { palms: [M.tronco, M.palm], trees: [M.tronco, M.leaf], baobabs: [M.tronco, M.leaf] };
     for (const k of ['palms', 'trees', 'baobabs']) {
       const L = c[k], n = L.length; if (!n) continue; const T = { k, L, n, mov: null, vaga: new Int16Array(n).fill(-1), ult: [], bm: [], bj: new Uint16Array(n), mat: new Float32Array(n * 16), cor: new Float32Array(n * 3), cel: new Map(), max: Math.min(max[k], n) }; this.tipos.push(T);
-      L.forEach((p, i) => { const h = acaso(p[0], p[2]); Qt.setFromAxisAngle(Y, h * 6.28); M4.compose(P.set(p[0], p[1], p[2]), Qt, S.set(p[3], p[3] * (0.9 + h * 0.25), p[3])).toArray(T.mat, i * 16); T.cor.set([0.8 + h * 0.4, 0.85 + h * 0.25, 0.75 + h * 0.3], i * 3); const q = this.cela(p[0], p[2]); (T.cel.get(q) || T.cel.set(q, []).get(q)).push(i); });
+      L.forEach((p, i) => { const h = acaso(p[0], p[2]); Qt.setFromAxisAngle(Y, h * 6.28); M4.compose(P.set(p[0], p[1], p[2]), Qt, S.set(p[3], p[3] * (0.9 + h * 0.25), p[3])).toArray(T.mat, i * 16); const fl = FLOR[p[4] || 0]; T.cor.set(fl ? [fl[0] * (0.85 + h * 0.3), fl[1] * (0.85 + h * 0.3), fl[2] * (0.85 + h * 0.3)] : [0.8 + h * 0.4, 0.85 + h * 0.25, 0.75 + h * 0.3], i * 3); const q = this.cela(p[0], p[2]); (T.cel.get(q) || T.cel.set(q, []).get(q)).push(i); });
       T.perto = G[k].perto.map((g, a) => { const m = new THREE.InstancedMesh(g.build(), matP[k][a], T.max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (a) { m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; cena.add(m); return m; });
       // Ao longe: blocos parados de 320 m
       const geo = G[k].longe.build(), B = new Map(); L.forEach((p, i) => { const q = Math.floor((p[0] - OX) / 320) * 32 + Math.floor((p[2] - OZ) / 320); (B.get(q) || B.set(q, []).get(q)).push(i); });
