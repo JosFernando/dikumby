@@ -39,7 +39,7 @@ export class Piloto extends Driver {
     /* volante: aponta a um ponto da linha mais à frente quanto mais depressa se vai */
     const A = ponto(P, w.s + 4.2 + sp * 0.4, this.lado, this.q), dx = A.x - x0, dz = A.z - z0, lx = dx * fz - dz * fx, lz = dx * fx + dz * fz, L = hypot(dx, dz) || 1, al = atan2(lx, lz);
     if (this.tras_ > 0) { this.tras_ -= dt; c.throttle = 0; c.brake = 0.75; c.steer = -sign(al || 1) * 0.9; return; } c.steer = this.vira(al, L, sp, w);
-    this.vt = vt; const er = vt - sp; c.throttle = er > 0 ? clamp(er * 0.7, 0, 1) : 0; c.brake = er < -0.4 && sp > 0.4 ? clamp(-er * 0.34, 0, 1) : 0; if (abs(al) > 0.5) c.throttle = min(c.throttle, 0.45); let sr = 0; for (const q of v.wheels) if (q.driven) sr = max(sr, abs(q.sr)); if (sr > 1.2 && sp > 4) c.throttle *= 0.55;
+    this.vt = vt; const er = vt - sp; c.throttle = er > 0 ? clamp(er * 0.7, 0, 1) : 0; c.brake = er < -0.4 && sp > 0.4 ? clamp(-er * 0.34, 0, 1) : 0; if (abs(al) > 0.5) c.throttle = min(c.throttle, 0.45); let sr = 0; for (const q of v.wheels) if (q.driven) sr = max(sr, abs(q.sr)); if (sr > 1.2 && sp > 4) c.throttle *= this.recta ? 0.9 : 0.55;
     if (this.arranque > 0) { this.arranque -= dt; c.throttle = min(c.throttle, 0.75); }
     /* nitro: só numa recta comprida, e quem vem atrás gasta-o primeiro */
     let recta = true; for (let j = 0; j < 22; j += 3) if (P.v[P.i_(w.i + j)] * k < sp + 7) { recta = false; break; } if (recta && !o && v.nitro > (this.usa ? 0.05 : 1.05 - this.o.nitro * 0.6 - (this.fio > 1 ? 0.25 : 0))) { c.nitro = c.throttle > 0.6; this.usa = c.nitro; } else this.usa = false;

@@ -8,7 +8,7 @@ export class Cena {
   // Quem mexe na rádio a meio de um momento forte quer ouvi-la: a banda sonora dá-lhe lugar até esse momento acabar
   larga() { if (this.forte) this.larguei = this.uso; }
   escolhe() {
-    const g = this.g, M = this.M, n = g.n, h = g.sky?.hour ?? 12; if (g.state === 'menu') return 'menu'; if (g.state !== 'play' || g.paused || M.A.som?.cena === false) return null; if (n.m.corridas?.prova) return 'corrida'; const q = n.m.missoes?.m?.q; if (q && /^assalto/.test(q.id || '')) return 'assalto'; if (M.modo) return null; const l = g.police?.level || 0;
+    const g = this.g, M = this.M, n = g.n, h = g.sky?.hour ?? 12; if (g.state === 'menu') return 'menu'; if (g.state !== 'play' || g.paused || M.A.som?.cena === false) return null; if (n.m.corridas?.prova || n.m.autodromo?.maq?.prova) return 'corrida'; const q = n.m.missoes?.m?.q; if (q && /^assalto/.test(q.id || '')) return 'assalto'; if (M.modo) return null; const l = g.police?.level || 0;
     if (l >= 2 && !g.police.zona || l >= 2 && this.uso === 'fuga') return 'fuga'; if (n.dentro || (M.ligadas || []).some(c => c.v > 0.12)) return null; if (h > 5.4 && h < 6.9) return 'nascer'; if (h > 20.5 || h < 3.5) return 'noite'; return null;
   }
   // Uma faixa calma toca uma vez e depois deixa ouvir a cidade

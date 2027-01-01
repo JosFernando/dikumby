@@ -1,4 +1,4 @@
-// Gente com muito kumbu: sete pessoas ricas com rotina, seguranças armados e carro com motorista (js/ricos/gente.js). Pode-se falar com elas,
+// Gente com muito kumbu: doze pessoas ricas com rotina, seguranças armados e carro com motorista (js/ricos/gente.js). Pode-se falar com elas,
 // pedir trabalho e ganhar-lhes a confiança; ou assaltá-las, peça a peça, e ficar com o que trazem. Os seguranças vêem quem se chega de
 // mais ou traz arma na mão, avisam duas vezes e só depois agem. Quem foi assaltado lembra-se da cara, reforça a guarda e manda cobrar.
 import * as THREE from 'three';
@@ -49,7 +49,7 @@ export default class Ricos {
     const g = this.g, n = this.n, F = g.focus, A = this.A, ocupado = g.missions.run || n.act; if ((this.tm -= 0.5) < 0) { this.tm = 3; this.marcas(); }
     if (A) { const d = hypot(A.P.x - F.x, A.P.z - F.z), longe = min(d, A.d ?? d) > PERDE, h = g.sky.hour; if (longe || (A.acaba && !this.vista(A)) || (ocupado && A.fase === 'calma' && !this.vista(A))) return this.desfaz(A); if (A.fase === 'calma' && (h > A.ate || h < 7) && !n.falando) this.embora(A); return; }
     if (ocupado || g.cut || g.dying) return; if (!this.B) this.cobranca(); let b = -1, m = 210, o = null; for (let i = 0; i < RICOS.length; i++) { const q = this.agora(i); if (!q || q.ate - g.sky.hour < 0.25) continue; const d = hypot(q.P.x - F.x, q.P.z - F.z); if (d < m) { m = d; b = i; o = q; } } if (b < 0) return;
-    const R = RICOS[b], pronta = [R.look, 'segrico', 'segrica'].map(l => temMalha(l, 12)).every(Boolean); if (m > VER || m < 14 || g.traffic.visible(o.P.x, o.P.y + 1, o.P.z) || (!pronta && m > 45)) return; this.poe(b, o);
+    const R = RICOS[b], pronta = [R.look, 'segrico', 'segrica'].map(l => temMalha(l, 12)).every(Boolean); if (m > VER || m < 14 || (!o.P.festa || m < 48) && g.traffic.visible(o.P.x, o.P.y + 1, o.P.z) /* na festa, a esta distância, é mais uma pessoa entre muitas */ || (!pronta && m > 45)) return; this.poe(b, o);
   }
   vista(A) { const g = this.g; return [A.e, ...A.S, A.v].some(q => q && !q.gone && !q.removed && g.traffic.visible(q.pos.x, q.pos.y + 1, q.pos.z)); }
   marcas() { const n = this.n; RICOS.forEach((R, i) => { const A = this.A?.R === R ? this.A : null, o = A ? (/^(calma|aviso|alarme|rendido)$/.test(A.fase) ? { P: A.P } : null) : this.agora(i); n.marca('rico:' + R.id, o && { x: o.P.x, z: o.P.z, nome: R.quem, letra: 'R', cor: '#b8862a', longe: 340 }); }); }
@@ -58,7 +58,7 @@ export default class Ricos {
   poe(i, T) {
     const g = this.g, c = g.city, R = RICOS[i], s = this.est(R.id), P = T.P, S = SPECS[R.carro[0]], yaw = atan2(P.dx, P.dz), rx = -P.dz, rz = P.dx; let K = null;
     for (const u of [0, 6, -6, 12, -12, 17, -17]) { const x = P.m.x + P.dx * u + rx * P.lat, z = P.m.z + P.dz * u + rz * P.lat, E = g.traffic.roads.nearestEdge(x, z), y = c.ground(x, z), h = S.L / 2 + 0.7; if (!E || abs(E.d - P.lat) > 0.9 || abs(y - P.y) > 0.7 || g.traffic.encostado(x - P.dx * h, z - P.dz * h, P.dx, P.dz, h * 2, S.W / 2) || !this.n.m.lei?.cabe(x, y, z, yaw, S)) continue; K = { x, y, z }; break; }
-    if (!K && ++this.falhas < 4) return null; this.falhas = 0; const q = (K && c.acha(K.x + rx * (S.W / 2 + 2.5), K.z + rz * (S.W / 2 + 2.5), 0.9, 2.6, 0.3)) || P, y0 = K ? atan2(K.x - q.x, K.z - q.z) : P.yaw, X = q.x, Z = q.z, lua = i % 2;
+    if (!K && !P.festa && ++this.falhas < 4) return null; this.falhas = 0; const q = (K && c.acha(K.x + rx * (S.W / 2 + 2.5), K.z + rz * (S.W / 2 + 2.5), 0.9, 2.6, 0.3)) || P, y0 = K ? atan2(K.x - q.x, K.z - q.z) : P.yaw, X = q.x, Z = q.z, lua = i % 2;
     const pessoa = (x, z, a, look, v, esc) => { const e = g.peds.spawn({ pos: V(x, c.ground(x, z), z), look, set: { keep: true, st: 'idle', yaw: a, wt: 1e9, variante: v, ...(esc && { escala: esc }) } }); if (!e) return null; e.yaw = a; e.po = { x, z, yaw: a }; e.ia = posto(e); return e; };
     /* quem já lá estava a conversar dá o lugar: isto acontece sempre fora da vista */ for (const o of g.peds.emRedor(X, Z, 4.2, [])) if (!o.keep && !o.officer && !o.friend && !o.intocavel || o.roda && !o.keep) g.peds.remove(o);
     const e = pessoa(X, Z, y0, R.look, 0); if (!e) return null; e.rico = R; e.tipo = 'formal'; const L = [], quantos = min(g.tel ? 2 : 4, R.segs + s.mais + (this.dia - this.alerta < 1 ? 1 : 0));

@@ -1,9 +1,9 @@
-// Quem tem muito kumbu em Luanda: sete pessoas inventadas, cada uma com o seu feitio, os seus seguranças e o seu carro com motorista.
+// Quem tem muito kumbu em Luanda: doze pessoas inventadas, cada uma com o seu feitio, os seus seguranças e o seu carro com motorista.
 // O dia delas está escrito aqui: a mesma hora do mesmo dia dá o mesmo sítio a toda a gente. Quem as põe na rua é js/mod/ricos.js.
 import { PLACES } from '../mapa.js';
 import { meioDaRua } from '../acontece/base.js';
 import { rng, TAU } from '../util.js';
-const { hypot, cos, sin, abs, atan2, min } = Math;
+const { hypot, cos, sin, abs, atan2, min, PI } = Math;
 
 // jeito: frio (nunca corre nem pede), medroso (foge e dá tudo), duro (também tem arma), esperto (entrega uma imitação), generoso (manda baixar as armas)
 export const RICOS = [
@@ -21,6 +21,16 @@ export const RICOS = [
     ola: ['Mô wi! Hoje há festa, ouviste?', 'Fala. Mas fala com ritmo.', 'Se é para entrar de borla, a resposta é não.'], sabe: ['Na noite, quem fala muito dorme cedo.', 'Paga bem ao DJ e trata bem a porta.'] },
   { id: 'leopoldo', nome: 'Kota Leopoldo', quem: 'Leopoldo, dos terrenos', look: 'rico7', jeito: 'generoso', carro: ['suv', '#8a7a55'], segs: 1, kz: [5000, 8000], bens: ['relogio', 'fio'],
     ola: ['Bom dia! A família está boa?', 'Chega aqui. Já comeste hoje?', 'Senta… ah, não há cadeira. Fala.'], sabe: ['Terra não foge. Compra terra.', 'O meu avô dizia: malembe-malembe.'] },
+  { id: 'constanca', nome: 'Dona Constança', quem: 'Constança Mbala, dona de camiões', look: 'rica8', jeito: 'duro', carro: ['bravo', '#4d5a3c'], segs: 2, kz: [5500, 9000], bens: ['relogio', 'pasta'],
+    ola: ['Diz rápido, que tenho camiões a sair.', 'Bom dia. Conduzes pesados? Não? Pena.', 'Estrada má não me assusta. Conversa fiada, sim.'], sabe: ['Comprei o primeiro camião a prestações.', 'Quem não faz a revisão, faz a pé.'] },
+  { id: 'edgar', nome: 'Mano Edgar', quem: 'Edgar Tchipenda, produtor de música', look: 'rico8', jeito: 'generoso', carro: ['trovoada', '#2b2b30'], segs: 3, kz: [7000, 11000], bens: ['fio', 'relogio', 'fone'],
+    ola: ['Cantas? Toda a gente canta. Canta lá.', 'Ouve este beat na minha cabeça… Esquece.', 'Wi! Tens cara de refrão.'], sabe: ['Um êxito são três anos e três minutos.', 'Assina só o que leste até ao fim.'] },
+  { id: 'ilda', nome: 'Mana Ilda', quem: 'Ilda Camussamba, dona de ginásios', look: 'rica9', jeito: 'frio', carro: ['raio', '#f2efe6'], segs: 1, kz: [4500, 7500], bens: ['oculos', 'fone'],
+    ola: ['Costas direitas! Assim. Agora fala.', 'Já fizeste a tua corrida de hoje?', 'Bom dia. Eu estou de pé desde as quatro.'], sabe: ['Um bocado por dia. Todos os dias.', 'Água, sono e contas em ordem.'] },
+  { id: 'tome', nome: 'Kota Tomé', quem: 'Tomé Kangamba, das pedreiras', look: 'rico9', jeito: 'duro', carro: ['fortaleza', '#3b3f3a'], segs: 3, kz: [6500, 10500], bens: ['anel', 'relogio', 'fio'],
+    ola: ['Fala. Mas fala com peso.', 'Metade dos prédios daqui saiu das minhas pedras.', 'Jovem, cuidado com o pé. Isto é granito.'], sabe: ['Pedra parte-se com jeito, não com força.', 'Paga aos teus antes de te pagares a ti.'] },
+  { id: 'sheila', nome: 'Sheila Mukuna', quem: 'Sheila Mukuna, apresentadora', look: 'rica10', jeito: 'esperto', carro: ['batuque', '#c8321f'], segs: 2, kz: [5000, 8500], bens: ['oculos', 'anel', 'fone'],
+    ola: ['Estamos no ar! Estou a brincar. Diz.', 'Conheces-me da televisão, não é?', 'Fotografia? Só do lado esquerdo.'], sabe: ['Sorri sempre para a câmara que não vês.', 'Fala menos do que sabes.'] },
 ];
 export const RICO = Object.fromEntries(RICOS.map(r => [r.id, r]));
 
@@ -43,11 +53,13 @@ const TURNOS = [[8, 12.2], [13.2, 17.8], [18.6, 23.4]], FORA = [[1255, -601, 125
 // O ponto da rua mais perto, longe das pontas: há ruas de mais de um quilómetro, e o meio delas fica noutro bairro
 const troco = (c, E) => { const e = E.e, a = e.pts[0], b = e.pts[e.pts.length - 1], l = hypot(E.dx, E.dz) || 1; return min(hypot(E.x - a[0], E.z - a[2]), hypot(E.x - b[0], E.z - b[2])) < 26 ? null : { x: E.x, z: E.z, y: c.ground(E.x, E.z), dx: E.dx / l, dz: E.dz / l, hw: e.hw }; };
 // A pessoa i, neste dia e a esta hora: { k: sítio, ate: hora a que se vai embora } ou null se está em casa
-export function turno(i, dia, h) { const t = TURNOS.findIndex(([a, b]) => h >= a && h < b); return t < 0 || (i + dia + t) % 3 === 2 ? null : { t, k: ONDE[(i * 3 + t * 5 + dia * 2) % ONDE.length], ate: TURNOS[t][1] }; }
+// Quem recebe na Noite das Máquinas (js/pista/maquinas.js), no autódromo: uma pessoa por noite
+export const convida = dia => ((dia * 5 + 1) % RICOS.length + RICOS.length) % RICOS.length;
+export function turno(i, dia, h) { const t = TURNOS.findIndex(([a, b]) => h >= a && h < b); if (t === 2 && i === convida(dia)) return h < 19.4 ? null : { t, k: 'maquinas', ate: TURNOS[2][1] }; return t < 0 || (i + dia + t) % 3 === 2 ? null : { t, k: ONDE[(i * 3 + t * 5 + dia * 2) % ONDE.length], ate: TURNOS[t][1] }; }
 // O passeio onde estão: meio de uma rua perto do sítio, com lugar para o carro encostar à direita. Igual para toda a gente
 const ruas = new Map();
 export function rua(g, k) {
-  if (ruas.has(k)) return ruas.get(k); const c = g.city, R = g.traffic.roads, P = PLACES[k], r = rng(9001 + ONDE.indexOf(k) * 131); let b = null;
+  if (ruas.has(k)) return ruas.get(k); if (k === 'maquinas') { /* na via das boxes, à frente do seu carro; aí não há rua nem carro à espera */ const x = 1513.1, z = 505.6, y = g.city.ground(x, z), b = { k, x, z, y, m: { x, z, y, dx: 0, dz: 1, hw: 5 }, dx: 0, dz: 1, lat: 99, yaw: PI * 0.62, nome: 'Autódromo da Banda', festa: true }; ruas.set(k, b); return b; } const c = g.city, R = g.traffic.roads, P = PLACES[k], r = rng(9001 + ONDE.indexOf(k) * 131); let b = null;
   for (let j = 0; j < 70 && !b; j++) {
     const a = r() * TAU, d = 12 + r() * 70 + j * 1.6, s = r() < 0.5 ? 1 : -1, x = P.x + cos(a) * d, z = P.z + sin(a) * d, E = R.nearestEdge(x, z), m = E && !E.e.dirt && E.e.hw >= 4 && E.e.hw < 11 && (E.e.len || 99) > 30 && (E.e.len > 160 ? troco(c, E) : meioDaRua(c, E.e)); if (!m || c.sagrado?.(m.x, m.z, 34) || FORA.some(f => hypot(m.x - f[0], m.z - f[1]) < f[2]) || hypot(m.x - P.x, m.z - P.z) > 190) continue;
     const dx = m.dx * s, dz = m.dz * s, off = R.offset(E.e, (E.e.ln || 1) - 1), larga = m.hw - off > 2.9, lat = larga ? m.hw - 1.12 : m.hw + 0.62, L = lat + 3.5; if (j < 40 && !larga && m.hw < 5) continue; const q = c.acha(m.x - dz * L, m.z + dx * L, 1.3, 2.4, 0.3); if (!q) continue; const y = c.ground(q.x, q.z); if (abs(y - m.y) > 0.7) continue; b = { k, x: q.x, z: q.z, y, m, dx, dz, lat, yaw: atan2(m.x - q.x, m.z - q.z), nome: g.rede?.lugar?.(m.x, m.z) || '' };
