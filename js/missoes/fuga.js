@@ -11,13 +11,13 @@ import { col } from '../geo.js';
 import { clamp, smooth } from '../util.js';
 import { POSE } from '../gente/poses.js';
 import { gesto } from '../gente/gestos.js';
-import { mao } from '../gente/maos.js';
 import { lugarPara } from '../carros/sentado.js';
 import { ALTO, brilho, comVista, naSala, paraRua, paraSala, passeia, semFicarDentro, V } from './luz_ajuda.js';
 import { aoLado, aoLadoDoDede, banda, comprometido, diz, espalha, ponto, tira, DED, JOA, LUE } from './golpe.js';
 import { fogueira, gradeDaVala, P0, palco, poeGrade, VALA } from './fuga_sitios.js';
 import { Vigias } from './vigias.js';
 import { cil } from './guiao.js';
+import { abana, mergulha, prova } from './provador.js';
 import { zona as bairroDe } from '../mapa.js';
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, NORTE = PI, SUL = 0, LESTE = PI / 2, OESTE = -PI / 2;
 const BON = 'Guarda Bonifácio', TOM = 'Guarda Tomás', BET = 'Tio Beto', TOR = 'Guarda da torre', CAC = 'Mestre Cacusso', AGE = 'Agente', RUA = { x: 1255, z: -598.5, yaw: 0 }, BEGE = '#e6e2d8';
@@ -36,12 +36,6 @@ const nome = m => m.n.nome?.() || 'mano';
 
 // ---------- 1. A marmita ----------
 const MESA = { x: 1253.3, z: -600.7 }, BARRIL = { x: 1264.4, z: -597.6 };
-// As poses do Bonifácio: prova com a mão, como se come o funge (tigela, boca, mastiga), e depois abana a boca com as duas
-const F0 = V(), L0 = V(), A0 = V(), A1 = V(), P1 = V(), D1 = V(), BO = V(), rumoDe = b => { const y = b.root.rotation.y; F0.set(sin(y), 0, cos(y)); L0.set(cos(y), 0, -sin(y)); }, eixo = (o, f, l, u) => o.set(F0.x * f + L0.x * l, u, F0.z * f + L0.z * l).normalize();
-const prova = (m, e, T) => { let t = 0; const bola = m.coisa(g => g.sphere(0, 0, 0, 0.021, 0.019, 0.021, col('#e9dcc0'), null, 8, 6), 0, 0, 0); bola.position.set(0.03, -0.152, 0.014); e.b?.bones[10].add(bola); e.aposPose = (b, dt) => { t += dt; rumoDe(b); const v = smooth(0.45, 0.95, t), d = smooth(1.45, 1.95, t); b.bones[1].rotateX(0.2 * (1 - v)); if (t > 1.25) { bola.visible = false; b.bones[4].rotateX(sin(t * 15) * 0.04 * (1 - smooth(2.7, 3.2, t))); } b.bones[4].localToWorld(BO.set(0, 0.05, 0.125)); eixo(D1, 0.8 - 1.3 * v, 0.1 + 0.62 * v, -0.6 + 1.0 * v); eixo(P1, -0.2 - 0.5 * v, 0.4 - 0.55 * v, -0.75 + 1.05 * v); A0.set(T.x, T.y, T.z).lerp(BO, v).addScaledVector(D1, -0.1); A0.y += sin(v * PI) * 0.06; const r = b.root.position; A1.set(r.x + F0.x * 0.3 - L0.x * 0.13, r.y + 1.1, r.z + F0.z * 0.3 - L0.z * 0.13); mao(b, 'D', A0.lerp(A1, d), smooth(0, 0.2, t), P1, D1, 0.8); }; };
-const abana = e => { let t = 0; e.aposPose = (b, dt) => { t += dt; rumoDe(b); const w = smooth(0, 0.15, t); b.bones[4].rotateY(sin(t * 13) * 0.17 * w); b.bones[1].rotateX(-0.07 * w); b.bones[4].localToWorld(BO.set(0, 0.03, 0.115)); for (const [q, s] of [['D', -1], ['E', 1]]) { const k = sin(t * 23 + s); A0.copy(BO).addScaledVector(F0, 0.15 + 0.035 * k).addScaledVector(L0, s * 0.1); A0.y += -0.07 + 0.05 * k; mao(b, q, A0, w, eixo(P1, -0.85, -s * 0.3, -0.2), eixo(D1, 0.12, -s * 0.5, 0.85), 0.9); } }; };
-// Cabeça no barril: dobra-se pela cintura e fica
-const mergulha = (m, e) => { let k = 0; e.yaw = LESTE; e.aposPose = b => { k = min(1, k + 0.05); const s = sin(m.g.time * 7) * 0.05 * k; b.bones[1].rotation.x += 0.8 * k + s; b.bones[2].rotation.x += 0.55 * k; b.bones[4].rotation.x += 0.35 * k; }; };
 async function levaMarmita(m) {
   const { g, p } = m, jo = m.quem; m.semPolicia(); const M0 = m.coisa(marmita, p.pos.x, p.pos.y, p.pos.z); if (jo && !jo.gone && m.dist(jo) < 9) { m.comCoisa(jo, M0); m.junto(m.fala(JOA, 'Leva direitinha, que o calulu entorna.')); await m.recebe(jo, M0, { texto: 'Receber a marmita', r: 2, alt: 1.6, txt: 'Recebe a marmita da Mamã Joaquina' }); } else m.leva(M0, 'maos'); m.obj(''); await m.fala(JOA, 'E não a abras no caminho. Queima os olhos.');
   let bon, tom, fila; const mx = MESA.x, mz = MESA.z, bx = BARRIL.x, bz = BARRIL.z, y = m.chao(mx, mz);

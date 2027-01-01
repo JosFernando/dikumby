@@ -51,8 +51,8 @@ export class Concha {
   constructor(c, bola, tacho, lata, { vezes = 2, seg = 2.2, servir, som } = {}) { Object.assign(this, { c, bola, tacho, lata, vezes, seg, servir, som }); this.p0 = c.position.clone(); this.q0 = c.quaternion.clone(); this.t = 0; this.n = 0; bola.removeFromParent(); c.add(bola); bola.position.set(0, 0, 0); bola.visible = false; }
   passo(b, dt) {
     if (this.feito) return; const t = this.t += dt, T0 = 0.55, T = T0 + this.seg * this.vezes, fim = T + 0.75; eixos(b); const w = smooth(0, 0.42, t) * (1 - smooth(fim - 0.4, fim, t)), k = clamp((t - T0) / this.seg, 0, this.vezes), i = min(this.vezes - 1, floor(k)), f = k - i, u = smooth(0.2, 0.5, f) * (1 - smooth(0.8, 1, f)), v = smooth(0.48, 0.6, f) * (1 - smooth(0.76, 0.86, f)), mexe = smooth(0, 0.05, f) * (1 - smooth(0.16, 0.24, f));
-    C.lerpVectors(this.tacho, this.lata, u); C.y += sin(PI * u) * 0.1 + 0.11 * u; C.addScaledVector(E, sin(f * 40) * 0.022 * mexe).addScaledVector(F, cos(f * 40) * 0.022 * mexe); const a = smooth(0, 0.5, t) * (1 - smooth(T, fim - 0.35, t)); this.c.position.lerpVectors(this.p0, C, a);
-    B.copy(CIMA).multiplyScalar(lerp(0.95, 0.42, v)).addScaledVector(F, -lerp(0.26, 0.92, v)).addScaledVector(E, -0.12).normalize(); QA.setFromUnitVectors(CIMA, B); this.c.quaternion.copy(this.q0).slerp(QA, a); D.copy(CIMA).applyQuaternion(this.c.quaternion); inclina(b, 0.2 * w + 0.05 * u * w); A.copy(this.c.position).addScaledVector(D, 0.205).addScaledVector(E, -0.022);
+    C.lerpVectors(this.tacho, this.lata, u); C.y += sin(PI * u) * 0.1 + 0.055 * u; C.addScaledVector(E, sin(f * 40) * 0.022 * mexe).addScaledVector(F, cos(f * 40) * 0.022 * mexe); const a = smooth(0, 0.5, t) * (1 - smooth(T, fim - 0.35, t)); this.c.position.lerpVectors(this.p0, C, a);
+    B.copy(CIMA).multiplyScalar(lerp(0.95, 0.42, v)).addScaledVector(F, -lerp(0.26, 0.92, v)).addScaledVector(E, -0.12).normalize(); QA.setFromUnitVectors(CIMA, B); this.c.quaternion.copy(this.q0).slerp(QA, a); D.copy(CIMA).applyQuaternion(this.c.quaternion); inclina(b, 0.2 * w + 0.05 * u * w); A.copy(this.c.position).addScaledVector(D, 0.165).addScaledVector(E, -0.022);
     b.fecha?.((b.fechada || 0) | 2); mao(b, 'D', A, w, P.copy(E), X.crossVectors(E, D), 0.45, true); this.bola.visible = f > 0.17 && f < 0.6 && k < this.vezes; if (f > 0.58 && this.n <= i) { this.n = i + 1; this.som?.(); this.de = i; } if (this.n) this.servir?.((min(1, (f - 0.58) / 0.1) + this.n - 1) / this.vezes); if (t >= fim) { this.servir?.(1); this.feito = true; this.bola.visible = false; this.c.position.copy(this.p0); this.c.quaternion.copy(this.q0); maoLivre(b, 'D'); }
   }
 }
@@ -71,6 +71,10 @@ export class Frasco {
 const PALMA = V(0, -0.088, 0.016);
 export function pendura(o, b, lado = 'D') {
   b.bones[lado === 'D' ? 10 : 7].add(o); o.updateMatrixWorld = function () { A.copy(PALMA).applyMatrix4(this.parent.matrixWorld); this.matrixWorld.makeRotationY(b.root.rotation.y - PI / 2 + (this.meia || 0)); this.matrixWorld.setPosition(A.x, A.y - ALCA, A.z); for (const c of this.children) c.updateMatrixWorld(true); };
+}
+// Ao colo de quem vai sentado num carro: segue a anca, virada para a frente
+export function noColo(o, b, v) {
+  b.bones[0].add(o); o.updateMatrixWorld = function () { A.setFromMatrixPosition(this.parent.matrixWorld); const w = Math.atan2(v.fwd.x, v.fwd.z); this.matrixWorld.makeRotationY(w); this.matrixWorld.setPosition(A.x + sin(w) * 0.3, A.y + 0.1, A.z + cos(w) * 0.3); for (const c of this.children) c.updateMatrixWorld(true); };
 }
 // Larga-a no mundo, no sítio exacto onde está
 export function despendura(m, o) { if (Object.hasOwn(o, 'updateMatrixWorld')) { o.updateMatrixWorld(); delete o.updateMatrixWorld; o.matrixWorld.decompose(A, QA, X); o.removeFromParent(); o.position.copy(A); o.quaternion.copy(QA); m.g.scene.add(o); } return o; }

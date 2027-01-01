@@ -41,6 +41,14 @@ export const ETAPAS = {
     'Porta a porta': 'Entrega a cada vizinha o embrulho que é dela.',
     'A Mamã Joaquina': 'Leva o último embrulho à Mamã Joaquina.',
   },
+  c2m1: {
+    'A marmita': 'Enche as três latas à mesa da Mamã Joaquina, empilha-as e fecha a marmita.',
+    'O candongueiro': 'Apanha um candongueiro até à Comarca, com a marmita ao colo.',
+    'A fila': 'Espera no banco até às três e mostra a marmita ao Guarda Bonifácio.',
+    'A revista': 'Bolsos no tabuleiro, braços abertos e o teu nome no livro das visitas.',
+    'O vidro': 'Passa a marmita à Lueji pelo postigo e ouve o plano.',
+    'A ronda': 'Na rua de trás, conta as voltas do guarda até a noite cair.',
+  },
   // ---------- O golpe e a fuga ----------
   golpe: {
     'O táxi do Dedé': 'Vai ter com o Dedé e vai com ele até à porta do banco.',
