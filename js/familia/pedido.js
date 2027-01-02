@@ -13,18 +13,22 @@ import { troca } from '../gente/troca.js';
 import { Mesa, MESAS } from '../portas/mesa.js';
 import { familia, pessoa, trato } from '../portas/gente.js';
 import { aberta } from '../portas/ramos.js';
+import { G as FG } from '../physics.js';
 import { LISTA } from '../mod/casas.js';
 import { fmtKz, rng } from '../util.js';
 // As lojas onde se trata de tudo o que o pedido leva
 const TRATA = ['fotos', 'livros', 'roupa'];
-const { hypot, min, sin, cos, PI, random } = Math, ENVELOPE = 5000, CARTA = 500, PANO = 2500, GASOSA = 200, pausa = ms => new Promise(r => setTimeout(r, ms)), entre = (h, a, b) => h >= a && h < b;
+const { abs, hypot, max, min, sin, cos, PI, random } = Math, ENVELOPE = 5000, CARTA = 500, PANO = 2500, GASOSA = 200, pausa = ms => new Promise(r => setTimeout(r, ms)), entre = (h, a, b) => h >= a && h < b;
 export const baralha = L => L.map(o => [random(), o]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
 const soma = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
+
+// Da porta ao passeio anda-se a direito, sem muro pelo meio nem um degrau alto à soleira
+const aPe = (g, R, p) => { const e = R.nearestEdge(p.x, p.z), dx = e.x - p.x, dz = e.z - p.z, d = hypot(dx, dz) || 1, f = max(0, d - e.e.hw - 0.3); if (abs(g.city.ground(p.x + p.nx, p.z + p.nz) - p.y) > 0.32) return false; if (g.phys.steps < 3) return true; for (const s of [-0.5, 0, 0.5]) { const x = p.x + p.nx * 0.5 - dz / d * s, z = p.z + p.nz * 0.5 + dx / d * s; if (g.phys.cast(x, p.y + 0.75, z, dx / d, 0, dz / d, f, FG.RAY_STATIC)) return false; } return true; };
 
 // Uma casa a sério perto de z, com sala que chegue para uma mesa e porta virada para a rua. s escolhe entre as mais perto; fora: a que já tem outra família
 export function escolheCasa(g, C, z, s, quantas = 6, fora = -1) {
   const R = g.traffic.roads, L = []; for (const r of [320, 800]) { C.casas.forEach((H, i) => { if (!H.n || H.st === 6 || H.a * H.b < 48 || i === fora) return; const d = hypot(H.x - z.x, H.z - z.z); if (d < 18 || d > r) return; const p = C.entrada(i), e = p && R.nearestEdge(p.x, p.z); if (!e || e.d > 17 || (e.x - p.x) * p.nx + (e.z - p.z) * p.nz < 0) return; L.push([d * 0.25 + e.d * 3, i]); }); if (L.length) break; }
-  if (!L.length) return -1; L.sort((x, y) => x[0] - y[0]); return L[s % min(quantas, L.length)][1];
+  if (!L.length) return -1; L.sort((x, y) => x[0] - y[0]); const k = s % min(quantas, L.length); for (let j = 0; j < L.length; j++) { const i = L[(k + j) % L.length][1]; const p = C.entrada(i, true); if (p && aPe(g, R, p)) return i; } return L[k][1];
 }
 
 export class Pedido {

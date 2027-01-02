@@ -23,6 +23,7 @@ import { LISTA } from '../mod/casas.js';
 import { peca } from '../casas/mobilia.js';
 import { trato } from '../portas/gente.js';
 import { baralha } from './pedido.js';
+import { BEBE, BERCO } from './bebe.js';
 import { el } from '../nucleo.js';
 import { clamp, damp, smooth } from '../util.js';
 const { PI, sin, cos, min, max, hypot, atan2, random, floor, round, abs } = Math, pausa = ms => new Promise(r => setTimeout(r, ms)), pick = L => L[floor(random() * L.length)], E0 = [0, 0, 0, 0], OESTE = -PI / 2;
@@ -135,8 +136,7 @@ export class Filhos {
   }
   // Berço de baloiço com o embrulho lá dentro
   berco(k, s, b, g) {
-    const c = new GB(), m = col('#b98550'), e = shade('#b98550', 0.75); for (const z of [-0.45, 0.45]) { c.cbox(0, 0.42, z, 0.5, 0.36, 0.035, m); for (const x of [-0.24, 0.24]) c.cbox(x, 0.32, z, 0.045, 0.6, 0.045, e); const A = []; for (let i = 0; i <= 8; i++) { const a = (i / 8 - 0.5) * 1.15; A.push([sin(a) * 0.62, 0.64 - cos(a) * 0.62, z]); } c.tube(A, 0.022, 6, e); } for (const x of [-0.25, 0.25]) { c.cbox(x, 0.6, 0, 0.035, 0.035, 0.9, m); c.cbox(x, 0.27, 0, 0.035, 0.035, 0.9, m); for (let i = -4; i <= 4; i++) c.cbox(x, 0.435, i * 0.1, 0.014, 0.32, 0.014, m); } c.cbox(0, 0.26, 0, 0.48, 0.03, 0.88, e); c.cbox(0, 0.31, 0, 0.44, 0.08, 0.84, col('#f6f2e8')); c.sphere(0, 0.36, -0.28, 0.15, 0.045, 0.09, col('#ffffff'), null, 12, 7);
-    const o = b.berco = k.malha(c.build(), g.M.prop, b.x, 0, b.z, b.yaw); o.castShadow = true; const n = new GB(), pele = col(PELES[b.f.p % TONS + 1]), pano = col(b.f.s === 'f' ? '#e8b64a' : '#5fa9b5'); n.sphere(0, 0.09, 0.09, 0.115, 0.1, 0.235, pano, null, 16, 11); n.sphere(0, 0.115, -0.16, 0.079, 0.079, 0.083, pele, null, 16, 12); n.sphere(0, 0.112, -0.182, 0.086, 0.083, 0.078, pano, null, 16, 11); n.sphere(0, 0.196, -0.142, 0.011, 0.009, 0.011, pele, null, 7, 5); for (const x of [-1, 1]) { n.cbox(x * 0.028, 0.1905, -0.163, 0.021, 0.003, 0.004, [0.02, 0.012, 0.01]); n.sphere(x * 0.043, 0.176, -0.128, 0.016, 0.01, 0.016, pele.map((v, i) => v * (i ? 0.92 : 1.18)), null, 7, 5); } n.cbox(0, 0.1905, -0.112, 0.02, 0.003, 0.005, [0.16, 0.05, 0.045]);
+    const c = new GB(), n = new GB(); BERCO(c); BEBE(b.f.s, b.f.p)(n); const o = b.berco = k.malha(c.build(), g.M.prop, b.x, 0, b.z, b.yaw); o.castShadow = true;
     const h = b.bebe = new THREE.Mesh(n.build(), g.M.prop); h.position.set(0, 0.35, -0.03); o.add(h); s.descarta.push(h.geometry); peca(k, b.x, b.z, b.yaw).so(0, 0, 0, 0.6, 0.6, 1); b.w = 0; k.lugar({ id: 'fam:berco:' + this.B.indexOf(b), x: b.x, z: b.z, r: 1.35, texto: () => (b.chora ? `Embalar ${this.nome(b.f)}` : `Ver ${this.nome(b.f)}`), quando: () => !this.n.act, faz: () => this.embala(b).catch(e => this.n.erro('familia', e)) });
   }
 

@@ -40,7 +40,7 @@ export async function elaDesce(m, v) {
   if (!e || e.gone) { K.lugar = null; const a = chao(v, -W - 0.7, 0); e = poePar(m, null, a.x, a.z, rumo(v) - PI / 2); } K.par = e; K.lugar = null; veste(m, e); await daPorta(m, v, true); return e;
 }
 // Quem volta do carro é outra vez da missão: ninguém a leva, e some quando a missão acabar
-function veste(m, e) { const g = PAR(m); e.nomeM = g.nome; e.keep = e.intocavel = e.friend = true; e.st = 'idle'; e.wt = 1e9; e.ia = null; if (!m.M.temp.some(t => t.ped === e)) m.M.temp.push({ ped: e }); }
+export function veste(m, e) { const g = PAR(m); e.nomeM = g.nome; e.keep = e.intocavel = e.friend = true; e.st = 'idle'; e.wt = 1e9; e.ia = null; if (!m.M.temp.some(t => t.ped === e)) m.M.temp.push({ ped: e }); }
 
 // ---------- O sítio, na areia ----------
 // Centro da mesa. Quem joga senta-se do lado sul, a olhar para norte; a outra pessoa em frente; o mar fica a poente

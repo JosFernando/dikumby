@@ -78,7 +78,7 @@ export default class Familia {
   // Com casa, vai-se lá à espera da mala; sem casa, mostra-se a mais barata que esteja livre
   combina(id) { if (id) { this.s.vem = 1; this.leva(id); } else { const v = Object.keys(this.casas?.F || {}).filter(i => !LISTA[i].solta && !LISTA[i].propria).sort((a, b) => LISTA[a].renda - LISTA[b].renda)[0]; if (v) this.leva(v); } this.g.save(); }
   async depoisDoPedido(a, e, vivo) { const id = this.livre1(); if (vivo()) await this.fala(a.p, e, this.l(id ? T.JUNTOS.malas : T.JUNTOS.sem)); this.combina(id); }
-  temCasa(id) { const a = this.a, S = this.s; if (!a || a.fase < 4 || S.vem || S.casa || S.malas) return; S.vem = 1; const F = this.casas.F[id]; this.n.daqui(3, () => { if (this.s.vem) this.recado(a.fase === 5 ? T.JUNTOS.volta : T.JUNTOS.chaves); }); if (F && !this.n.dentro) this.leva(id); }
+  temCasa(id) { const a = this.a, S = this.s; if (!a || a.fase < 4 || S.vem || S.casa || S.malas) return; S.vem = 1; const F = this.casas.F[id]; if (this.g.missions?.run) return; /* a meio de uma missão não se manda recado nem se muda o caminho no mapa */ this.n.daqui(3, () => { if (this.s.vem) this.recado(a.fase === 5 ? T.JUNTOS.volta : T.JUNTOS.chaves); }); if (F && !this.n.dentro) this.leva(id); }
   semCasa(id) { const S = this.s, a = this.a; if (S.casa !== id) return; S.casa = null; this.filhos.larga(); const o = this.livre1(); if (o) { this.mora(o); return; } if (a?.fase === 5) this.n.daqui(4, () => this.recado(T.JUNTOS.semCasa)); }
   // A família passa a morar em id: a sala monta-se outra vez na próxima entrada
   mora(id) { const S = this.s, C = this.casas; S.casa = id; S.vem = 0; for (const k in C.F) { const s = C.sala(k); if (s?.montada && this.n.dentro !== s) s.desmonta(); } this.g.save(); }

@@ -11,12 +11,13 @@ import { tinta, acaso } from '../portas/gente.js';
 import { TINTAS } from '../casas/plantas.js';
 import { gesto } from '../gente/gestos.js';
 import { leve } from '../ficheiros.js';
+import { G as FG } from '../physics.js';
 const { abs, sin, cos, floor, hypot, max, atan2 } = Math, GR = 32, ck = (i, j) => (i + 200) * 4096 + j + 200;
 const FECHA = 0.5, EMPURRA = 0.28; // segundos: a folha da porta a fechar; andar contra a porta até se entrar sozinho
 
 export default class Portas {
   constructor(g) {
-    const c = g.city, n = this.n = g.n; this.g = g; this.L = lojasDaRua(c); this.C = c.portas; this.C.fecha(this.L.map(l => l.b)); const tel = leve(g.Q);
+    const c = g.city, n = this.n = g.n; this.g = g; this.L = lojasDaRua(c); this.C = c.portas; this.C.fecha(this.L.map(l => l.b)); this.C.vazio = (x, y, z) => (g.phys.steps > 2 ? !g.phys.cast(x, y, z, 0, 1, 0, 0.05, FG.RAY_STATIC) : null); const tel = leve(g.Q);
     this.R = tel ? 40 : 64; this.RC = tel ? 24 : 40; this.MAX = tel ? 14 : 36; this.G = new Map(); for (const l of this.L) { const k = ck(floor(l.x / GR), floor(l.z / GR)); (this.G.get(k) || this.G.set(k, []).get(k)).push(l); }
     this.F = new Frentes(g, this.R); this.pecas = new Map(); this.t = 0; this.ux = 1e9; this.uz = 0; this.sig = ''; this.aqui = []; this.abertas = new Set(); this.viva = null; this.fch = null; this.emp = 0; this.V = new Vizinhos(this); this.S = new Servicos(this);
     // As salas da rua e das casas são muitas: cada uma ergue-se à entrada e deita-se abaixo à saída

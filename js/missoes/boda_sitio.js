@@ -13,7 +13,7 @@ export const LUGARES = []; for (let r = 0; r < 4; r++) for (const s of [-1, 1]) 
 const BR = '#f4f0e6', OU = '#c99a3a', FLO = ['#f4f0e6', '#c8391f', '#f0c84a', '#f4f0e6', '#d4567e', '#f4f0e6'], VERDE = '#3f7a3a';
 
 // Um ramo de flores à volta de um ponto: folhas por baixo, flores por cima
-function flores(a, x, y, z, r, n, semente = 0) { for (let k = 0; k < n; k++) { const q = k * 2.4 + semente, u = Math.sqrt((k + 0.5) / n) * r, h = (1 - (u / r) ** 2) * r * 0.55, px = x + sin(q) * u, pz = z + cos(q) * u; if (k % 3 === 0) a.sphere(px * 0.6 + x * 0.4, y - r * 0.22, pz * 0.6 + z * 0.4, r * 0.42, r * 0.26, r * 0.42, col(VERDE), null, 6, 4); const c = FLO[(k + semente) % FLO.length | 0], R = 0.055 + (k % 4) * 0.012; a.sphere(px, y + h, pz, R, R * 0.75, R, col(c), null, 7, 5); } }
+export function flores(a, x, y, z, r, n, semente = 0) { for (let k = 0; k < n; k++) { const q = k * 2.4 + semente, u = Math.sqrt((k + 0.5) / n) * r, h = (1 - (u / r) ** 2) * r * 0.55, px = x + sin(q) * u, pz = z + cos(q) * u; if (k % 3 === 0) a.sphere(px * 0.6 + x * 0.4, y - r * 0.22, pz * 0.6 + z * 0.4, r * 0.42, r * 0.26, r * 0.42, col(VERDE), null, 6, 4); const c = FLO[(k + semente) % FLO.length | 0], R = 0.055 + (k % 4) * 0.012; a.sphere(px, y + h, pz, R, R * 0.75, R, col(c), null, 7, 5); } }
 export const ramo = g => { for (let k = 0; k < 5; k++) g.tube([[(k - 2) * 0.012, -0.16, 0], [(k - 2) * 0.03, 0, 0]], 0.008, 4, col(VERDE)); flores(g, 0, 0.03, 0, 0.13, 13, 1); };
 
 export class Sitio {

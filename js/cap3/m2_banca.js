@@ -189,3 +189,4 @@ export const passos = [
   { nome: 'A freguesia', prepara: emCasa(4, 11, 1.8, 2.4, 0), faz: aFreguesia },
   { nome: 'As contas', prepara: emCasa(5, 16.2, 1.7, 1.9, 0), faz: asContas },
 ];
+export { MONTE, SITIO, SOLTAS, SOMBRA, ZUL, lugarM };

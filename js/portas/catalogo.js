@@ -35,15 +35,20 @@ export class Catalogo {
     if (this.pronto) return; this.pronto = true; this.U = null; for (const C of this.casas) { C.x = C.lx / C.k; C.z = C.lz / C.k; } const G = this.G = new Map(), P = this.P; this.viva = new Uint8Array(this.n); const tapa = [...this.c.fachadas.filter(q => q.usada).map(q => q.frente || q), ...bocas];
     const longe = new Map(); for (const q of tapa) { const k = Math.floor(q.x / CEL) * 4096 + Math.floor(q.z / CEL); (longe.get(k) || longe.set(k, []).get(k)).push(q); }
     const coberta = (x, z) => { const i = Math.floor(x / CEL), j = Math.floor(z / CEL); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of longe.get((i + a) * 4096 + j + b) || []) if (Math.hypot(q.x - x, q.z - z) < 2.4) return true; return false; };
-    for (let k = 0; k < this.n; k++) { const x = P[k * 5], z = P[k * 5 + 2]; if (this.c.sagrado(x, z) || coberta(x, z)) continue; const c = Math.floor(x / CEL) * 4096 + Math.floor(z / CEL); (G.get(c) || G.set(c, []).get(c)).push(k); this.viva[k] = 1; }
+    // As montras largas (w é meia largura) tapam também as portas pintadas mais para o lado: essas ficam marcadas com 3
+    const montra = (x, z, nx, nz) => { const i = Math.floor(x / CEL), j = Math.floor(z / CEL); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of longe.get((i + a) * 4096 + j + b) || []) if (q.w > 1.8 && q.nx * nx + q.nz * nz > 0.9 && Math.abs((x - q.x) * nx + (z - q.z) * nz) < 1 && Math.abs((z - q.z) * nx - (x - q.x) * nz) < q.w + 0.5) return true; return false; };
+    for (let k = 0; k < this.n; k++) { const x = P[k * 5], z = P[k * 5 + 2]; if (this.c.sagrado(x, z) || coberta(x, z)) continue; const c = Math.floor(x / CEL) * 4096 + Math.floor(z / CEL); (G.get(c) || G.set(c, []).get(c)).push(k); this.viva[k] = montra(x, z, P[k * 5 + 3], P[k * 5 + 4]) ? 3 : 1; }
     this.c = null; this.casa = null;
   }
   // As portas a menos de r metros, da mais perto para a mais longe: [{ k, d, x, y, z, nx, nz, casa, cor }]
   perto(x, z, r = 3, max = 12) {
     const L = [], P = this.P, i0 = Math.floor((x - r) / CEL), i1 = Math.floor((x + r) / CEL), j0 = Math.floor((z - r) / CEL), j1 = Math.floor((z + r) / CEL);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const k of this.G.get(i * 4096 + j) || []) { const d = Math.hypot(P[k * 5] - x, P[k * 5 + 2] - z); if (d < r) L.push([d, k]); } L.sort((a, b) => a[0] - b[0]); return L.slice(0, max).map(([d, k]) => this.porta(k, d));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const k of this.G.get(i * 4096 + j) || []) { const d = Math.hypot(P[k * 5] - x, P[k * 5 + 2] - z); if (d < r) L.push([d, k]); } L.sort((a, b) => a[0] - b[0]); return L.filter(q => !this.tapada(q[1])).slice(0, max).map(([d, k]) => this.porta(k, d));
   }
   // A porta por onde se bate à casa i: a primeira que não ficou tapada por uma loja; sem nenhuma, null
-  entrada(i) { const C = this.casas[i]; if (!C) return this.ap.get(i)?.ent || null; /* num apartamento, a do prédio */ for (let k = C.de; k < C.de + C.n; k++) if (this.viva[k]) return this.porta(k); return null; }
+  // livre: só serve uma porta a que se chegue a pé, sem outro prédio encostado à frente
+  entrada(i, livre = false) { const C = this.casas[i]; if (!C) return this.ap.get(i)?.ent || null; /* num apartamento, a do prédio */ let p = -1; for (let k = C.de; k < C.de + C.n; k++) if (this.viva[k]) { if (!this.tapada(k)) return this.porta(k); if (p < 0) p = k; } return p < 0 || livre ? null : this.porta(p); }
+  // Há um prédio em cima do passeio desta porta? Pergunta-se uma vez à física (vazio, posto por js/mod/portas.js) e fica sabido: 2 = passa-se, 3 = tapada
+  tapada(k) { const v = this.viva[k]; if (v !== 1) return v === 3; const o = k * 5, P = this.P, r = this.vazio?.(P[o] + P[o + 3] * 0.9, P[o + 1] + 1.2, P[o + 2] + P[o + 4] * 0.9); if (r == null) return false; this.viva[k] = r ? 2 : 3; return !r; }
   porta(k, d = 0) { const P = this.P, o = k * 5; return { k, d, x: P[o], y: P[o + 1], z: P[o + 2], nx: P[o + 3], nz: P[o + 4], casa: this.H[k], cor: this.T[k] }; }
 }

@@ -42,7 +42,7 @@ export class Planos {
   }
   // A câmara fica num canto e vira-se para quem anda; as teclas continuam a mandar, contadas a partir dela
   segue(de, fov = 48, alto = 0.95, dura = 0.8) { const p = this.m.p, a = V(); this.m.n.cine = false; this.limpa(false); this.voltam(); return this.O.usa((P, o) => { this.ponto(de, P); o.set(p.pos.x, p.pos.y + alto, p.pos.z); a.subVectors(o, P); p.cam.yaw = atan2(a.x, a.z); p.cam.pitch = 0.16; p.cam.t = null; return fov; }, this, dura); }
-  solta() { this.m.n.cine = false; this.limpa(false); this.voltam(); this.O.solta(this); }
+  /* qualquer plano da missão larga a câmara, mesmo que tenha sido outro a pô-la */ solta() { this.m.n.cine = false; this.limpa(false); this.voltam(); const d = this.O.dono; if (d !== this && d instanceof Planos) { d.voltam(); this.O.solta(d); } else this.O.solta(this); }
 }
 // Pede uma tecla a quem está sentado, deitado ou preso numa cena
 export const pede = (m, id, txt, { tecla = 'E', quando } = {}) => { m.n.cine = false; return m.espera(() => (!quando || quando()) && m.n.accao('cap:' + id, txt, { d: -3, tecla, sempre: true })); };
@@ -140,12 +140,14 @@ export async function serve(m, e, o, alvo, yaw, { larg = 0.22, seg = 1.15 } = {}
   }); e.aposPose = null; o.position.copy(alvo); o.quaternion.copy(q1); if (m.g.audio.burst) m.g.audio.burst(0.05, 1300, 500, 0.06, 'bandpass', 0.8); return o;
 }
 export const traz = (m, e, o, de) => segura(m.g, e, o, de);
+// Quanto baixa a anca quando a coxa já dobrou k (0 a 1): assim os pés ficam no chão do princípio ao fim
+const baixaA = k => (1 - cos(1.45 * k)) / (1 - cos(1.45));
 // Senta uma pessoa num banco (a: { x, z }), a partir de onde está de pé, mesmo ao lado
 export async function sentaPessoa(m, e, a, yaw, alto = 0.44, seg = 1, pose = POSE.mesa) {
   e.face = false; e.st = 'idle'; e.wt = 1e9; e.ia = () => ({ tx: 0, tz: 0, sp: 0, yaw, k: 8 }); let t = 0; await m.espera(dt => (t += dt || 0) > 1.6 || abs(wrapAngle(e.yaw - yaw)) < 0.12); e.ia = null; e.yaw = yaw; const x0 = e.pos.x, z0 = e.pos.z; let j = 0; t = 0; /* recua até ao banco e só no fim é que dobra os joelhos: senão via-se sentado no ar */
-  await m.espera(dt => { t += dt || 0; const k = smooth(0, 0.72, t / seg), h = smooth(0.42, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); if (h > 0 && !j) { j = 1; e.gesto(pose, 1e9); } e.senta = max(0.01, (0.83 * (e.escala || 1) - alto) * h); return t >= seg || e.gone; });
+  await m.espera(dt => { t += dt || 0; const k = smooth(0, 0.72, t / seg), h = smooth(0.42, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); if (h > 0 && !j) { j = 1; e.gesto(pose, 1e9); } if (j) { e.sentaK = h; e.senta = max(0.001, (0.83 * (e.escala || 1) - alto) * baixaA(h)); } return t >= seg || e.gone; }); e.sentaK = undefined;
 }
-export async function levantaPessoa(m, e, a, seg = 0.7) { const x0 = e.pos.x, z0 = e.pos.z, s0 = e.senta || 0; let t = 0; e.gesto(0, 0); await m.espera(dt => { t += dt || 0; const k = smooth(0, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); e.senta = k < 1 ? max(0.01, s0 * (1 - k)) : 0; return t >= seg || e.gone; }); e.senta = 0; }
+export async function levantaPessoa(m, e, a, seg = 0.7) { const x0 = e.pos.x, z0 = e.pos.z, s0 = e.senta || 0; let t = 0; e.gesto(0, 0); await m.espera(dt => { t += dt || 0; const k = smooth(0, 1, t / seg); e.pos.x = lerp(x0, a.x, k); e.pos.z = lerp(z0, a.z, k); e.sentaK = 1 - k; e.senta = k < 1 ? max(0.001, s0 * baixaA(1 - k)) : 0; return t >= seg || e.gone; }); e.senta = 0; e.sentaK = undefined; }
 
 // ---------- A boleia ----------
 // Uma carrinha com alguém conhecido ao volante: aparece ao longe, encosta, abre-se a porta, vai-se lá dentro e desce-se no fim
