@@ -94,6 +94,16 @@ export const ETAPAS = {
     'A entrega': 'Leva a caixa à Mana Chinela e junta os esquerdos com os direitos.',
     'De volta': 'Volta para casa com o Mano Zau e faz as contas ao portão.',
   },
+  c3m3: {
+    'O ferro de brasas': 'Abana as brasas, passa a camisa a ferro e dobra-a.',
+    'Os botões': 'Entrega a camisa, apanha os botões do chão e faz o convite.',
+    'O carro do Kota': 'Ensaboa o carro do Kota Makiesse, enxagua-o e recebe a chave.',
+    'A caminho da Ilha': 'Abre a porta do carro a quem vai contigo e conduz até à Ilha.',
+    'Uma mesa para dois': 'Atravessa a areia, puxa a cadeira, senta-te e pede.',
+    'O jantar': 'Brinda, come, conversa e paga a conta com o sol a descer.',
+    'Uma dança': 'Estende a mão e dança um semba na areia, debaixo das luzes.',
+    'À porta de casa': 'Leva a pessoa a casa, abre-lhe a porta e despede-te.',
+  },
   c3m1: {
     'A chave': 'Combina a renda com o Sô Adão, recebe a chave e abre a tua porta.',
     'Três meses de pó': 'Abre as portadas, varre o quarto e apanha o lixo com a pá.',

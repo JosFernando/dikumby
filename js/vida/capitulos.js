@@ -12,7 +12,7 @@ const falta = v => v.passos.find(p => !p.ok);
 const comTrabalho = (g, p) => { if (!p || p.onde || p.vai !== 'trabalho') return p; const w = falta(trabalho(g)); return w?.onde ? { ...p, onde: w.onde, d: `${p.d} ${w.d}` } : p; };
 
 // Os capítulos que já se podem jogar, pela ordem, e as missões de cada um. Acabados todos, fica o último, com o que vem a seguir
-const CAP = () => LINHAS.filter(L => L.guarda), titulo = L => `Capítulo ${L.num || 1}`, VEM = { cap1: ['Capítulo 2: A Fuga', 'Está quase pronto. Até lá, a vida na banda continua.'], cap2: ['Capítulo 3: Formar Família', 'Está quase pronto. Até lá, trabalho, casa e sossego.'], get cap3() { const q = LINHAS.find(L => L.id === 'cap3'); return [q?.missoes.length > 1 ? 'Alguém especial' : 'O primeiro kumbu', 'É a missão que vem a seguir. Está quase pronta.']; } };
+const CAP = () => LINHAS.filter(L => L.guarda), titulo = L => `Capítulo ${L.num || 1}`, VEM = { cap1: ['Capítulo 2: A Fuga', 'Está quase pronto. Até lá, a vida na banda continua.'], cap2: ['Capítulo 3: Formar Família', 'Está quase pronto. Até lá, trabalho, casa e sossego.'], get cap3() { const q = LINHAS.find(L => L.id === 'cap3'); return [['O quarto', 'O primeiro kumbu', 'Alguém especial', 'A casa e o casamento', 'A criança'][q?.missoes.length || 0] || 'Mais histórias', 'É a missão que vem a seguir. Está quase pronta.']; } };
 export const feitasDe = (L, f = {}) => L.missoes.filter(q => f[q.id]).length;
 export function capitulo(g) {
   const M = H(g), D = M ? CAP().filter(L => !L.quando || L.quando(g, M)) : [], f = M?.feitas, L = D.find(L => feitasDe(L, f) < L.missoes.length) || D[D.length - 1]; if (!L) return { nome: 'A história', estado: '', passos: [], mais: [] };
