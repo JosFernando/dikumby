@@ -19,7 +19,7 @@ const { sin, cos, atan2, PI, min, max, round } = Math, NORTE = PI, LESTE = PI / 
 
 // ---------- Os três caminhos ----------
 // Cada um tem o seu ficheiro, com os passos do meio. A primeira parte e a última são as mesmas para todos
-const VIAS = { obra: () => import('./m2_obra.js'), banca: () => import('./m2_obra.js'), encomenda: () => import('./m2_obra.js') /* FALTA: m2_banca.js e m2_encomenda.js */ };
+const VIAS = { obra: () => import('./m2_obra.js'), banca: () => import('./m2_banca.js'), encomenda: () => import('./m2_encomenda.js') };
 export async function poeVia(q, via) { const M = await (VIAS[via] || VIAS.obra)(); q.passos = [ESCOLHA, ...M.passos, GUARDAR]; return q.passos; }
 
 // ---------- A escolha ----------

@@ -27,7 +27,7 @@ export const PASSO = { gasosa: 0.1, manga: 0.125, bone: 0.19 };
 export const TRES = (t, i = 0) => g => { for (let k = 0; k < 3; k++) em(g, (k - 1) * PASSO[t], 0, 0, () => MERC[t].f(g, i + k)); };
 // Uma grade com n coisas dentro, das 15 que leva
 export const CHEIA = (t, n = 15) => g => {
-  GRADE(MERC[t].cor)(g); if (t === 'gasosa') { for (let k = 0; k < n; k++) em(g, -0.19 + (k % 5) * 0.095, -0.105 + Math.floor(k / 5) * 0.105, 0, () => GARRAFA(g, Math.floor(k / 5)), 0.013); } else if (t === 'manga') { for (let k = 0; k < n * 1.6; k++) { const c = Math.floor(k / 12), i = k % 12; em(g, -0.18 + (i % 4) * 0.12 + (c % 2) * 0.03, -0.11 + Math.floor(i / 4) * 0.11, k * 1.9, () => MANGA(g, k), 0.02 + (n > 10 ? 0.1 : 0.03) + c * 0.062); } } else for (let k = 0; k < n; k++) { const i = k % 2, c = Math.floor(k / 2); em(g, -0.13 + i * 0.25, -0.02, i ? 0.1 : -0.1, () => BONE(g, i + (c % 3)), 0.02 + c * 0.024); }
+  GRADE(MERC[t].cor)(g); if (t === 'gasosa') { for (let k = 0; k < n; k++) em(g, -0.19 + (k % 5) * 0.095, -0.105 + Math.floor(k / 5) * 0.105, 0, () => GARRAFA(g, Math.floor(k / 5)), 0.013); } else if (t === 'manga') { for (let k = 0; k < n * 1.6; k++) { const c = Math.floor(k / 12), i = k % 12; em(g, -0.18 + (i % 4) * 0.12 + (c % 2) * 0.03, -0.11 + Math.floor(i / 4) * 0.11, k * 1.9, () => MANGA(g, k), 0.02 + (n > 10 ? 0.1 : 0.03) + c * 0.062); } } else for (let k = 0; k < n; k++) { const i = k % 2, c = Math.floor(k / 2); em(g, -0.13 + i * 0.25, -0.02, i ? 0.1 : -0.1, () => BONE(g, i * 2 + c), 0.02 + c * 0.024); }
 };
 export const NOTA = (i = 0) => g => { const c = ['#8fae7a', '#b98a6a', '#8a97b8'][i % 3]; g.box(-0.074, 0, -0.033, 0.074, 0.0024, 0.033, col(c), null, true); g.box(-0.056, 0.0025, -0.022, -0.02, 0.003, 0.022, shade(c, 0.7)); g.box(0.02, 0.0025, -0.008, 0.062, 0.003, 0.008, shade(c, 1.25)); };
 export const LICENCA = g => { g.box(-0.14, 0, -0.1, 0.14, 0.002, 0.1, col('#efe8d4'), null, true); g.box(-0.125, 0.0021, -0.088, 0.125, 0.0026, -0.066, col('#2b5f8a')); for (let i = 0; i < 5; i++) g.box(-0.12, 0.0021, -0.045 + i * 0.024, i === 4 ? 0.02 : 0.11, 0.0025, -0.037 + i * 0.024, col('#8d8a80')); g.lathe(0.085, 0.062, [[0.026, 0.0021], [0.024, 0.0027], [0.001, 0.0027]], 14, col('#a33a2a')); };
@@ -81,12 +81,22 @@ export class Troca {
     if (t >= (T.b + T.c) / 2) { folga(a + PI, K, A); o.position.copy(R).add(A).sub(O); if (!this.ja) { this.ja = 1; this.m.g.audio.ruido?.(pe ? 'o_toque' : 'o_papel', 0.35); } if (this.vai === BOLSO && t > T.d - 0.05) o.visible = false; }
     o.updateMatrixWorld(true); return this.feito = t >= T.f;
   }
-  da(b) { const { T, t } = this; inclina(b, 0.06 * this.w + 0.3 * this.k); agarra(b, this.C, this.w, this.a, this, t < T.a - 0.1 ? 0.7 : lerp(0.15, 0.7, smooth(T.b + 0.05, T.c, t))); if (this.w > 0 && t < T.c) b.fecha?.(t > T.a ? 2 : 0); }
-  recebe(b) { const { T, t } = this; inclina(b, 0.06 * this.u); agarra(b, this.R, this.u, this.a + PI, this, lerp(0.85, 0.15, smooth(T.b, T.c, t))); }
-  solta() { for (const e of [this.de, this.para]) if (e) { e.aposPose = null; if (e._b) maoLivre(e._b, 'D'); } else { this.G.apos = null; maoLivre(this.m.p.b, 'D'); } }
+  da(b) { this.de?.outra?.(b); const { T, t } = this; inclina(b, 0.06 * this.w + 0.3 * this.k); agarra(b, this.C, this.w, this.a, this, t < T.a - 0.1 ? 0.7 : lerp(0.15, 0.7, smooth(T.b + 0.05, T.c, t))); if (this.w > 0 && t < T.c) b.fecha?.(t > T.a ? 2 : 0); }
+  recebe(b) { this.para?.outra?.(b); const { T, t } = this; inclina(b, 0.06 * this.u); agarra(b, this.R, this.u, this.a + PI, this, lerp(0.85, 0.15, smooth(T.b, T.c, t))); }
+  solta() { for (const e of [this.de, this.para]) if (e) { e.aposPose = e.outra || null; if (e._b) maoLivre(e._b, 'D'); } else { this.G.apos = null; maoLivre(this.m.p.b, 'D'); } }
 }
 // Fica com a coisa na mão, à frente do corpo, mesmo a andar. Solta-se com a função devolvida. k: { l, f, h }; tomba: papel que se lê
 export function naMao(m, e, o, { pe = 0, raio = 0.045, k = PEITO, tomba = 0, gira } = {}) {
   const K = { pe, raio }, h = V(), d = (gira ?? o.rotation.y) - e.yaw; let on = true, w = 1; o.rotation.order = 'YXZ'; const poe = () => { ponto(e.pos, e.yaw, k, h); folga(e.yaw, K, A); o.position.copy(h).add(A); o.position.y -= pe; o.rotation.set(tomba, e.yaw + d, 0); }; e.aposPose = b => { if (!on) return; agarra(b, h, w, e.yaw, K, 0.15); b.fecha?.(2); };
-  m.junto(m.espera(() => { if (!on || e.gone) return true; poe(); return false; })); poe(); return () => { on = false; e.aposPose = null; if (e._b) maoLivre(e._b, 'D'); };
+  m.junto(m.espera(() => { if (!on || e.gone) return true; poe(); return false; })); poe(); return () => { on = false; e.aposPose = e.outra || null; if (e._b) maoLivre(e._b, 'D'); };
+}
+// Passa a coisa da mão direita para a esquerda, e fica com ela aí, mesmo enquanto paga ou recebe o troco com a outra. ao: onde fica, se já lá houver uma
+const LADO_E = { l: 0.19, f: 0.28, h: 0.98 };
+export function outraMao(m, e, o, { pe = 0, raio = 0.045, ao = [0, 0] } = {}) {
+  const K = { pe, raio }, h = V(), c = V(), p0 = o.position.clone(), d = o.rotation.y - e.yaw, antes = e.outra, S = 0.5; let on = true, t = 0; o.rotation.order = 'YXZ';
+  /* o meio da coisa para a mão esquerda: o espelho da direita */ const meio = v => { eixos(e.yaw); return v.set(0, 0, 0).addScaledVector(L, -raio).addScaledVector(F, 0.03); };
+  const poe = dt => { t += dt; ponto(e.pos, e.yaw, LADO_E, h); h.add(meio(A)).addScaledVector(F, ao[0]); h.y += ao[1] - pe; o.position.copy(h); if (t < S) o.position.lerp(B.copy(p0), 1 - smooth(0.12, S, t)); o.rotation.set(0, e.yaw + d, 0); };
+  const f = b => { if (!on) return; antes?.(b); const w = smooth(0, 0.28, t); if (t < S) { folga(e.yaw, K, A); c.copy(o.position).sub(A); c.y += pe; agarra(b, c, 1 - smooth(0.3, S, t), e.yaw, K, 0.3); } if (antes) return; c.copy(o.position).sub(meio(A)); c.y += pe; mao(b, 'E', c, w, P.copy(L).multiplyScalar(-1), D.copy(F).addScaledVector(CIMA, 0.1), 0.15, true); b.fecha?.(t < S ? 3 : 1); };
+  e.outra = f; e.aposPose = f; m.junto(m.espera(dt => { if (!on || e.gone) return true; poe(dt || 0); return false; })); poe(0);
+  return () => { on = false; if (e.outra === f) e.outra = null; if (e.aposPose === f) e.aposPose = null; if (e._b) maoLivre(e._b, 'E'); };
 }
